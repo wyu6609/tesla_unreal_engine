@@ -10,6 +10,16 @@ This model follows the five-seat, left-hand-drive, North American 2026 Model Y P
 4. **Heat.** Pumps circulate liquid coolant through the battery and powertrain. The Octovalve can reconfigure the loops. A radiator transfers heat to air. The electric compressor drives a separate refrigerant circuit in the heat pump. The two fluids exchange heat through metal surfaces and remain separate.
 5. **Controls.** The low-voltage battery powers wake-up and control electronics. The power conversion system replenishes that supply. The liquid-cooled HW4 car computer interprets camera inputs for supervised driver assistance. The driver remains responsible.
 
+## Look inside a wheel
+
+In **Cutaway**, press **B** or choose **Reveal brakes**. Hold **W** to turn the wheels. The discs turn with their hubs while the calipers stay fixed to the uprights. Release **W** to follow energy back to the battery. Press **S** while moving for the stronger braking example. Press **B** again to restore the wheels.
+
+![Brake assemblies in the interactive cutaway](Brakes.jpg)
+
+The walkthrough removes the tires, rims and covers at 2:17.7 so the left rear caliper is visible when the narration introduces friction braking. This is an illustration. The car can use all four friction brakes. The overlay does not calculate torque distribution, pad contact, disc temperature or energy recovered.
+
+Tesla's [Model Y braking explanation](https://www.tesla.com/ownersmanual/modely/en_us/GUID-3DFFB071-C0F6-474D-8A45-17BE1A006365.html), reviewed December 28, 2026, explains that battery conditions can limit regeneration and that conventional brakes can supplement it.
+
 ## Compare charging paths
 
 Open **Charging**. Press **1** or **2**, or click a charging mode. Switching modes brings separated parts back together. Close any open part card to see the controls. Reset restores Home AC.

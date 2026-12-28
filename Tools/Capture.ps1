@@ -26,8 +26,8 @@ $process = Start-Process -FilePath $Executable -ArgumentList $arguments -PassThr
 if ($process.ExitCode) { throw "$mode exited with $($process.ExitCode)" }
 if (!$Film) {
     $views = Get-ChildItem -LiteralPath $dir -Filter 'View??.png'
-    if ($views.Count -ne 24 -or (Get-Content -LiteralPath "$dir\Runtime.txt" -Raw).Trim() -ne 'PASS') { throw "Invalid render or runtime test failure in $dir" }
-    Write-Host "Verified 24 views and runtime checks in $dir"
+    if ($views.Count -ne 26 -or (Get-Content -LiteralPath "$dir\Runtime.txt" -Raw).Trim() -ne 'PASS') { throw "Invalid render or runtime test failure in $dir" }
+    Write-Host "Verified 26 views and runtime checks in $dir"
     return
 }
 if ((Get-ChildItem -LiteralPath $dir -Filter 'Film????.jpg').Count -ne 4320) { throw "Incomplete frames in $dir" }

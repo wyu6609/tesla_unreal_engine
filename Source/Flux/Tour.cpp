@@ -97,6 +97,9 @@ void AFluxController::Action(int32 Index)
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
     {
+        case BrakeView:
+            if(View==Cut&&!bTour&&Selected<0)bBrakeView=!bBrakeView;
+            break;
         case HomeAC:case FastDC:
             if(!bTour&&View==Charge)
             {
@@ -157,6 +160,7 @@ void AFluxController::Inputs(double Dt)
     else
     {
         if(Key(EKeys::R))Action(ResetPose);
+        if(Key(EKeys::B))Action(BrakeView);
         if(View==Charge&&Selected<0)
         {
             if(Key(EKeys::One))Action(HomeAC);
@@ -247,7 +251,8 @@ void AFluxController::Capture()
     if(Shot==20)MapCabin=MapTags==10&&MapSignals==1&&MapDriver;
     if(Shot==9)ChargeACProof=ChargeProof;
     if(Shot==22)ChargeDCProof=ChargeProof;
-    if(Shot>23)
+    if(Shot==24)ChargeFilmProof=ChargeProof;
+    if(Shot>25)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -256,7 +261,8 @@ void AFluxController::Capture()
             Passed&=Result;
         };
         Check(ChargeACProof==1&&ChargeDCProof==2,TEXT("both charge overlays rendered"));
-        Check(ChargeProof==2&&ChargeStage()&&ChargeStage()->Key==TEXT("fastContactor"),TEXT("DC chapter uses switch"));
+        Tour(69.);
+        Check(ChargeFilmProof==2&&ChargeStage()&&ChargeStage()->Key==TEXT("fastContactor"),TEXT("DC chapter uses switch"));
         Tour(63.);
         Check(ChargeStage()&&ChargeStage()->Key==TEXT("pcs")&&Supply()==ESupply::AC,TEXT("seek backward to onboard AC"));
         Tour(55.);
@@ -354,6 +360,24 @@ void AFluxController::Capture()
         Check(View==Vision&&InFrame(TEXT("aiComputer"))&&InFrame(TEXT("cabinCam")),TEXT("vision focus"));
         Tour(177.);
         Check(View==Vehicle&&Spread<.001,TEXT("closing frame assembled"));
+        Action(StopTour);
+        Choose(Cut);
+        Action(BrakeView);
+        bool Exposed=true;
+        for(const FString& Corner:{FString(TEXT("fl")),FString(TEXT("fr")),FString(TEXT("rl")),FString(TEXT("rr"))})
+        {
+            Exposed&=InFrame(*(Corner+TEXT("_rotor")))&&InFrame(*(Corner+TEXT("_caliper")))&&
+                !InFrame(*(Corner+TEXT("_cover")))&&!InFrame(*(Corner+TEXT("_rim")))&&!InFrame(*(Corner+TEXT("_tire")));
+        }
+        Check(Exposed,TEXT("four exposed brake assemblies"));
+        Action(BrakeView);
+        Check(!ExposeBrakes()&&InFrame(TEXT("rl_cover"))&&InFrame(TEXT("rl_rim"))&&InFrame(TEXT("rl_tire")),TEXT("restore wheels"));
+        Action(BrakeView);Action(ResetPose);
+        Check(!ExposeBrakes()&&InFrame(TEXT("fl_tire")),TEXT("wheel reset"));
+        Tour(141.);
+        Check(MixedBraking()&&!InFrame(TEXT("rl_cover"))&&InFrame(TEXT("rl_caliper")),TEXT("friction brake cue unobstructed"));
+        Tour(135.);
+        Check(!MixedBraking()&&InFrame(TEXT("rl_tire"))&&Power<0.,TEXT("regen seek restores wheels"));
         Tour(129.);
         Check(View==Cut&&Power>0.&&Speed>0.,TEXT("documentary drive"));
         Time=134.;Direct();
@@ -404,4 +428,6 @@ void AFluxController::Capture()
     if(Shot==21){Action(StopTour);Choose(Charge);Action(FastDC);}
     if(Shot==22){Tour(63.);bPaused=true;}
     if(Shot==23){Tour(69.);bPaused=true;}
+    if(Shot==24){Action(StopTour);Choose(Cut);Action(BrakeView);}
+    if(Shot==25){Tour(141.);bPaused=true;}
 }

@@ -70,6 +70,20 @@ test('Assembled wheel diameter, brake diameter and width in millimetres',()=>{
     assert(Math.abs(tire.max[2]-tire.min[2]-255)<.2,corner+' tread envelope');
   }
 });
+test('Each cutaway brake has a rotating disc and a fixed caliper at the disc edge',()=>{
+  for(const corner of ['fl','fr','rl','rr']){
+    const disc=corner+'_rotor', clamp=corner+'_caliper';
+    assert(boxes[disc]&&boxes[clamp],corner);
+    assert(sections.filter(p=>p.key===disc).every(p=>p.motion==='wheel'),disc);
+    assert(sections.filter(p=>p.key===clamp).every(p=>p.motion===''),clamp);
+    const side=corner[0]==='f'?'max':'min';
+    const edge=boxes[disc][side][0];
+    assert(boxes[clamp].min[0]<edge&&boxes[clamp].max[0]>edge,clamp);
+    for(const k of [1,2]){
+      assert(boxes[clamp].min[k]<center(disc,k)&&boxes[clamp].max[k]>center(disc,k),clamp);
+    }
+  }
+});
 test('Motor and gear axes line up at the illustrative pitch distances',()=>{
   // The illustrative tooth counts are defined in Axles.mjs. Only the
   // combined 9:1 ratio is drawn from the published transmission specification.

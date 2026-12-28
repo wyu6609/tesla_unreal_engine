@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, InspectMatch=1200
 };
 
 UCLASS()
@@ -74,7 +74,15 @@ public:
     int32 MapTags=0, MapSignals=0;
     bool MapDriver=false, MapOverview=false, MapRoad=false, MapRoute=false, MapCabin=false;
     bool bFinder=false, bSkipShortcuts=false;
-    bool bFastCharge=false;
+    bool bFastCharge=false, bBrakeView=false;
+    bool MixedBraking() const
+    {
+        return Power<0.&&(bTour?(Chapter==7&&CueIndex()==2):Power<-.9);
+    }
+    bool ExposeBrakes() const
+    {
+        return View==Cut&&(bTour?MixedBraking():bBrakeView);
+    }
     int32 CueIndex() const
     {
         const double T=Time-18.*Chapter;
@@ -88,7 +96,7 @@ public:
     }
     bool ShowCharge() const { return View==Charge&&Selected<0&&!bFocus&&Spread<.001; }
     const FAssembly* ChargeStage() const;
-    int32 ChargeProof=0, ChargeACProof=0, ChargeDCProof=0;
+    int32 ChargeProof=0, ChargeACProof=0, ChargeDCProof=0, ChargeFilmProof=0;
     void FindParts();
     void SearchAction(int32 Index);
     int32 SystemFor(const FAssembly& P) const;

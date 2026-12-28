@@ -17,7 +17,12 @@ bool AFluxController::Seeing(const FAssembly& P) const
     switch(View)
     {
         case Vehicle: return true;
-        case Cut: return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
+        case Cut:
+            // Remove the opaque wheel layers together. Keep the rotating disc,
+            // bearing and half shaft and the stationary caliper in place.
+            if(ExposeBrakes()&&G==TEXT("wheels")&&
+                (K.EndsWith(TEXT("_tire"))||K.EndsWith(TEXT("_rim"))||K.EndsWith(TEXT("_cover"))))return false;
+            return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
         case Chassis: return (bTour&&Chapter==1&&Time<23.8&&G==TEXT("pack")&&!Open)||G==TEXT("structure")||G==TEXT("suspension")||
             (G==TEXT("wheels")&&!K.EndsWith(TEXT("_tire"))&&!K.EndsWith(TEXT("_cover"))&&!K.EndsWith(TEXT("_rim")));
         case Pack: return G==TEXT("pack")&&!Open;
@@ -51,6 +56,7 @@ const FAssembly* AFluxController::ChargeStage() const
 
 void AFluxController::Choose(int32 Index)
 {
+    bBrakeView=false;
     if(Index==Charge)bFastCharge=false;
     bFinder=false;
     View=Index;

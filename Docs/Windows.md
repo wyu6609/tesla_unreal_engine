@@ -17,6 +17,8 @@ Use **Find part** or press **/** to search across all assemblies. Type a name or
 | C | Toggle cutaway |
 | F | Isolate or restore the selected part |
 | W / S | Demonstrate acceleration / stronger braking |
+| B in Cutaway | Reveal brakes or restore wheels |
+| 1 / 2 in Charging | Compare home AC and fast DC |
 | G / O / R | Grid / slow orbit / reset view |
 | Left / right arrow | Previous / next system or film chapter |
 | Space | Start, pause or resume the film |

@@ -182,7 +182,7 @@ void AFluxHUD::DrawHUD()
                 Box(P.X-3,P.Y-3,6,6,Active?Ink:Sub,3);
             }
         }
-        const bool Mixed=Recover&&((C->bTour&&C->Chapter==7&&C->Time>=137.7)||(!C->bTour&&C->Power<-.9));
+        const bool Mixed=C->MixedBraking();
         const FString Flow=Port?TEXT("Inlet to pack"):!Active?TEXT("Hold W for power flow"):Mixed?TEXT("Regen + friction brakes"):
             Recover?TEXT("Motors to battery"):TEXT("Battery to motors");
         if(Port&&StagePart&&C->bTour)
@@ -229,7 +229,7 @@ void AFluxHUD::DrawHUD()
                 {
                     const bool Left=StagePart?P.X>W*.5:P.X<W*.5;
                     const float MinX=C->bTour||W/H<=1.25?24.f:H*.36f+30.f;
-                const float A=FMath::Clamp(float(P.X)+(Left?(-Width-62.f):62.f),MinX,W-Width-24.f);
+                    const float A=FMath::Clamp(float(P.X)+(Left?(-Width-62.f):62.f),MinX,W-Width-24.f);
                     const float B=FMath::Clamp(float(P.Y)-(P.Y<225?-92.f:109.f),C->bTour?118.f:190.f,Bottom-38.f);
                     const float End=Left?A+Width:A;
                     Line(P.X,P.Y,End,B+18,Black,4.f);
@@ -511,6 +511,8 @@ void AFluxHUD::DrawHUD()
         Button(A+20,B+204,183,C->bFocus?TEXT("Show system"):TEXT("Inspect part"),Focus,true);
         Button(A+212,B+204,105,TEXT("Close"),Clear);
     }
+    if(C->View==Cut&&C->Selected<0)
+        Button(X+243,99,178,C->ExposeBrakes()?TEXT("B   Show wheels"):TEXT("B   Reveal brakes"),BrakeView,C->ExposeBrakes());
     if(C->View==Charge&&C->Selected<0)
     {
         Button(X,103,148,TEXT("1   Home AC"),HomeAC,!C->bFastCharge);
@@ -530,7 +532,7 @@ void AFluxHUD::DrawHUD()
     Label(X,H-41,TEXT("Drag to orbit     /     Right drag to pan     /     Scroll to zoom     /     Click a part"),10.5f,Sub);
     if(C->View==Cut||C->View==Vehicle||C->View==FrontDrive||C->View==BackDrive)
     {
-        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->Speed/.35605*9.*60./(2.*UE_DOUBLE_PI)),10.5f,C->Power<0?Green:Sub,true);
+        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->Speed/.35605*9.*60./(2.*UE_DOUBLE_PI)),10.5f,C->Power<0?Green:Sub,true,false,215);
         Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
     }
     else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);

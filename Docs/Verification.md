@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 24 views and runs 46 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 26 views and runs 51 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -80,3 +80,13 @@ Launch the verified windowed build with `Run.cmd` from the project root. Its arc
 The previous arrows ended at the bay in both shots. [Home AC and Fast DC](Energy.md#compare-charging-paths) now trace the selected branch to the cell sample. Reviewed the interactive comparison and the narrated shots at 1:03 and 1:09. Dashed paths illustrate energy transfer. They cannot establish cable geometry, charge rates or actual switch timing.
 
 Package `20261228-040638-389` passed 11 Node checks and 46 Unreal checks with 24 captures at 1600 x 900. All 45 files matched after extracting the ZIP. The extracted app passed the same suite at 1280 x 720 and exited cleanly. The tests cover the mode actions, backward seeking, reassembly and reset. They do not exercise physical mouse or keyboard hardware.
+
+## Brake cutaway, December 28, 2026
+
+The 2:21 pointer used to land on a wheel cover. [The new capture](BrakeCue.jpg) shows the left rear caliper. B in Cutaway reveals the four brakes without moving them. The staged brake example uses the same playback cue for the readout, wheel visibility and caption. Seeking back to the recovery example restores the wheels. This is a teaching cutaway. The animated discs use the existing reduced playback speed. There is no measured friction or recovery split.
+
+Package `20261228-041234-734` passed 12 Node tests including the disc and caliper geometry check, and 51 Unreal checks with 26 captures at 1600 x 900. All 45 files matched after extraction and the full runtime suite passed at 1280 x 720. Both launches exited cleanly. The CSV profiler registration warning remains. No frame rate claim is implied.
+
+Use `Run.cmd` for the verified windowed build. The ZIP is `Saved/Packages/20261228-041234-734/Development/Model-Y-Juniper-20261228-041234-734.zip`. SHA256 `7EBC3C29AA3A3A822EDCC91D42CB2E0AC405CD0D1C4B4F916AA6E37A6801B1A7`.
+
+The local export `Saved/Movies/Model-Y-Juniper-Charging-Brakes.mp4` includes both comparisons. The 1920 x 1080, 24 fps movie passed end-to-end decoding of 4,320 frames plus audio and the ten chapter checks over 180 seconds. Reviewed 30 caption samples and checked the change from regeneration to combined braking on adjacent frames 3304 and 3305. The earlier thermal film remains available.
