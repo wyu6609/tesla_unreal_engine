@@ -112,6 +112,73 @@ void AFluxHUD::DrawHUD()
     if(C->bProof)C->ChargeProof=0;
     const FLinearColor Amber(1.f,.43f,.08f);
     C->BrakePins=0;
+    // Sample the exported hose rings in world space. Each run ends at a
+    // coupling, so arrows never cross a housing or bridge an exploded gap.
+    if(C->ShowThermalPath())
+    {
+        const float Margin=C->bTour||W/H<=1.25?12.f:H*.36f+10.f;
+        const float Floor=H-(C->bTour?(C->bFilm?124.f:190.f):153.f);
+        for(const auto& Run:C->ThermalPaths)
+        {
+            const bool Heat=Run.Key.StartsWith(TEXT("heat"));
+            const bool Battery=Run.Key.StartsWith(TEXT("battery"));
+            const auto& P=Run.Points;
+            double Length=0.;
+            for(int32 I=1;I<P.Num();++I)Length+=(P[I]-P[I-1]).Size();
+            if(Length<.01)continue;
+            // Keep the long RH tubes legible behind the tray. Short
+            // tick marks on their projected centerlines join the arrows.
+            if(!Heat && Length>180.)
+            {
+                for(int32 I=1;I<P.Num();++I)
+                {
+                    if((P[I]-P[I-1]).Size()<180.)continue;
+                    FVector2D A,B;
+                    if(!C->ProjectWorldLocationToScreen(P[I-1],A)||
+                       !C->ProjectWorldLocationToScreen(P[I],B))continue;
+                    A/=S; B/=S;
+                    const double Span=(B-A).Size();
+                    const FVector2D U=(B-A).GetSafeNormal();
+                    for(double Along=0.;Along+6.<Span;Along+=11.)
+                    {
+                        const auto Start=A+U*Along,End=Start+U*6.;
+                        if(Start.X<Margin||Start.X>W-12||Start.Y<92||Start.Y>Floor)continue;
+                        Line(Start.X,Start.Y,End.X,End.Y,Black,2.7f);
+                        Line(Start.X,Start.Y,End.X,End.Y,Ice,1.35f);
+                    }
+                }
+            }
+            const int32 Marks=Length>180.?3:1;
+            for(int32 J=0;J<Marks;++J)
+            {
+                // A pulsing bar across plates denotes thermal exchange.
+                // Its motion carries no assumption about the valve state.
+                const double Cycle=FMath::Frac(C->Phase+double(J)/Marks);
+                double D=Length*(Heat?.5-.42*FMath::Cos(2.*PI*Cycle):Cycle);
+                for(int32 I=1;I<P.Num();++I)
+                {
+                    const FVector Segment=P[I]-P[I-1];
+                    const double L=Segment.Size();
+                    if(D>L||L<.0001){ D-=L; continue; }
+                    const FVector Center=P[I-1]+Segment*(D/L);
+                    FVector2D A,B;
+                    if(!C->ProjectWorldLocationToScreen(Center,A)||
+                       !C->ProjectWorldLocationToScreen(Center+Segment*(1./L),B))break;
+                    const auto U=(B-A).GetSafeNormal();
+                    const FVector2D N(-U.Y,U.X);
+                    A/=S;
+                    if(A.X<Margin||A.X>W-12||A.Y<92||A.Y>Floor)break;
+                    for(double Sign:{-1.,1.})
+                    {
+                        const auto E=Heat?A+N*Sign*5.:A-U*6.+N*Sign*4.;
+                        Line(A.X,A.Y,E.X,E.Y,Black,4.f);
+                        Line(A.X,A.Y,E.X,E.Y,Heat?Amber:(Battery?Green:Ice),2.2f);
+                    }
+                    break;
+                }
+            }
+        }
+    }
     if(C->ShowCharge()||C->ShowDrivePath())
     {
         const bool Port=C->View==Charge,Recover=C->Power<0.;

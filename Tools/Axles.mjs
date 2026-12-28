@@ -103,27 +103,52 @@ export function axles(T, add) {
     const key=(slug,label,description,offset,motion='wheel')=>
       part('wheels',id+'_'+slug,name+label,description,offset,motion);
     key('tire','tire','The 255/45R19 tire turns axle torque into road force. Its contact patch must also transmit cornering and braking forces.',[0,0,s*850]);
-    // The tread is generated as a continuous grooved profile with shoulder blocks.
-    const side=[[235,-108],[241,-117],[250,-122],[266,-125],[285,-127],[303,-127.5],
-      [317,-125],[329,-121],[341,-115],[348,-108],[352,-98],[354,-87],[355,-75]];
-    const profile=[...side];
-    for (const g of [-60,-20,20,60]) profile.push([H,g-5],[H-.6,g-4],[H-7,g-3],[H-7,g+3],[H-.6,g+4],[H,g+5]);
-    profile.push(...side.slice().reverse().map(([r,d])=>[r,-d]),
-      [235,104],[281,115],[311,113],[334,100],[340,76],[340,-76],[334,-100],[311,-113],[281,-115],[235,-104],[235,-108]);
-    turned('rubber',center,profile,144);
-    for (const k of [-1,1]) {
-      for (const [r,d] of [[264,124],[270,125],[318,125],[324,123]]) ring('rubber',point(k*d),r,1.3,120);
-      angle(90,(a,i)=>{
-        const mid=radial(center,348.72,a,k*93);
-        const tread = new T.BoxGeometry(20,3.4,41).rotateY(.22*k).rotateX(-.23*k).rotateZ(a-Math.PI/2);
-        put('rubber',tread,mid);
-        if (i%3!==0) block('rubber',radial(center,329,a,k*121),[11,3,1.3],0,a+.25);
+    // Phase 3, 22/01,10,23-24 and 06/01-02. The section and unloaded
+    // diameter follow 255/45R19. Shoulder siping and pitch are illustrative.
+    // The crown is relieved between five staggered bands so the grooves
+    // remain visible in a cutaway without blocks protruding through the tread.
+    const side=[[235,-108],[241,-117],[250,-122],[258,-123.5],[269,-125],[285,-127],
+      [299,-127.5],[312,-126.1],[322,-123.6],[333,-120],[342,-115],[347,-108]];
+    const profile=[...side,[347.8,-87],[349,-64],[349,64],[347.8,87],
+      ...side.slice().reverse().map(([r,d])=>[r,-d]),
+      [235,104],[281,115],[311,113],[334,100],[340,76],[340,-76],[334,-100],[311,-113],[281,-115],[235,-104],[235,-108]];
+    turned('rubber',center,profile,168);
+    const positions=[],idx=[],pitch=TAU/84;
+    const rows=[0,.06,.19,.5,.81,.94,1],columns=[0,.055,.11,.5,.89,.945,1];
+    for(const [lo,hi,phase] of [[-108,-64,.37],[-56,-24,-.16],[-16,16,0],[24,56,.16],[64,108,-.37]]){
+      for(let k=0;k<84;k++){
+        const base=positions.length/3;
+        for(const [j,v] of rows.entries()){
+          const d=lo+(hi-lo)*v,shoulder=Math.max(0,(Math.abs(d)-56)/52);
+          const height=H-8.1*shoulder**2;
+          const root=346.1+2.2*(1-shoulder);
+          for(const [i,u] of columns.entries()){
+            const angle=pitch*(k+u-.5+phase+.38*(v-.5)*(hi<0?-1:1)+.11*shoulder);
+            const depth=Math.min(1,u/.11,(1-u)/.11,v/.19,(1-v)/.19);
+            const radius=root+(height-root)*(1-(1-depth)**3);
+            positions.push(radius*cos(angle),radius*sin(angle),d);
+            if(i&&j){const p=base+j*columns.length+i,q=p-columns.length;idx.push(q-1,q,p-1,p-1,q,p);}
+          }
+        }
+      }
+    }
+    const tread=new T.BufferGeometry();
+    tread.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    tread.setIndex(idx);tread.computeVertexNormals();put('rubber',tread,center);
+    for(const k of [-1,1]){
+      for(const [r,d,w] of [[257,123.4,1.1],[264,124.1,.85],[269,125,.65],[314,125.7,.9],[320,124,.65],[326,122.3,.7]])
+        ring('rubber',point(k*d),r,w,120);
+      // Molded serrations follow the shoulder instead of floating bars.
+      angle(84,(a,i)=>{
+        if(i%4===0)return;
+        const t=a+pitch*.3;
+        rod('rubber',radial(center,327,t,k*122.1),radial(center,339,t+.011,k*116.4),.85,6);
       });
     }
     key('rim','wheel','The 19 x 9.5J wheel uses a 45 mm offset. The illustrated aero face smooths airflow around the rotating spokes.',[0,0,s*565]);
     turned('satin',center,[[233,-122],[238,-126],[248,-126],[251,-123],[251,-119],[243,-117],
       [241.3,-90],[241.3,90],[243,117],[251,119],[251,123],[248,126],[238,126],[233,122],[233,-122]],120);
-    for(const d of [-123,123]) ring('steel',point(d),244,2.6,120);
+    for(const d of [-123,123]) ring('satin',point(d),244,2.6,120);
     disc('satin',point(75),81,60,72);
     disc('black',point(107),70,18,72);
     disc('satin',point(119),43,14,64);
@@ -134,14 +159,16 @@ export function axles(T, add) {
       put(m,slab(pts.map(([u,v])=>[u,v*s]),h,b).rotateZ(a),point(d));
     angle(5,t=>{
       const a=t+s*TAU/10;
-      blade('satin',a,[[48,-12],[208,-23],[230,-38],[239,-19],[238,28],[221,74],
-        [204,58],[183,39],[157,29],[61,15]],88,44,4);
-      blade('black',a,[[54,-10],[208,-21],[232,-36],[229,2],[182,4],[75,6]],111,9,2);
-      blade('satin',a,[[56,-11],[208,-22],[232,-34],[214,-13],[170,-6],[67,2]],116,3);
+      // Bare wheel 06/01 has narrow, straight five-spoke webs, broadening
+      // at the bead. Keep the swept 06/02 aero blades entirely detachable.
+      blade('satin',a,[[49,-21],[92,-17],[190,-19],[222,-33],[234,-39],[234,39],
+        [222,33],[190,19],[92,17],[49,21]],88,44,3);
+      blade('black',a,[[72,-15],[192,-18],[217,-29],[222,-25],[197,-13],[72,-10]],111,3,.7);
+      blade('satin',a,[[71,-10],[190,-11],[222,-17],[230,-13],[230,13],[222,17],[190,11],[71,10]],111,4,.8);
     });
     angle(5,a=>{
-      disc('rubber',radial(point(115),57,a),12,8,24);
-      disc('steel',radial(point(119),57,a),8.7,11,6);
+      disc('rubber',radial(point(115),57.15,a),12,8,24);
+      disc('steel',radial(point(119),57.15,a),8.7,11,6);
     });
     disc('rubber',radial(point(106),214,.61*s),6,24,16);
     disc('steel',radial(point(117),214,.61*s),4.5,7,12);
@@ -170,7 +197,7 @@ export function axles(T, add) {
       g.computeVertexNormals();
       put('satin',g.rotateZ(a),center);
       blade('black',a,[[50,23],[149,58],[189,74],[211,113],[186,128],[153,79],[140,64]],131,5);
-      blade('steel',a,[[58,23],[157,61],[190,74],[194,80],[158,67]],134,2,.5);
+      blade('satin',a,[[58,23],[157,61],[190,74],[194,80],[158,67]],134,2,.5);
     });
     // Relief on the centre cap.
     blade('black',0,[[-14,8],[-5,8],[0,4],[5,8],[14,8],[11,4],[5,5],[0,-17],[-5,5],[-11,4]],137,1.1,.2);
@@ -203,7 +230,7 @@ export function axles(T, add) {
     disc('satin',point(11),34,65);
     disc('chrome',point(34),23,21,12);
     disc('steel',point(46),15,12,12);
-    angle(5,a=>disc('steel',radial(point(4),57,a),6,84,12));
+    angle(5,a=>disc('steel',radial(point(4),57.15,a),6,84,12));
   }
 
   function suspension(end,s) {
@@ -226,6 +253,14 @@ export function axles(T, add) {
     }
     key('knuckle','upright','The upright carries the wheel bearing and caliper. Its link attachments constrain the hub as the suspension moves.',0,0,181);
     sleeve('cast',P(0,334.35,692),42,71,55,52,3);
+    // 18/14: three carrier lugs on the fixed upright, distinct from
+    // the five rotating wheel studs.
+    if(f)angle(3,a=>{
+      const at=(r,d)=>radial(P(0,334.35,692),r,a+Math.PI/2,s*d);
+      rod('cast',at(53,0),at(80,0),20,16,14);
+      sleeve('cast',at(80,0),6.5,15,31,24);
+      disc('steel',at(80,-18),10,9,6);
+    });
     for(const k of [-1,1]) {
       rod('cast',P(k*59,331,688),P(k*55,222,662),17,16,16);
       rod('cast',P(k*59,356,687),P(k*55,453,664),18,16,17);
@@ -239,37 +274,83 @@ export function axles(T, add) {
       rod('cast',P(60,326,675),P(116,310,669),17,16,13);
       key('upper','upper wishbone','A pair of inboard pivots and one outboard ball joint control the top of the steering knuckle.',72,253,213);
       for(const k of [-1,1]){
-        const p=P(37+135*k,715,481);
-        rod('cast',p,P(39,711,706),23,16,13);
+        // 18/07: wishbone sweeps around the coil rather than through it.
+        const p=P(37+135*k,715,481),q=P(39,711,706);
+        const sweep=[p,P(39+124*k,710,577),P(39+98*k,705,657),P(39+58*k,706,689),q];
+        pipe('cast',sweep,16,20,12);
+        pipe('steel',sweep.map(([x,y,z])=>[x,y+14,z]),3.5,20,8);
         joint(p,20);
       }
       joint(P(39,711,706),19);
       key('lower','lower links','The lateral and compliance links locate the wheel while allowing controlled movement under braking and bumps.',88,-125,251);
-      for(const k of [-1,1]) {
-        const p=P(k<0?-211:65,225,356), q=P(k*55,222,662);
-        rod('cast',p,q,25,16,16);
-        rod('steel',lerp(p,q,.09),lerp(p,q,.9),16,14,10);
-        joint(p,28); joint(q,17);
+      for(const k of [-1,1]){
+        const p=P(k<0?-211:65,225,356),q=P(k*55,222,662);
+        // 18/04,06: short lateral link and distinctly bowed compliance link.
+        if(k<0){
+          const path=[p,P(-135,223,410),P(-85,225,501),P(-85,226,578),q];
+          pipe('cast',path,18,25,14);
+          pipe('steel',path.map(([x,y,z])=>[x,y+15,z]),4,25,8);
+        }else{
+          arm('cast',p,q,47,24);
+          for(const d of [-1,1])rod('cast',P(65+19*d,236,362),P(55+14*d,231,646),6,12);
+        }
+        joint(p,28);joint(q,17);
       }
     } else {
       key('links','multi-link set','Upper fore and aft links, lower fore and aft links and a toe link guide the rear hub. The wide aft link supports the coil spring.',0,-33,181);
-      for(const k of [-1,1]) {
-        const p=P(k*169,460,381), q=P(k*55,453,664);
-        rod('cast',p,q,17,16,13); joint(p,21);joint(q,16);
-        const u=P(k>0?115:-259,221,361), v=P(k*55,222,662);
-        if(k>0) {
-          arm('satin',u,v,111,34);
-          for(const i of [-1,1]) rod('satin',P(115+i*42,238,361),P(55+i*29,238,662),9);
+      // 18/17,21,26: open forks on the lower fore, upper fore and toe
+      // links. Preserve the illustrated pickup centers and shock clearance.
+      const fork=(m,p,q,width)=>{
+        const shoulder=lerp(p,q,.78);
+        const lateral=V(...q).sub(V(...p)).cross(V(0,1,0)).normalize();
+        for(const d of [-1,1]){
+          const cheek=(t,w)=>V(...lerp(p,q,t)).addScaledVector(lateral,d*w).toArray();
+          const mid=cheek(.88,width),end=cheek(1,width);
+          rod(m,shoulder,mid,10,10,8);
+          rod(m,mid,end,8,10);
+          rod(m,end,cheek(1,width-7),14,16);
+        }
+      };
+      for(const k of [-1,1]){
+        const p=P(k*169,460,381),q=P(k*55,453,664);
+        if(k<0){
+          const mid=lerp(p,q,.78);
+          arm('cast',p,mid,45,18);
+          rod('cast',p,mid,14,12);
+          fork('cast',p,q,20);
+        }else{
+          rod('satin',p,lerp(p,q,.77),13,16,10);
+          arm('satin',lerp(p,q,.68),q,36,16);
+        }
+        joint(p,21);joint(q,16);
+        const u=P(k>0?115:-259,221,361),v=P(k*55,222,662);
+        if(k>0){
+          // 18/19: stamped spring arm with a real aperture and turned lip,
+          // rather than a solid disc covering a rectangular box section.
           const seat=P(97,246,493);
-          // Formed spring pocket with a raised annular rubber isolator.
-          rod('satin',seat,[seat[0],seat[1]-24,seat[2]],71,44,64);
-          put('satin',new T.TorusGeometry(60,9,10,48).rotateX(Math.PI/2),seat);
-          put('rubber',new T.TorusGeometry(54,7,10,48).rotateX(Math.PI/2),[seat[0],seat[1]+10,seat[2]]);
-        } else rod('cast',u,v,20,16,15);
+          const outline=[[-21,-147],[-37,-88],[-64,-43],[-76,-12],[-72,21],[-51,65],[-31,160],[-15,183],
+                         [15,183],[29,160],[52,68],[74,21],[77,-12],[66,-43],[36,-87],[21,-147]];
+          const press=new T.Shape(outline.map(([w,z])=>new T.Vector2(w-z*.18,z)));
+          const hole=new T.Path();hole.absarc(0,0,34,0,TAU,true);press.holes.push(hole);
+          const pan=new T.ExtrudeGeometry(press,{depth:6,bevelEnabled:false,curveSegments:24});
+          put('satin',pan.rotateX(s*Math.PI/2),[seat[0],seat[1]-19+3*s,seat[2]]);
+          for(const d of [-1,1]){
+            const lip=[u,P(110+d*38,232,412),P(97+d*72,242,493),P(82+d*47,239,560),P(60+d*28,232,638),v];
+            pipe('satin',lip,8,25,10);
+            pipe('satin',lip.map(([x,y,z])=>[x,y-10,z]),7,25,10);
+          }
+          const bowl=[[34,-21],[34,-13],[42,0],[54,3],[66,-2],[72,-17],[69,-21],[62,-6],[54,-3],[46,-6],[38,-21],[34,-21]];
+          put('satin',new T.LatheGeometry(bowl.map(q=>new T.Vector2(...q)),48),seat);
+          put('rubber',new T.TorusGeometry(54,7,10,48).rotateX(Math.PI/2),[seat[0],seat[1]+7,seat[2]]);
+        }else{
+          rod('satin',u,lerp(u,v,.78),13,16,11);
+          fork('satin',u,v,21);
+        }
         joint(u,25);joint(v,18);
       }
-      const t=P(-136,317,355), u=P(-105,318,668);
-      rod('satin',t,u,13); joint(t,17);joint(u,17);
+      const t=P(-136,317,355),u=P(-105,318,668);
+      rod('satin',t,lerp(t,u,.78),12,16,10);fork('satin',t,u,20);
+      joint(t,17);joint(u,17);
       rod('cast',u,P(-56,320,682),15);
       key('spring','rear spring','The rear coil is seated on the lower aft link. It supports vehicle weight separately from the damper.',60,105,265);
       spring(P(97,254,493),P(104,424,489),55,8.5,5);
@@ -279,7 +360,15 @@ export function axles(T, add) {
     const a=f?P(61,227,545):P(63,238,611), b=f?P(55,790,502):P(78,845,563);
     const at=t=>lerp(a,b,t);
     joint(a,19);
-    rod('satin',a,at(.62),23,24);
+    if(f){
+      // 18/10-11: bifurcated lower clevis on the dual-motor coilover.
+      for(const d of [-1,1]){
+        const leg=t=>{const [x,y,z]=at(t);return [x,y,z+s*d*26];};
+        pipe('satin',[leg(0),leg(.18),leg(.24),at(.31)],10,16,10);
+        disc('satin',leg(0),17,10,20);
+      }
+      rod('satin',at(.29),at(.62),23,24);
+    }else rod('satin',a,at(.62),23,24);
     rod('chrome',at(.58),b,10,20);
     rod('rubber',at(.67),at(.93),22,24);
     for(let i=0;i<10;i++) rod('black',at(.68+i*.025),at(.694+i*.025),25,20);
@@ -342,7 +431,25 @@ export function axles(T, add) {
         disc('steel',radial(motor(z),barrel+3,a),6,27,6);
       });
     }
-    angle(24,a=>block('cast',radial(motor(z0),barrel+1,a),[8,5,len-10],1,a));
+    // 07/11-12: tapered diagonal front casing webs run from a pair of
+    // central stiffening bands to the perimeter bosses. Keep the rotating
+    // volume untouched. The rear uses the 19/15-17 3DU example alone.
+    if(isFront){
+      for(const z of [z0-13,z0+13])sleeve('cast',motor(z),barrel-2,barrel+5,7,72,1);
+      angle(12,a=>{
+        for(const s of [-1,1]){
+          const base=radial(motor(z0+s*13),barrel+1,a);
+          const tip=radial(motor(z0+s*(len/2-5)),barrel+3,a);
+          rod('cast',base,tip,5,8,3.5);
+          const mid=radial(motor(z0+s*13),barrel+2,a+TAU/24);
+          rod('cast',mid,tip,4,8,3);
+          rod('cast',mid,radial(motor(z0+s*(len/2-5)),barrel+3,a+TAU/12),4,8,3);
+        }
+      });
+    }else{
+      angle(12,a=>block('cast',radial(motor(z0),barrel+1,a),[9,7,len-10],1,a));
+      for(const z of [z0-68,z0,z0+68])sleeve('cast',motor(z),barrel-2,barrel+3,5,72,1);
+    }
     const face=z0+len/2;
     for (const [r,d] of [[barrel*.81,15],[52,23],[36,29],[22,34]]) disc('cast',motor(face+d*.45),r,d);
     ring('steel',motor(face+25),34,2);
@@ -390,6 +497,16 @@ export function axles(T, add) {
           [31,-20,91,-89],[31,0,99,0],[97,-6,140,-88],[121,32,148,93],[147,21,219,58],
           [159,-3,219,-13],[160,-15,204,-79],[264,24,280,51],[269,-20,282,-51]]) {
         rod('cast',p(u,h,z+k*5),p(v,w,z+k*5),4,8);
+      }
+    }
+    if(!isFront){
+      // 3DU output seal bosses and fan-shaped ribs around the CV axis.
+      for(const [z,k] of [[-76,-1],[65,1]]){
+        sleeve('cast',final(z+8*k),45,55,9,60,1);
+        angle(14,a=>{
+          const base=radial(final(z+9*k),52,a),tip=radial(final(z+6*k),113,a+.045);
+          rod('cast',base,tip,4.5,8,2.8);
+        });
       }
     }
     for (const z of [-94,88]) sleeve('rubber',final(z),29,47,18,40,2);
@@ -491,6 +608,12 @@ export function axles(T, add) {
     // Inverter power stage, laminated DC conductors and the matching HV / coolant ports.
     key('inverter','traction inverter','Semiconductor switches convert DC battery power into three-phase motor current. During regeneration the inverter routes generated power back to the DC bus.',305,86,-437);
     block('cast',p(221,24,-213),[316,180,192],10);
+    // 27/11-14, 23-26. Independent inverter necks for the selected 3DU
+    // circuit land on the hose ends at +/-1499 mm in Energy.mjs.
+    for(const z of [-264,-162]){
+      rod('cast',p(54,395-H,z),p(71,395-H,z),15,20);
+      rod('steel',p(54,395-H,z),p(60,395-H,z),isFront?10:8,20);
+    }
     for(const z of [-304,-122]) block('cast',p(221,126,z),[311,32,10],2);
     for(const u of [68,374]) block('cast',p(u,126,-213),[10,32,174],2);
     for (let i=0;i<13;i++) block('cast',p(82+i*23,21,-313),[7,157,11],1.5);
@@ -510,9 +633,25 @@ export function axles(T, add) {
     block('orange',p(49.5,115.65,-190),[88,48,77],6);
     block('satin',p(10.5,115.65,-190),[18,51,82],3);
     for(const z of [-207,-173]) rod('orange',p(-12.5,115.65,z),p(8.5,115.65,z),15,24);
+    // 07/07, 07/15 and 07/20: opposed fixing ears retain the insulated
+    // header. These remain on the inverter when the HV feed separates.
+    for(const k of [-1,1]){
+      const y=115.65+15*k,z=-190+43*k;
+      rod('orange',p(5,y,z),p(34,y,z),11,16);
+      rod('steel',p(1,y,z),p(9,y,z),7,16);
+      rod('chrome',p(-2,y,z),p(3,y,z),5,6);
+    }
     key('inverter_lid','inverter cover','The sealed cover protects switching electronics and bus bars from moisture and debris.',323,584,-394);
     block('cast',p(221,151,-213),[317,18,196],5);
     block('steel',p(221,162,-213),[273,9,154],3);
+    // 26/10-12: phase terminal access cover and three insulated positions.
+    if(isFront){
+      block('cast',p(95,168,-213),[32,10,117],3);
+      for(const z of [-252,-213,-174]){
+        rod('satin',p(95,173,z),p(95,178,z),13,20);
+        rod('copper',p(95,178,z),p(95,181,z),8,6);
+      }
+    }
     for(const z of [-299,-127]) for(let i=0;i<7;i++) rod('steel',p(81+47*i,160,z),p(81+47*i,169,z),5,6);
     for(let i=0;i<8;i++) block('cast',p(120+26*i,168,-213),[6,5,126],1);
     block('amber',p(343,167,-213),[20,2,55]);
@@ -576,6 +715,11 @@ export function axles(T, add) {
       const A=([x,y,z],d)=>[x,y+d,z];
       rod('cast',A(top,-7),A(top,6),f?89:75,48);
       rod('satin',A(top,5),A(top,10),f?51:37,40);
+      // Ribbed front upper arm mount (18/08-09) around the coilover.
+      if(f)angle(8,a=>{
+        const rib=(r,h)=>[top[0]+r*cos(a),top[1]+h,top[2]+r*sin(a)];
+        rod('cast',rib(49,8),rib(86,6),4,8,2.5);
+      });
       angle(3,a=>rod('steel',[top[0]+51*cos(a),top[1]+4,top[2]+51*sin(a)],[top[0]+51*cos(a),top[1]+16,top[2]+51*sin(a)],7,6));
     }
     key('cradle','suspension subframe','A detachable cradle supports the drive unit and lower suspension pivots. Bushings isolate the body from driveline vibration.',129,-177);
@@ -662,9 +806,37 @@ export function axles(T, add) {
 
   for(const s of [-1,1]) {
     part('structure','rocker_'+(s>0?'l':'r'),(s>0?'Left':'Right')+' rocker','The reinforced sill runs beside the battery. It links front and rear structure and helps manage intrusion in a side impact.',[0,69,394*s]);
-    block('cast',[6,262,s*809],[2114,135,114],11);
-    for(const h of [215,257,299]) block('steel',[6,h,s*866],[2040,15,11],3);
-    for(let i=-9;i<=9;i++) disc('satin',[i*104,279,s*867],5,6,12);
+    // 22/23 identifies a September 2025 specimen. Use 15/24,26
+    // (2199514-00-A) to illustrate that build. Only the outboard wall
+    // measurement is specified; other web and chamber sizes are schematic.
+    const profile=rows=>rows.map(([z,y])=>new T.Vector2(z,y));
+    const sill=new T.Shape(profile([[752,256],[756,252],[825,252],[863,258],[866,261],
+      [866,301],[863,304],[825,310],[756,310],[752,306]]));
+    for(const [lo,hi] of [[757,789],[793,822]]){
+      sill.holes.push(new T.Path(profile([[lo,257],[lo,305],[hi,305],[hi,257]])));
+    }
+    const outerWall=4.5;
+    sill.holes.push(new T.Path(profile([[826,257],[826,305],[866-outerWall,299],[866-outerWall,263]])));
+    const extrusion=new T.ExtrudeGeometry(sill,{depth:2114,bevelEnabled:false});
+    put('cast',extrusion.translate(0,0,-1057).rotateY(-s*Math.PI/2),[6,0,0]);
+    for(const h of [261,300])block('steel',[6,h,s*866],[2040,6,6],1);
+    for(let i=-9;i<=9;i++)disc('satin',[i*104,279,s*866],5,6,12);
+    // LH body loom along the cabin sill (30/01-04). Physical routing only:
+    // taps and clips suggest the installed topology, not a wiring pinout.
+    if(s>0){
+      const run=[[-991,446,767],[-948,360,782],[-803,331,789],[-246,330,793],
+        [184,330,793],[430,331,793],[755,341,785],[924,367,782],[998,414,773]];
+      pipe('black',run,9,60,10);
+      for(const [x,y,z] of [[-781,331,789],[-549,330,792],[-237,330,793],[22,330,793],
+          [162,330,793],[411,331,793],[714,339,787],[892,361,782]]){
+        block('steel',[x,y-14,z],[12,16,29],2);
+        rod('satin',[x-6,y,z],[x+6,y,z],11,12);
+      }
+      pipe('black',[[202,330,793],[228,361,793],[241,424,798],[244,488,807]],6,15,10);
+      block('satin',[244,488,807],[22,27,21],3);
+      block('black',[998,414,773],[32,26,26],3);
+      block('satin',[-991,446,767],[30,24,22],3);
+    }
     // Eight illustrative pack mounting bosses on the inner side of each sill.
     for(let i=0;i<8;i++){
       const x=-875+i*250;
@@ -672,8 +844,8 @@ export function axles(T, add) {
       disc('steel',[x,231,s*775],15,8,24);
     }
     for(const k of [-1,1]) {
-      block('steel',[980*k,262,s*809],[80,149,119],7);
-      disc('rubber',[980*k,257,s*871],18,8,24);
+      block('steel',[980*k,262,s*809],[80,125,114],7);
+      disc('rubber',[980*k,257,s*868],18,8,24);
     }
   }
   for(const [u,label] of [[-175,'Front'],[245,'Rear']]) {

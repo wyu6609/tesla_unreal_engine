@@ -2,7 +2,7 @@ import * as T from 'three';
 import {body} from './Body.mjs';
 import {structure} from './Structure.mjs';
 import {axles} from './Axles.mjs';
-import {energy,paths} from './Energy.mjs';
+import {energy,paths,thermalPaths} from './Energy.mjs';
 import {writeFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -53,5 +53,5 @@ const vertices=data.length/6,indices=triangles.length;
 const binary=Buffer.concat([Buffer.from(new Float32Array(data).buffer),Buffer.from(new Uint32Array(triangles).buffer)]);
 assert(binary.length<100*1024*1024,'mesh exceeds GitHub blob limit');
 writeFileSync(new URL('Car.bin',base),binary);
-writeFileSync(new URL('Car.json',base),JSON.stringify({vertices,indices,sections,paths},null,2)+'\n');
+writeFileSync(new URL('Car.json',base),JSON.stringify({vertices,indices,sections,paths,thermalPaths},null,2)+'\n');
 console.log({parts:labels.size,sections:sections.length,vertices,triangles:indices/3,bytes:binary.length});

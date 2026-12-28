@@ -66,6 +66,7 @@ public:
     UProceduralMeshComponent* Floor=nullptr;
     TArray<FAssembly> Parts;
     TArray<FTracePath> Paths;
+    TArray<FTracePath> ThermalPaths;
     TArray<FControl> Controls;
     static constexpr int32 Rows=6;
     TArray<int32> Matches;
@@ -100,6 +101,7 @@ public:
     bool bNoRegen=false, bFrictionOnly=false;
     int32 BrakePins=0, FlowProof=0;
     bool ShowDrivePath() const { return View==Cut&&Spread<.001&&Selected<0&&!bFocus; }
+    bool ShowThermalPath() const { return View==Cooling&&Spread<.001&&Selected<0&&!bFocus; }
     bool MixedBraking() const
     {
         return Power<0.&&(bTour?(Chapter==7&&CueIndex()==2):Power<-.9);

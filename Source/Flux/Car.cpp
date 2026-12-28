@@ -94,15 +94,30 @@ bool AFluxController::LoadCar()
     if(!Metal||!Base||!Glass||!Tire||!Satin||!Signal||!Sphere)return false;
     auto* Paint=UMaterialInstanceDynamic::Create(Base,Stage);
     Paint->SetVectorParameterValue(TEXT("PaintColor"),FLinearColor(.74f,.78f,.84f));
-    Paint->SetScalarParameterValue(TEXT("BaseRough"),.22f);
-    Paint->SetScalarParameterValue(TEXT("FlakeIntensity"),.095f);
-    Paint->SetScalarParameterValue(TEXT("FlakeTiling"),9.f);
+    // Studio finish estimates. Separate the reflective clear coat from the base flakes.
+    Paint->SetScalarParameterValue(TEXT("CoatPolish"),.068f);
+    Paint->SetScalarParameterValue(TEXT("BaseRough"),.265f);
+    Paint->SetScalarParameterValue(TEXT("FlakeIntensity"),.062f);
+    Paint->SetScalarParameterValue(TEXT("FlakeTiling"),13.f);
     auto* Window=UMaterialInstanceDynamic::Create(Glass,Stage);
-    Window->SetScalarParameterValue(TEXT("Tint"),.29f);
     auto* Roof=UMaterialInstanceDynamic::Create(Glass,Stage);
-    Roof->SetScalarParameterValue(TEXT("Tint"),.74f);
+    for(auto* Pane : {Window, Roof})
+    {
+        Pane->SetScalarParameterValue(TEXT("GlassIOR"),1.52f);
+        Pane->SetScalarParameterValue(TEXT("Polish"),.038f);
+    }
+    Window->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.66f,.75f,.74f));
+    Window->SetScalarParameterValue(TEXT("Tint"),.255f);
+    Roof->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.31f,.385f,.415f));
+    Roof->SetScalarParameterValue(TEXT("Tint"),.69f);
+    auto* Trim=UMaterialInstanceDynamic::Create(Satin,Stage);
+    Trim->SetScalarParameterValue(TEXT("FinishRoughness"),.465f);
+    Trim->SetScalarParameterValue(TEXT("GrainDensity"),1140.f);
+    auto* Rubber=UMaterialInstanceDynamic::Create(Tire,Stage);
+    Rubber->SetScalarParameterValue(TEXT("FinishRoughness"),.695f);
+    Rubber->SetScalarParameterValue(TEXT("GrainDensity"),815.f);
     TMap<FString,UMaterialInterface*> Special={{TEXT("paint"),Paint},{TEXT("glass"),Window},
-        {TEXT("roof"),Roof},{TEXT("satin"),Satin},{TEXT("rubber"),Tire}};
+        {TEXT("roof"),Roof},{TEXT("satin"),Trim},{TEXT("rubber"),Rubber}};
     TMap<FString,FBox> Bounds;
     const auto& Sections=File->GetArrayField(TEXT("sections"));
     // Shared pivots keep the faces and lower layers of a wheel concentric.
@@ -200,6 +215,24 @@ bool AFluxController::LoadCar()
         if(Points.Num()<2)return false;
         AddPath(FString(Pair.Key),MoveTemp(Points));
     }
-    UE_LOG(LogTemp,Display,TEXT("Flux loaded %d parts, %d draws, %d triangles, %d paths"),Bounds.Num(),Parts.Num(),NI/3,Paths.Num());
+    // Optional for earlier exports. Each run stops at its fitting. The HUD
+    // draws these independently, without signal spheres or glow materials.
+    const TSharedPtr<FJsonObject>* Thermal=nullptr;
+    if(File->TryGetObjectField(TEXT("thermalPaths"),Thermal))
+    {
+        for(const auto& Pair:(*Thermal)->Values)
+        {
+            if(Pair.Value->Type!=EJson::Array)return false;
+            FTracePath& Run=ThermalPaths.AddDefaulted_GetRef();
+            Run.Key=FString(Pair.Key);
+            for(const auto& P:Pair.Value->AsArray())
+            {
+                if(P->Type!=EJson::Array||P->AsArray().Num()!=3)return false;
+                Run.Points.Add(Point(P->AsArray()));
+            }
+            if(Run.Points.Num()<2)return false;
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("Flux loaded %d parts, %d draws, %d triangles, %d paths, %d thermal runs"),Bounds.Num(),Parts.Num(),NI/3,Paths.Num(),ThermalPaths.Num());
     return Parts.Num()>0;
 }

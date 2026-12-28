@@ -562,19 +562,25 @@ void AFluxController::Capture()
         Tour(27.);Check(View==Chassis&&!InFrame(TEXT("packTray"))&&InFrame(TEXT("fl_upper")),TEXT("chassis wishbone cue"));
         Action(StopTour);
         Choose(Cooling);
+        bool SeparateRuns=ThermalPaths.Num()>=8;
+        for(const auto& Run:ThermalPaths)
+            SeparateRuns&=!Run.Key.IsEmpty()&&Run.Points.Num()>=2&&Run.Dots.Num()==0&&!Run.Glow;
+        Check(SeparateRuns,TEXT("load at least eight independent coolant runs"));
+        Check(ShowThermalPath(),TEXT("show coolant routes on assembled thermal system"));
         Check(InFrame(TEXT("frontLoop"))&&InFrame(TEXT("front_case"))&&
-            InFrame(TEXT("rearLoop"))&&InFrame(TEXT("rear_case"))&&
+            InFrame(TEXT("rearLoop"))&&InFrame(TEXT("rear_case"))&&InFrame(TEXT("pcs"))&&
             InFrame(TEXT("front_inverter"))&&InFrame(TEXT("rear_inverter"))&&
             InFrame(TEXT("front_inverter_lid"))&&InFrame(TEXT("rear_inverter_lid")),TEXT("drive cooler endpoints"));
         Check(InFrame(TEXT("computerCooling"))&&InFrame(TEXT("aiComputer"))&&InFrame(TEXT("aiCover"))&&
             InFrame(TEXT("packLoop"))&&InFrame(TEXT("packTray"))&&InFrame(TEXT("packCooling")),TEXT("computer and battery endpoints"));
         Action(Explode);UpdateScene(2.);
         Check(Spread==1.&&InFrame(TEXT("rear_case")),TEXT("interactive thermal explosion"));
+        Check(!ShowThermalPath(),TEXT("hide coolant flow across disconnected fittings"));
         bool Connected=true;
         for(double At:{72.,78.,84.,89.9})
         {
             Tour(At);
-            Connected&=View==Cooling&&Spread==0.&&InFrame(TEXT("octovalve"))&&InFrame(TEXT("packPump"))&&
+            Connected&=ShowThermalPath()&&Spread==0.&&InFrame(TEXT("octovalve"))&&InFrame(TEXT("packPump"))&&
                 InFrame(TEXT("front_case"))&&InFrame(TEXT("rear_case"))&&InFrame(TEXT("aiCover"));
         }
         Check(Connected,TEXT("thermal chapter stays assembled"));

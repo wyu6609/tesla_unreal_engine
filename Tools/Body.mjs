@@ -85,25 +85,46 @@ export function body(T, add) {
 
   // Master body sections. The belt line rises toward the rear of the car.
   const nose=-2090,tail=2260;
-  const width=curve([[nose,839],[-1850,906],[-1445,953.65],[-1010,937],[0,939],[1000,948],[1445,955],[1980,946],[tail,936]]);
-  const belt=curve([[nose,836],[-1780,946],[-1445,1009],[-1010,1046],[-810,1058],[0,1090],[900,1148],[1445,1192],[1920,1194],[tail,1173]]);
-  const top=curve([[nose,810],[-1800,902],[-1510,960],[-1110,1026],[-973,1073],[-745,1202],[-375,1422],[-100,1537],[180,1599],[455,1623.52],[755,1611],[1062,1565],[1475,1460],[1900,1322],[2070,1277],[tail,1256]]);
+  // The two NHTSA overhead views (22/05-06) show the quarter turning
+  // inward well ahead of the lamp. These are fitted visual stations,
+  // independent of the two registrations of the rescue sheet.
+  const width=curve([[nose,797],[-1970,867],[-1820,922],[-1610,949],[-1445,955.35],
+    [-1190,947],[-990,936],[-610,923],[-240,922],[260,921],[690,925],
+    [1010,942],[1280,952.8],[1445,956.5],[1610,953.8],[1790,940],[1910,920],
+    [2010,894],[2120,853],[2200,813],[tail,776]]);
+  const belt=curve([[nose,824],[-1870,915],[-1530,995],[-1210,1021],[-995,1025],
+    [-760,1034],[-330,1049],[160,1073],[630,1106],[980,1134],[1330,1167],
+    [1620,1190],[1870,1182],[2060,1159],[tail,1146]]);
+  // Keep the crest at its measured height. Give the windshield a longer,
+  // gentler foot, and tighten the roll from the backlight into the ducktail.
+  const top=curve([[nose,801],[-1880,873],[-1610,951],[-1320,1012],[-1082,1068],
+    [-912,1145],[-681,1275],[-393,1415],[-152,1517],[112,1588],[328,1619],
+    [455,1624],[622,1619],[820,1601],[1090,1558],[1370,1491],[1640,1409],
+    [1890,1321],[2070,1263],[2180,1232],[tail,1238]]);
   const rise=x=>Math.max(0,top(x)-belt(x));
   const outer=(x,y)=>{
-    const t=clamp(y/belt(x)),k=clamp((abs(x)-845)/270),a=k*k*(3-2*k);
-    const crease=.34+.07*clamp((x+1024)/2048);
-    return width(x)-68*pow(1-t,3)-16*exp(-pow((t-crease)*8.2,2))*(1-a)-32*pow(t,14)
-      -4*exp(-pow((t-.82)*14,2))*(1-a)+3*exp(-pow((t-.894)*22,2))*(1-a);
+    const t=clamp(y/belt(x)),a=clamp((abs(x)-835)/430),wheel=a*a*(3-2*a);
+    const door=1-wheel, rear=clamp((x-1490)/770);
+    const hollow=.392+.092*clamp((x+955)/1970);
+    // A continuous shoulder roll above the handle and a broad undercut,
+    // with the crease climbing toward the rear wheel (22/01,02,21,26).
+    const crown=20*(1-t)**2+55*(1-t)**4+35*t**13;
+    const valley=door*(22*exp(-(((t-hollow)/.147)**2))+9*exp(-(((t-hollow+.066)/.042)**2))
+      +9*exp(-(((t-.751)/.175)**2))-4.5*exp(-(((t-.884)/.065)**2)));
+    const lowerTuck=rear*rear*(41*(1-t)**2+21*t**6);
+    return width(x)-crown-valley-lowerTuck;
   };
   const rim=x=>outer(x,belt(x));
-  const roofEdge=x=>rim(x)-rise(x)*.36-21;
-  const edgeY=x=>Math.max(belt(x)+8,top(x)-Math.min(52,Math.max(12,rise(x)*.22)));
-  const side=(s,x,t,d=0)=>[x,mix(belt(x),edgeY(x),t),s*(mix(rim(x),roofEdge(x),t)+Math.min(8,4+rise(x)*.027)*sin(t*PI)+d)];
+  const roofEdge=x=>rim(x)-rise(x)*.365-23-18*clamp((x-1100)/650);
+  const edgeY=x=>Math.max(belt(x)+8,top(x)-Math.min(55,Math.max(10,rise(x)*.195)));
+  const side=(s,x,t,d=0)=>[x,mix(belt(x),edgeY(x),t),s*(mix(rim(x),roofEdge(x),t)+Math.min(16,3+rise(x)*.031)*sin(t*PI)+d)];
   const upper=(x,t,d=0)=>{
     // Paired hood character lines fade into the cowl. The outer shoulder rolls toward the arch.
-    const q=abs(t), hood=clamp((-x-940)/165);
-    const channel=hood*(9*exp(-(((q-.58)/.082)**2))-7*exp(-(((q-.78)/.075)**2)));
-    return [x,mix(top(x),edgeY(x),t*t)+d+channel,t*roofEdge(x)];
+    const q=abs(t), hood=clamp((-x-1082)/195);
+    const line=.635+.14*clamp((x-nose)/1008);
+    const channel=hood*(8*exp(-(((q-line+.058)/.084)**2))-6*exp(-(((q-line)/.036)**2))
+      +12*exp(-(((q-.887)/.115)**2))-6*q*q*(1-q));
+    return [x,mix(top(x),edgeY(x),.64*t*t+.36*t**4)+d+channel,t*roofEdge(x)];
   };
   // Phase 2: E014, E013 and E328 are local section measurements, not
   // global offsets. Derive orthogonal tangent/normal frames from the original
@@ -133,12 +154,25 @@ export function body(T, add) {
     const {point,normal,seamCross}=localFrame(x,s*glassWidth);
     return point.addScaledVector(seamCross,s*3.125).addScaledVector(normal,3.4).toArray();
   };
-  const floorY=x=>x<-1850?mix(287,215,clamp((x-nose)/240)):x>1850?mix(215,298,clamp((x-1850)/410)):215;
+  const floorY=x=>x<-1850?mix(237,215,smooth((x-nose)/240)):x>1850?mix(215,255,smooth((x-1850)/410)):215;
+  // Evaluate the same normal on adjacent painted patches. One-sided
+  // triangle averages would otherwise leave a visible vertical joint.
+  function flankNormals(s){
+    return g=>{
+      const {position:p,normal:n}=g.attributes;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),a=Math.max(nose,x-.5),b=Math.min(tail,x+.5);
+        const dx=(outer(b,y)-outer(a,y))/(b-a),dy=outer(x,y+.5)-outer(x,y-.5);
+        const len=Math.hypot(dx,dy,1);
+        n.setXYZ(i,-dx/len,-dy/len,s/len);
+      }
+    };
+  }
   function flank(s,xa,xb,n,base=floorY){
-    surface('paint',n,28,(u,v)=>{
+    surface('paint',n,56,(u,v)=>{
       const x=mix(xa,xb,u), y=mix(base(x),belt(x),v);
       return [x,y,s*outer(x,y)];
-    },[0,0,s]);
+    },[0,0,s],flankNormals(s));
   }
   for(const s of [1,-1]){
     const L=s>0?'L':'R', loc=s>0?'Left ':'Right ';
@@ -148,13 +182,27 @@ export function body(T, add) {
         'The curved opening provides tire clearance. The shoulder links the front and rear body contours.',[0,0,s*795]);
       if(e<0){flank(s,nose,-1854,23,floorY);flank(s,-1036,-894,16,floorY);}
       else {flank(s,1854,tail,27,floorY);flank(s,1024,1036,5,floorY);}
-      const arch=(t,r=409)=>[x0-r*cos(PI*t),356+r*sin(PI*t)];
-      surface('paint',104,22,(u,v)=>{
+      // The service-pose arrows in 18/01-02 are comparison points only.
+      // The longitudinal openings still meet the original rocker returns.
+      const arch=(t,r=409)=>[x0-r*cos(PI*t),356+(r+(e<0?22:12)*sin(PI*t)**2)*sin(PI*t)];
+      surface('paint',128,48,(u,v)=>{
         const [x,h]=arch(u),y=mix(h,belt(x),v);
         return [x,y,s*outer(x,y)];
+      },[0,0,s],flankNormals(s));
+      // The arch moulding continues into the low corner returns, wrapping
+      // under toward the shields rather than leaving an open lower edge.
+      const corner=e<0?nose:tail;
+      surface('black',42,12,(u,v)=>{
+        const x=mix(e*1854,corner,u),y=floorY(x)+(e<0?54:79)*v;
+        return [x,y,s*(outer(x,y)+3+2*sin(PI*v))];
       },[0,0,s]);
+      surface('satin',42,8,(u,v)=>{
+        const x=mix(e*1854,corner,u),y=floorY(x);
+        return [x,y-12*sin(v*PI/2),s*mix(outer(x,y)+3,630,v)];
+      },[0,-1,0]);
       const archPt=(u,r,d)=>{const [x,y]=arch(u,r);return [x,y,s*(outer(x,y)+d)]};
-      surface('black',104,7,(u,v)=>archPt(u,409+38*v,6*(1-v)**2+1),[0,0,s]);
+      surface('black',128,9,(u,v)=>archPt(u,409+(34+5*sin(PI*u))*v,1+5.7*(1-v)**2+1.2*sin(v*PI)),[0,0,s]);
+      sweep('rubber',1.7,seq(72,u=>archPt(u,443+5*sin(PI*u),1.3)));
       const linerInner=670;
       surface('black',104,6,(u,v)=>{
         const [x,y]=arch(u,409+14*v*v);
@@ -187,9 +235,9 @@ export function body(T, add) {
         }));
       }
       // A shallow lower crease follows the sill.
-      surface('paint',56,56,(u,v)=>{
+      surface('paint',84,82,(u,v)=>{
         const x=mix(doorX(a,v),doorX(b,v),u),y=mix(215,belt(x),v);return [x,y,s*outer(x,y)];
-      },[0,0,s]);
+      },[0,0,s],flankNormals(s));
       const cx=b-137,cy=belt(cx)-111;
       const handle=(u,v,d)=>{
         const x=cx+(u-.5)*176,y=cy+u*11+(v-.5)*(12+20*u)*Math.pow(Math.sin(PI*u)+.005,.24);
@@ -210,15 +258,15 @@ export function body(T, add) {
     sweep('satin',8,seq(32,u=>{const x=mix(-1045,1045,u);return [x,195,s*outer(x,195)]}));
 
     // The daylight opening is bounded by a swept roof rail, belt moulding and rear sail.
-    const x1=-944,x2=1890;
+    const x1=-1082,x2=1890;
     part('rail'+L,loc+'roof frame','The roof pillars link the upper body to the sill and frame the side windows.',[0,480,s*475]);
     const t0=x=>{
-      const k=x>1600?1600+180*Math.tanh((x-1600)/180):x;
-      return Math.max(.045,Math.min(.6,(17+67*clamp((k-964)/795)**2)/Math.max(1,edgeY(k)-belt(k))));
+      const k=Math.min(x,1700);
+      return Math.max(.045,Math.min(.69,(15+97*clamp((k-935)/741)**2.6)/Math.max(1,edgeY(k)-belt(k))));
     };
-    const t1=x=>1-Math.min(.27,44/Math.max(1,edgeY(x)-belt(x)));
-    const aft=t=>mix(1694,1482,t**1.75);
-    const fore=t=>mix(-863,-695,t);
+    const t1=x=>1-Math.min(.27,37/Math.max(1,edgeY(x)-belt(x)));
+    const aft=t=>mix(1596,1661,t)+13*sin(t*PI);
+    const fore=t=>mix(-963,-742,t);
     const glazing=(x,t,d=2)=>side(s,x,mix(t0(x),t1(x),t),d);
     for(const t of [0,1])surface('paint',100,5,(u,v)=>{
       const x=mix(fore(t),aft(t),u);
@@ -314,8 +362,8 @@ export function body(T, add) {
     return [x,mix(belt(x),edgeY(x),(lo+hi)/2)+d,z];
   }
   for(const [x1,x2,key,title,desc,offset,material] of [
-    [nose,-944,'hood','Front trunk lid','The hood closes the storage compartment above the front drive and thermal hardware.',[-470,620,0],'paint'],
-    [-944,-140,'screenFront','Windshield','The raked windshield shelters the cabin. Two outward-facing cameras look through the top of the glass.',[-322,775,0],'glass'],
+    [nose,-1082,'hood','Front trunk lid','The hood closes the storage compartment above the front drive and thermal hardware.',[-470,620,0],'paint'],
+    [-1082,-140,'screenFront','Windshield','The raked windshield shelters the cabin. Two outward-facing cameras look through the top of the glass.',[-322,775,0],'glass'],
     [-140,1400,'sunroof','Panoramic glass roof','The fixed glass panel brings daylight into the cabin between the roof rails.',[0,940,0],'roof'],
     [1400,1890,'screenRear','Rear roof glass','The curved backlight carries the roof line over the rear seat to the trunk.',[299,768,0],'roof'],
     [1890,tail,'deck','Rear liftgate','The powered liftgate closes the luggage compartment. A raised trailing edge shapes the air leaving the car.',[486,564,0],'paint']
@@ -326,6 +374,15 @@ export function body(T, add) {
         const cuts=54;
         surface(material,cuts,48,(u,v)=>upper(mix(x1,x2,u),s*v),[0,1,0]);
         surface('paint',cuts,6,(u,v)=>side(s,mix(x1,x2,u),v),[0,.6,s]);
+        if(key==='deck'){
+          // A short, turned-up trailing lip and its shadow gap wrap the hatch.
+          const lip=(u,v)=>{const t=u*.97,x=2164+96*v,p=upper(x,t*s);
+            return [p[0]+v*v*23*(1-t**4),p[1]+(1-t**3)*v*v*14,p[2]];};
+          surface('paint',42,12,(u,v)=>lip(u,v),[0,1,0]);
+          surface('paint',42,4,(u,v)=>{const a=lip(u,1),b=upper(tail,s*u*.97);
+            return a.map((p,i)=>mix(p,b[i],v));},[1,-.6,0]);
+          sweep('black',2.1,seq(46,u=>upper(tail,s*u*.97,-2.5)));
+        }
         sweep('black',2.3,seq(46,u=>upper(mix(x1,x2,u),s*mix(key==='hood'?.63:.79,.86,u),.8)));
       }
       if(x2!==tail)sweep('black',3,seq(52,u=>upper(x2,2*u-1,.5)));
@@ -371,19 +428,23 @@ export function body(T, add) {
   }
   part('wiper','Windscreen wipers','A pair of pivoting arms clears the windscreen so the driver and forward cameras have a clear view.',[-332,506,0]);
   for(const s of [-1,1]){
-    sweep('black',7,seq(24,u=>upper(-892+23*u,s*(u*.81+.07),8)));
-    sweep('satin',9,seq(16,u=>upper(-937+58*u,s*(.07+u*.46),13)));
+    sweep('black',7,seq(24,u=>upper(-1024+34*u,s*(u*.81+.07),8)));
+    sweep('satin',9,seq(16,u=>upper(-1075+61*u,s*(.07+u*.46),13)));
   }
 
   // Tangent nose and tail caps have a rounded plan view, a rising corner, and a recessed lower lip.
   const frontOut=curve([[0,181],[.08,224],[.22,194],[.27,212],[.46,242.75],[.76,232],[1,197]]);
   const rearOut=curve([[0,111],[.11,164],[.32,181.5],[.435,178.5],[.57,159],[.79,124],[.97,129],[1,144]]);
-  const round=t=>sqrt(Math.max(0,1-t*t*t*t));
+  const round=(t,front)=>sqrt(Math.max(0,1-pow(abs(t),front?2.68:2.25)));
   const cap=(e,t,v,d=0)=>{
     const front=e<0,x=front?nose:tail;
     const y=mix(floorY(x),belt(x),v),z=t*outer(x,y);
-    const q=round(t);
-    return [x+e*((front?frontOut(v):rearOut(v))*q+d),y+q*mix(front?-59:-40,front?-61:24,v),z];
+    const q=round(t,front);
+    // Begin turning before the cap; match the side station derivative
+    // instead of ending the quarter with a near-vertical flat wall.
+    const run=front?frontOut(v):rearOut(v), roll=front?.51:.615;
+    const zw=z-t*run*q*roll*pow(abs(t),2);
+    return [x+e*(run*q+d),y+q*mix(front?-13:0,front?-57:22,v),zw];
   };
   const capTop=(e,t,v,d=0)=>{
     const a=cap(e,t,1),b=lid(e<0?nose:tail,t);
@@ -421,16 +482,31 @@ export function body(T, add) {
       surface('paint',86,17,(u,v)=>capTop(e,s*atEdge*u,v),[0,1,0]);
       surface('paint',28,17,(u,v)=>capTop(e,s*mix(atEdge,.99996,sin(u*PI/2)),v),[0,.55,s]);
     }
+    // The black splitter and diffuser return past the outer grille to
+    // the arch trim. Use the cap itself to follow the bumper radius.
+    for(const s of [-1,1]){
+      surface('black',80,10,(u,v)=>{
+        const t=sin(u*PI/2),k=smooth((t-(front?.59:.72))/(front?.41:.28));
+        const p=cap(e,s*t,v*mix(.042,front?.092:.089,k),3);
+        p[2]+=s*k*(3+2*sin(PI*v));
+        return p;
+      },[e,0,s*.4]);
+      surface('satin',80,8,(u,v)=>{
+        const t=sin(u*PI/2),p=cap(e,s*t,0,3);
+        const k=smooth((t-(front?.59:.72))/(front?.41:.28));
+        return [mix(p[0],front?nose:tail,v),p[1]-12*sin(v*PI/2),mix(p[2]+3*s*k,630*s*t,v)];
+      },[0,-1,0]);
+    }
     const valance=(u,v,d=3)=>{
-      const t=(u*2-1)*(front?.815:.931);
-      const h=front?.251*(1-pow(abs(2*u-1),7))+.013:.34*(1-pow(abs(2*u-1),12))+.025;
+      const t=(u*2-1)*(front?mix(.823,.692,smooth(v)):mix(.982,.873,smooth(v)));
+      const h=front?.263*(1-pow(abs(2*u-1),14))+.012:.361*(1-pow(abs(2*u-1),16))+.025;
       return cap(e,t,mix(.002,h,v),d);
     };
     surface('black',106,14,(u,v)=>valance(u,v),[e,0,0]);
     sweep('satin',7,seq(84,u=>valance(u,1,7)));
     if(front){
       for(const s of [-1,1]){
-        sweep('black',2.3,seq(26,v=>capTop(-1,s*mix(.625,.63*roofEdge(nose)/rim(nose),v),v,1.3)));
+        sweep('black',2.3,seq(26,v=>capTop(-1,s*mix(.625,.635*roofEdge(nose)/rim(nose),v),v,1.3)));
         sweep('black',2.1,seq(22,v=>capTop(-1,s*.625*v,0,1.4)));
 
       }
@@ -445,7 +521,7 @@ export function body(T, add) {
       for(const s of [1,-1]){
         const light=(u,v,d=3)=>{
           const t=u*.994;
-          const width=.055+.029*clamp((u-.618)/.29);
+          const width=.037+.029*smooth((u-.612)/.32);
           const base=cap(-1,t*s,1-width*(1-v),d);
           const lift=clamp((u-.65)/.35)**2;
           base[0]-=lift*6*v;
@@ -470,10 +546,16 @@ export function body(T, add) {
         part('headlight'+(s===1?'L':'R'),(s===1?'Left':'Right')+' LED headlamp',
           'The low headlight module sits below the daylight strip in the outer bumper. Its optics direct light onto the road.',[-717,203,403*s]);
         const lamp=(u,v,d=5)=>{
-          const t=mix(.553,.963,u)+.048*(1-v)*(1-u);
-          return cap(-1,s*t,mix(.555-.017*u,.649+.015*u,v),d);
+          const t=mix(.568,.964,u)+.076*(1-v)*(1-u);
+          return cap(-1,s*t,mix(.526-.022*u,.609+.026*u,v),d);
         };
-        surface('black',42,10,(u,v)=>lamp(u,v),[-1,0,s*.48]);
+        // Outer black pocket, inner lamp carrier, lens and finned regulator.
+        surface('black',48,12,(u,v)=>lamp(u,v),[-1,0,s*.48]);
+        surface('roof',48,8,(u,v)=>lamp(.045+.91*u,.10+.75*v,7),[-1,0,s*.48]);
+        surface('satin',36,5,(u,v)=>lamp(u,1,5-60*v),[0,1,0]);
+        for(const u of [0,1])surface('black',8,5,(v,t)=>lamp(u,v,5-60*t),[0,0,s*(u?1:-1)]);
+        surface('black',32,8,(u,v)=>lamp(u,v,-54),[1,0,0]);
+        for(let j=1;j<=9;j++)sweep('satin',2.1,seq(5,v=>lamp(.22+j*.046,.10+.75*v,-61)));
         sweep('chrome',2.5,seq(30,u=>lamp(u,.04,8)));
         sweep('satin',4.2,seq(30,u=>lamp(u,.84,8)));
         sweep('amber',4,seq(12,u=>lamp(mix(.84,.95,u),.56,9)));
@@ -484,8 +566,10 @@ export function body(T, add) {
         }
         part('curtain'+(s===1?'L':'R'),(s===1?'Left':'Right')+' air curtain',
           'A narrow passage outboard of the lamp guides air around the spinning tire.',[-587,67,s*599]);
-        surface('black',8,22,(u,v)=>cap(-1,s*mix(.94-.042*(1-v),.966,u),mix(.115,.57,v),3),[-1,0,s]);
+        surface('black',8,22,(u,v)=>cap(-1,s*mix(.94-.042*(1-v),.966,u),mix(.107,.55,v),5),[-1,0,s]);
       }
+      // 23/04-06: central camera recess above the grille.
+      box('black',cap(-1,0,.298,1),[9,43,66],4);
       camera('noseCam','Front bumper camera','The low camera above the grille provides a view immediately ahead of the car.',cap(-1,0,.298,4),[-1,0,0],[-1040,0,0]);
     }else{
       for(const s of [-1,1]){
@@ -501,19 +585,29 @@ export function body(T, add) {
         sweep('black',4.5,seq(36,u=>cap(1,mix(.172,.83,u)*s,.04,5)));
         for(let j=0;j<3;j++)sweep('satin',4.1,seq(14,v=>cap(1,s*(.26+.082*j),mix(.005,.105,v),7)));
       }
+      // A separate raised diffuser center, tapering vertical returns and
+      // lower corner lights follow 23/10,17,24-26.
+      surface('satin',64,6,(u,v)=>cap(1,(u*2-1)*mix(.73,.59,v),.018+.097*v,6+v*9),[1,-.6,0]);
+      for(const s of [-1,1]){
+        sweep('black',6,seq(32,u=>cap(1,s*mix(.53,.94,u),.298-.131*smooth((u-.68)/.32),9)));
+        surface('red',28,4,(u,v)=>cap(1,s*mix(.567,.836,u),.294+.026*v-.025*u**3,11),[1,0,s*.3]);
+      }
       // A crisp return below the liftgate lip separates it from the rear lamp.
       sweep('black',2.4,seq(112,t=>cap(1,mix(-.849,.849,t),.953,3)));
       part('plate','Rear number plate carrier','The number plate is recessed into the dark lower valance.',[879,-272,0]);
       box('black',[2441,428,0],[18,178,347],8);
-      box('satin',[2451,428,0],[8,153,305],4);
-      for(const s of [1,-1])oval('chrome',[2452,488,s*96],[3,6,6]);
+      box('satin',[2452,428,0],[8,153,305],4);
+      for(const s of [1,-1])oval('chrome',[2453,488,s*96],[3,6,6]);
       camera('rearCam','Reversing camera','The rear camera above the plate covers the area immediately behind the car.',[2393,1048,0],[1,-.42,0],[1130,45,0]);
       part('rearBar','Indirect rear light bar','The cross-car lamp directs light onto a rear panel below the dark trim. Its broad reflected glow helps other drivers see the car.',[910,309,0]);
       for(const s of [1,-1]){
-        const strip=(u,v,d=6)=>cap(1,s*.952*u,mix(.826-.012*u**4,.94,v),d);
+        const strip=(u,v,d=6)=>cap(1,s*.935*u,mix(.814-.015*u**4,.951,v),d);
         surface('black',66,10,(u,v)=>strip(u,v),[1,0,s*.4]);
-        surface('red',72,9,(u,v)=>strip(u,mix(.12,.71,v),9+4*sin(PI*v)),[1,0,s*.4]);
-        surface('tail',72,5,(u,v)=>strip(u,mix(.530,.683,v),14),[1,0,s*.4]);
+        // Dark brow shades a curved red receiver (23/29-32). The narrower
+        // upper emitter remains distinct in an isolated lamp view.
+        surface('roof',72,6,(u,v)=>strip(u,mix(.68,.96,v),11+6*sin(PI*v)),[1,0,s*.4]);
+        surface('red',72,9,(u,v)=>strip(u,mix(.21,.66,v),9+5*sin(PI*v)),[1,0,s*.4]);
+        surface('tail',72,5,(u,v)=>strip(u,mix(.553,.635,v),16),[1,0,s*.4]);
         sweep('satin',4,seq(72,u=>strip(u,.73,14)));
       }
       // Spaced raised rear lettering, drawn as original single strokes.
@@ -535,29 +629,30 @@ export function body(T, add) {
           'The lamp wraps around the rear corner, combining signal and brake lighting.',[720,240,s*397]);
         const lamp=(u,v,d=4)=>{
           if(u<.66){
-            const t=mix(.682,1,sin(u/.66*PI/2)), h=mix(.805,.941,v);
+            const t=mix(.933,1,sin(u/.66*PI/2)), h=mix(.799,.951,v);
             const p=cap(1,t*s,h,d);
             p[2]+=s*d*clamp((u-.39)/.27);
             return p;
           }
-          const k=(u-.66)/.34,x=mix(tail+d,1975,k), y=mix(992,1121,v)+pow(k,1.2)*(1-v)*126;
+          const k=(u-.66)/.34,x=mix(tail+d,1975,k);
+          const y=mix(mix(floorY(tail),belt(tail),mix(.799,.951,v)),1115-21*(1-v),k);
           return [x,y,s*(outer(x,y)+d)];
         };
         surface('black',80,16,(u,v)=>lamp(u,v),[1,0,s]);
         surface('satin',22,6,(u,v)=>lamp(mix(.026,.373,u),mix(.087,.167,v),8),[1,0,s]);
         sweep('satin',4,seq(45,u=>lamp(mix(.02,.376,u),.03,8)));
-        if(s<0)surface('red',24,5,(u,v)=>lamp(mix(.655,.952,u),mix(.436,.631,v),12),[1,0,s]);
-        sweep('satin',5,seq(29,u=>lamp(mix(.382,.612,u),.14+.69*sin(PI*u),13)));
+        surface('red',44,5,(u,v)=>lamp(mix(.002,s<0?.952:.676,u),mix(.338+.09*u,.61,v),12),[1,0,s]);
+        sweep('satin',3,seq(29,u=>lamp(mix(.012,.452,u),.12+.16*sin(PI*u),10)));
         surface('satin',28,7,(u,v)=>{
-          const k=mix(.424,.601,u);
-          return lamp(k,mix(.08,.16+.68*sin(PI*u),v),14);
+          const k=mix(.018,.449,u);
+          return lamp(k,mix(.08,.14+.14*sin(PI*u),v),11);
         },[1,0,s]);
         sweep('tail',6,seq(26,u=>cap(1,mix(.54,.736,u)*s,.316,10)));
       }
       part('chargeDoor','Charge port door','This flap keeps road spray out of the charging inlet at the driver-side rear corner.',[502,216,775]);
       const flap=(u,v,d=8)=>{
         const x=2155+mix(-51-100*v,98,u),y=971+mix(-64+16*(1-u)**1.6,143,v);
-        return [x,y,Math.max(932,outer(x,y))+d];
+        return [x,y,outer(x,y)+d+1.5];
       };
       surface('black',22,12,(u,v)=>flap(u,v),[0,0,1]);
       sweep('satin',2,seq(24,t=>flap(t,.03,10)));
@@ -568,17 +663,51 @@ export function body(T, add) {
   // An instrument-panel light line and two screens replace a conventional gauge pod.
   const interior=(key,label,info,offset)=>part(key,label,info,offset,'cabin');
   interior('instrumentPanel','Dashboard','A concealed vent runs across the cabin. The driver reads speed and driving information on the center display.',[-316,353,0]);
-  box('black',[-820,709,0],[304,260,1592],54);
-  box('leather',[-795,813,0],[330,85,1624],36);
-  box('fabric',[-663,766,0],[62,57,1540],21);
-  box('black',[-647,727,0],[52,31,1544],14);
-  sweep('blue',3,seq(32,t=>[-623-4*(2*t-1)**2,793,mix(-767,767,t)]));
-  box('satin',[-642,686,-409],[47,83,618],16);
-  box('black',[-609,792,0],[63,91,70],19,.15);
-  box('black',[-649,546,0],[88,128,1521],28,.11);
-  for(const q of [-1,1]){
-    box('black',[-639,740,q*569],[37,29,203],11);
-    for(let j=0;j<6;j++)box('satin',[-619,741,q*569+24*(j-2.5)],[4,17,4],1,.06);
+  // 05/01, 05/08-10 and 21/08-10: arc the grille, air slot and
+  // cloth fascia across the car. All profile dimensions are illustrative.
+  // Closed panel with matching perimeter returns, in local X/Y/Z.
+  function cabinPanel(mat,n,m,point){
+    for(const y of [0,1])surface(mat,n,m,(u,v)=>point(u,y,v),[0,2*y-1,0]);
+    for(const x of [0,1])surface(mat,1,m,(u,v)=>point(x,u,v),[2*x-1,0,0]);
+    for(const z of [0,1])surface(mat,n,1,(u,v)=>point(u,v,z),[0,0,2*z-1]);
+  }
+  const dashCurve=(z)=>47*(z/758)**2+24*(z/758)**8;
+  const dashLayer=(mat,x0,x1,y0,y1,span,drop=0)=>{
+    cabinPanel(mat,5,52,(u,v,t)=>{
+      const z=mix(-span,span,t),q=z/span;
+      return [mix(x0,x1,u)+dashCurve(z)+2*sin(PI*v),
+        mix(y0,y1,v)-drop*q*q+3*sin(PI*u),z];
+    });
+  };
+  box('black',[-751,704,0],[151,208,1440],42);
+  dashLayer('leather',-932,-639,808,843,753,14);
+  dashLayer('fabric',-690,-625,756,803,749,13);
+  dashLayer('black',-696,-632,723,754,748,13);
+  dashLayer('leather',-698,-619,676,722,748,13);
+  // Slotted defroster / speaker grille rolls around the foot of the screen.
+  dashLayer('black',-914,-807,842,848,728,14);
+  for(const x of [-896,-867,-838])sweep('rubber',2.2,seq(36,t=>{
+    const z=mix(-711,711,t);return [x+dashCurve(z),851-14*(z/728)**2,z];
+  }));
+  for(const [m,r,x,y] of [['blue',2.4,-622,804],['satin',2.1,-623,754],['satin',2.6,-617,723]]){
+    sweep(m,r,seq(48,t=>{const z=mix(-750,750,t);return [x+dashCurve(z),y-13*(z/749)**2,z]}));
+  }
+  // Glovebox door, lower knee bolster and a hollow mount for the screen.
+  box('black',[-663,596,-385],[88,161,588],28,.08);
+  box('leather',[-621,605,-385],[24,132,570],11,.08);
+  box('black',[-652,571,400],[73,185,621],31,.12);
+  for(const z of [-41,41])box('satin',[-609,800,z],[71,64,7],3,.15);
+  for(const y of [770,830])box('black',[-609,y,0],[70,8,86],3,.15);
+  // Flared ducts on the back of the carrier with circular inlet and
+  // flattened outlet. The visible horizontal slot stays uninterrupted.
+  for(const side of [-1,1]){
+    surface('black',14,32,(u,v)=>{
+      const a=v*2*PI,t=smooth(u),r=mix(39,13,t);
+      return [mix(-895,-680,u),mix(584,735,t)+r*sin(a),
+        side*mix(242,403,u)+mix(39,142,t)*cos(a)];
+    },[0,0,-1]);
+    output(new T.TorusGeometry(39,4,6,36).rotateY(PI/2).translate(-895,584,242*side),'rubber');
+    for(const z of [226,568])box('satin',[-688,527,side*z],[40,32,78],6);
   }
   interior('steerWheel','Steering wheel','The steering column links the wheel to the electric power steering rack. The spokes carry thumb controls.',[-82,294,350]);
   const center=[-445,825,405],wheel=(x,y,z)=>[center[0]+x*.917-y*.398,center[1]+x*.398+y*.917,center[2]+z];
@@ -596,7 +725,12 @@ export function body(T, add) {
   surface('satin',16,5,(u,v)=>wheel(43,mix(6,11,v)+5*Math.cos((u-.5)*PI),mix(-17,17,u)),[1,.45,0]);
   surface('satin',8,10,(u,v)=>wheel(43,mix(-20,12,v),mix(-1-4*v,1+4*v,u)),[1,.45,0]);
   box('black',wheel(-84,0,0),[106,90,115],30,.41);
-  box('satin',wheel(-3,-108,0),[28,113,46],14,.41);
+  // 05/01-02: the lower spoke forks around an open triangular center.
+  for(const s of [-1,1]){
+    const spoke=t=>wheel(0,mix(-157,-56,t),s*(12+41*t*t));
+    sweep('black',11,seq(12,spoke));
+    sweep('satin',3.5,seq(12,t=>wheel(10,mix(-157,-56,t),s*(12+41*t*t))));
+  }
   sweep('black',39,[wheel(-135,0,0),wheel(-196,0,0),[-685,722,405]]);
   sweep('satin',11,[wheel(-125,18,54),wheel(-102,32,108),wheel(-85,37,178)]);
   box('black',wheel(-85,37,182),[32,34,54],14,.41);
@@ -623,7 +757,9 @@ export function body(T, add) {
     if(front)interior('frontTouch','Center touchscreen','This screen combines driving information, maps, charging controls and climate functions in one place.',[-170,640,0]);
     else interior('rearTouch','Rear touchscreen','Rear passengers have a separate display for climate controls and entertainment.',[350,380,0]);
     box('black',c,[23,h+17,w+17],9,a);
-    box('screen',p(11,0,0),[3,h,w],1.3,a);
+    box('satin',p(9,0,0),[6,h+14,w+14],3,a);
+    box('black',p(11,0,0),[3,h+10,w+10],1.4,a);
+    box('screen',p(12,0,0),[3,h,w],1.3,a);
     box('satin',p(14,-h*.42,0),[1,h*.15,w*.986],.3,a);
     for(let j=0;j<9;j++)box(j===3?'blue':'white',p(15,-h*.42,w*(j-4)*.094),[1,h*.04,h*.048],.3,a);
     if(front){
@@ -640,15 +776,36 @@ export function body(T, add) {
   }
   display(true);display(false);
   interior('console','Center console','A raised console supplies storage, cup holders and charging space. Rear passengers use the vents and controls at its back.',[114,462,0]);
+  // 05/20-22, 21/11-12: stepped center tunnel with two charging
+  // pads, a sliding lid, separate cup rims and floor-mounted side feet.
   box('satin',[-42,398,0],[905,227,298],47);
-  box('black',[-68,515,0],[855,83,277],28);
+  box('black',[-68,509,0],[855,72,277],28);
   box('leather',[198,561,0],[366,77,286],30);
-  box('satin',[-334,554,0],[272,22,252],10);
-  box('black',[-439,584,0],[103,25,254],11,-.44);
-  box('black',[396,440,0],[23,34,228],8);
+  sweep('fabric',1.8,seq(24,t=>[mix(51,343,t),600-1.8*(2*t-1)**8,0]));
+  for(const x of [-302,-213])box('satin',[x,550,0],[86,14,249],6);
+  box('chrome',[-258,557,0],[5,4,232],1);
+  box('black',[-421,589,0],[176,22,264],10,-.50);
   for(const s of [-1,1]){
-    output(new T.CylinderGeometry(47,47,7,36).translate(-97,558,64*s),'satin');
-    output(new T.CylinderGeometry(43,43,7,36).translate(-97,560,64*s),'black');
+    box('rubber',[-415,600,62*s],[160,6,116],2,-.50);
+    box('satin',[-414,601,129*s],[172,8,6],2,-.50);
+    box('black',[-346,565,62*s],[11,23,119],5,-.50);
+    output(new T.CylinderGeometry(43,43,6,36).translate(-78,546,61*s),'black');
+    output(new T.TorusGeometry(45,4,8,42).rotateX(PI/2).translate(-78,551,61*s),'satin');
+    for(const x of [-407,289]){
+      box('cast',[x,286,s*123],[79,66,16],6);
+      box('cast',[x,255,s*130],[81,12,37],4);
+      output(new T.CylinderGeometry(7,7,6,16).translate(x,265,s*140),'steel');
+    }
+  }
+  // 21/15-16: console owns the end module, twin louvers and ports.
+  // Rear display glass remains separately selectable on rearTouch.
+  box('black',[380,455,0],[44,241,263],20,.10);
+  box('rubber',[409,418,0],[9,55,216],4);
+  for(const s of [-1,1]){
+    for(const y of [401,413,425,437])box('satin',[415,y,54*s],[10,3,95],1,-.12);
+    box('black',[421,418,54*s],[10,24,8],3);
+    box('satin',[410,367,35*s],[7,13,30],3);
+    box('rubber',[414,367,35*s],[5,8,23],2);
   }
   interior('carpet','Cabin floor','The flat floor covers the battery enclosure and provides mounting space for the seat rails.',[0,209,0]);
   box('fabric',[-187,295,0],[1494,30,1580],14);
@@ -667,18 +824,55 @@ export function body(T, add) {
     interior('innerDoor'+L,loc+'door trim','An inner panel houses a pull, a storage pocket and a speaker grille. Its upper trim continues the dashboard line.',[0,205,s*655]);
     for(const c of [-313,614]){
       const h=c<0?993:749;
-      box('leather',[c,616,s*804],[h,524,95],46);
-      box('fabric',[c,758,s*758],[h*.93,117,29],14);
-      box('satin',[c,622,s*731],[h*.54,58,92],24);
-      box('blue',[c,822,s*758],[h*.94,6,7],2);
-      oval('black',[c-h*.3,470,s*757],[85,85,8]);
-      for(let i=1;i<4;i++)output(new T.TorusGeometry(18*i,1.8,6,38).translate(c-h*.3,470,s*748),'satin');
-      box('satin',[c+79,504,s*720],[h*.43,116,72],23);
-      box('black',[c+79,559,s*715],[h*.39,16,48],7);
-      box('black',[c-35,651,s*718],[84,11,43],5);
-      box('satin',[c-45,661,s*718],[31,10,29],4);
-      box('black',[c-h*.33,744,s*744],[66,32,15],7);
-      box('satin',[c-h*.33,744,s*734],[44,18,9],4);
+      // 21/03-07: rear cards taper toward the wheelhouse. Give the
+      // wraparound upper shoulder a visible backing and a return at the
+      // armrest, with a deep pocket and circular speaker below the pull.
+      const rear=c>0, frontX=c-h*.49, endX=c+h*.49;
+      const doorPoint=(u,v,w)=>{
+        const lower=1-smooth(v/.72);
+        const x=mix(frontX+lower*(rear?55:36),endX-lower*(rear?142:44),u);
+        const y=mix(360+17*(2*u-1)**4,874+(rear?42:20)*u,v);
+        const z=mix(753+16*(2*v-1)**2+6*(2*u-1)**4,832,w);
+        return [x,y,s*z];
+      };
+      const card=(u,v,w)=>doorPoint(u,v,s>0?w:1-w);
+      for(const t of [0,1]){
+        surface('leather',18,16,(u,v)=>card(u,v,t),[0,0,2*t-1]);
+        surface('leather',18,2,(u,w)=>card(u,t,w),[0,2*t-1,0]);
+        surface('leather',16,2,(v,w)=>card(t,v,w),[2*t-1,0,0]);
+      }
+      const trimPath=(u,v,d=0)=>{
+        const x=mix(frontX+8,endX-8,u);
+        return [x,744+mix(0,103,v)+(rear?42:20)*u+12*sin(PI*u),s*(749-8*sin(PI*u)+d)];
+      };
+      surface('fabric',26,6,(u,v)=>trimPath(u,v),[0,0,-s]);
+      for(const v of [0,1])surface('satin',26,2,(u,t)=>trimPath(u,v,26*t),[0,2*v-1,0]);
+      sweep('blue',2.7,seq(26,u=>trimPath(u,.97,-1)));
+      const pull=t=>[c+h*(.36-.66*t),621+139*smooth((t-.37)/.63),s*(715+26*t**3)];
+      for(const d of [-1,1])sweep('black',21,seq(17,t=>{const a=pull(t);a[2]+=d*12;return a}));
+      sweep('satin',3,seq(17,t=>{const a=pull(t);a[2]-=s*32;return a}));
+      box('leather',[c+h*.169,627,s*724],[h*.4,58,80],25);
+      box('black',[c+h*.075,656,s*715],[100,9,47],4);
+      const switches=s>0&&!rear?4:1;
+      for(let j=0;j<switches;j++){
+        box('satin',[c+h*.075+(switches===1?0:16*(2*(j%2)-1)),662,
+          s*(715+(switches===1?0:10*(2*Math.floor(j/2)-1)))],[23,8,15],3);
+      }
+      const grilleX=c-h*.336,grilleY=rear?652:498,radius=rear?53:72;
+      oval('black',[grilleX,grilleY,s*751],[radius,radius,10]);
+      output(new T.TorusGeometry(radius-4,2.3,6,36).translate(grilleX,grilleY,s*745),'satin');
+      for(let j=-4;j<=4;j++){
+        const b=j*.18;
+        const extent=radius*sqrt(.76-b*b);
+        sweep('fabric',1.25,[[-extent,0],[0,-2],[extent,0]].map(([dx,dz])=>
+          [grilleX+dx,grilleY+radius*b,(742+dz)*s]),5);
+      }
+      box('black',[c+23,506,s*734],[h*.46,95,62],28,-.075);
+      box('leather',[c+23,479,s*712],[h*.47,103,35],17,-.075);
+      for(const u of [.13,.5,.81]){
+        const [x,y]=doorPoint(u,.18,1);
+        output(new T.CylinderGeometry(8,8,15,12).rotateX(PI/2).translate(x,y,839*s),'black');
+      }
     }
     interior('seatFront'+L,loc+'front seat','The front seat slides along floor rails. The shaped cushion, side bolsters and head restraint locate and support the occupant.',[0,484,s*292]);
     const z=395*s;
@@ -692,9 +886,28 @@ export function body(T, add) {
     box('black',[35,388,z],[422,80,452],35);
     box('leather',[2,462,z],[480,119,468],55,-.073);
     box('fabric',[-22,508,z],[390,39,300],18,-.07);
-    box('leather',[266,783,z],[124,687,448],60,-.21);
-    box('fabric',[205,803,z],[60,475,299],27,-.21);
+    // 05/03, 05/13-16 and 20/01. Taper at shoulder height; the
+    // rear shell and pocket track the rake of the seat back. Adjustment
+    // rockers sit on the outboard face of the cushion (LHD driver).
+    const seatProfile=(u,v,w)=>{
+      const t=2*w-1,width=219-58*smooth((v-.51)/.49)+12*sin(PI*v);
+      const x=194+140*v+mix(-62,62,u)+21*t*t;
+      return [x,457+641*v-12*t*t,z+t*width];
+    };
+    for(const end of [0,1]){
+      surface('leather',18,18,(v,w)=>seatProfile(end,v,w),[2*end-1,0,0]);
+      surface('leather',5,18,(u,w)=>seatProfile(u,end,w),[0,2*end-1,0]);
+      surface('leather',5,18,(u,v)=>seatProfile(u,v,end),[0,0,2*end-1]);
+    }
+    box('fabric',[196,795,z],[48,457,284],23,-.21);
+    box('black',[346,770,z],[45,507,334],22,-.215);
+    box('leather',[343,672,z],[49,238,299],23,-.215);
+    sweep('fabric',3,seq(16,t=>[394-7*(2*t-1)**2,785-7*sin(t*PI),z+mix(-138,138,t)]));
     box('leather',[321,1132,z],[168,236,286],73,-.13);
+    box('black',[14,408,z+226*s],[301,64,26],12,-.07);
+    box('satin',[-68,406,z+241*s],[79,18,11],5,-.07);
+    box('satin',[11,410,z+241*s],[17,44,12],5,-.28);
+    if(s>0)output(new T.CylinderGeometry(19,19,12,24).rotateX(PI/2).translate(77,405,z+242*s),'satin');
     for(const q of [-1,1]){
       oval('leather',[187,748,z+q*183],[104,282,64],-.24);
       oval('leather',[2,482,z+q*177],[229,72,54],-.11);
@@ -713,6 +926,16 @@ export function body(T, add) {
   }
   interior('seatRear','Rear bench','Three rear seating positions share the bench above the raised rear floor. The folding seat backs extend the cargo space.',[478,430,0]);
   box('leather',[812,518,0],[482,135,1381],63,-.063);
+  // 20/02, 05/17-19: outboard recline releases on the seat shoulders
+  // and recessed covers at the lower latch junctions.
+  for(const side of [-1,1]){
+    box('black',[1168,1034,593*side],[82,25,69],10,-.34);
+    box('satin',[1169,1046,593*side],[49,10,44],4,-.34);
+    for(const z of [298,577]){
+      box('black',[929,586,z*side],[56,28,53],12,-.10);
+      box('satin',[931,600,z*side],[8,6,30],2,-.10);
+    }
+  }
   // Phase 2 seat reference: single cushion above independent LH 60% and
   // RH 40% support frames. Keep the original assembly key and explosion.
   const split=-131.5, seatOuter=657.5, splitGap=7;
@@ -743,11 +966,22 @@ export function body(T, add) {
     for(const q of [-1,1])oval('leather',[1024,772,z+(j===0&&q<0?100:177)*q],[83,277,j===0&&q<0?25:46],-.34);
   }
   interior('cargo','Rear storage well','Above the drive unit, a flat load floor connects the cargo compartment to the folding rear seats.',[656,436,0]);
-  box('fabric',[1658,627,0],[1026,44,920],18);
+  // 20/10-13: the shaped front board follows the wheelhouse, while a
+  // separate curved aft board has a finger recess at the liftgate.
+  cabinPanel('fabric',28,24,(u,v,w)=>[
+    mix(1154,1580,u),mix(613,649,v),(2*w-1)*(455-21*sin(PI*u))
+  ]);
+  cabinPanel('fabric',18,96,(u,v,w)=>{
+    const t=2*w-1,notch=24*smooth((.15-abs(t))/.045);
+    return [mix(1586,2144-70*t*t-notch,u),mix(613,649,v),455*t];
+  });
+  box('black',[1583,617,0],[15,14,896],5);
+  box('rubber',[2127,614,0],[49,14,164],5);
+  box('satin',[2111,650,0],[27,4,64],1.8);
   for(const s of [-1,1]){
     box('fabric',[1692,770,469*s],[1011,309,26],12);
     box('fabric',[1731,916,s*605],[919,37,298],16);
-    box('satin',[1647,651,s*393],[690,8,24],3);
+    for(const [x,n] of [[1447,250],[1791,396]])box('satin',[x,651,s*393],[n,8,24],3);
   }
   box('black',[2159,704,0],[28,149,912],13);
   interior('frunkBin','Front storage tub','A shallow storage tub fits above the forward drive unit, ahead of the heat pump and beneath the hood.',[-481,345,0]);

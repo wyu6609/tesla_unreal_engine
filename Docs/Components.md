@@ -145,7 +145,7 @@ These are descriptive names for the educational model. They do not identify repl
 | High-voltage controller | Battery electronics track voltage, current and temperature. Those measurements set limits on acceleration, fast charging and energy recovery. |
 | High-voltage battery lid | The lid closes the floor battery. Remove it in the cutaway to see an illustrative arrangement of modules and individual cells. |
 | Perimeter seal | A continuous gasket separates the cell compartment from moisture and dirt at the lid joint. |
-| Battery enclosure | The liquid-cooled lithium-ion pack supplies a nominal 345 V DC. Its low, sealed tray protects the cells from road debris and lowers the center of mass. |
+| Battery enclosure | The liquid-cooled lithium-ion pack supplies DC power. Its low, sealed tray protects the cells from road debris and lowers the center of mass. |
 | Power conversion system | The onboard charger converts incoming AC into DC for the pack. A DC converter supplies low-voltage systems and replenishes their smaller battery. |
 | Pyrotechnic disconnect | When triggered by the safety system, this device physically interrupts a high-current path. The cells themselves remain energized. |
 
@@ -188,7 +188,7 @@ These are descriptive names for the educational model. They do not identify repl
 | Radiator hoses | These hoses carry coolant between the manifold and the front heat exchanger. The valve can bypass this route when the car needs to retain heat. |
 | Front radiator | Air moving through the fins carries heat out of the coolant. When airflow is low, a fan helps the radiator shed heat. |
 | Cooling fan and shroud | The electric fan pulls air through the radiator at low road speeds and can run while the parked car is fast charging. |
-| Rear motor coolant lines | The long supply and return lines link the rear drive unit to the front thermal assembly. This teaching view traces them along the battery edge. |
+| Rear motor coolant lines | Both coolant lines follow the right edge of the pack. In this 3DU example, coolant passes through the power conversion system before the rear inverter. |
 | Coolant reservoir | The reservoir accommodates coolant expansion as it warms and helps separate trapped air from the liquid. |
 
 ## Front drive unit

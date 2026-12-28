@@ -51,7 +51,7 @@ bool AFluxController::Seeing(const FAssembly& P) const
         case Cooling:
             // Expose the receiving hardware, including the ports machined into
             // the computer cover and the coolers built into both drive cases.
-            return G==TEXT("thermal")||K==TEXT("compressorHV")||K==TEXT("packCooling")||
+            return G==TEXT("thermal")||K==TEXT("compressorHV")||K==TEXT("packCooling")||K==TEXT("pcs")||
                 K==TEXT("packTray")||K==TEXT("front_case")||K==TEXT("rear_case")||
                 K==TEXT("front_inverter")||K==TEXT("rear_inverter")||
                 K==TEXT("front_inverter_lid")||K==TEXT("rear_inverter_lid")||

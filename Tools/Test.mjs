@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const read=name=>readFileSync(new URL('../Content/Flux/Data/'+name,import.meta.url));
-const {vertices,indices,sections,paths}=JSON.parse(read('Car.json'));
+const {vertices,indices,sections,paths,thermalPaths}=JSON.parse(read('Car.json'));
 const bin=read('Car.bin'),words=new Uint32Array(bin.buffer,bin.byteOffset+vertices*24,indices);
 const points=new Float32Array(bin.buffer,bin.byteOffset,vertices*6);
 const boxes={};
@@ -40,6 +40,29 @@ test('Premium AWD five-seat body envelope in millimetres',()=>{
   const bounds=(k)=>[Math.min(...shell.map(b=>b.min[k])),Math.max(...shell.map(b=>b.max[k]))];
   for(const [actual,target] of [[bounds(0)[0],-2334],[bounds(0)[1],2456],[bounds(1)[1],1624],[bounds(2)[0],-960],[bounds(2)[1],960],[boxes.packTray.min[1],167]]){
     assert(Math.abs(actual-target)<6,'measured '+actual+' vs target '+target);
+  }
+});
+test('Phase 3 progressive quarter taper, door crown and extended windshield foot',()=>{
+  // Regression checks on the fitted shape, not limits read from the rescue illustration.
+  for(const side of ['L','R']){
+    const skin=fitVertices('quarter'+side,'paint');
+    const widths=[1445,1800,1900,2000,2100,2200].map(x=>{
+      const samples=skin.filter(p=>Math.abs(p[0]-x)<10);
+      assert(samples.length>0);
+      return Math.max(...samples.map(p=>Math.abs(p[2])));
+    });
+    assert(widths.every((w,i)=>!i||w<widths[i-1]),'no late flare');
+    assert(widths[2]-widths[3]<widths[4]-widths[5],'quarter turns progressively');
+    const door=fitVertices('rearDoor'+side,'paint');
+    const crown=[700,850,1000].map(y=>Math.abs(door.reduce((a,p)=>{
+      const dist=v=>Math.hypot(v[0]-700,v[1]-y);
+      return dist(p)<dist(a)?p:a;
+    })[2]));
+    assert(crown[2]-crown[0]>4,'upper door rolls outward');
+    const pane=fitVertices('window'+side,'glass').filter(p=>Math.abs(p[0]+800)<15);
+    assert(pane.length>2);
+    const h=pane.map(p=>p[1]);
+    assert(Math.max(...h)-Math.min(...h)>40,'daylight opening at cowl');
   }
 });
 test('Exported steering interfaces line up in chassis coordinates (mm)',()=>{
@@ -127,6 +150,34 @@ test('Motor and gear axes line up at the illustrative pitch distances',()=>{
     assert(Math.abs(distance(shaft,intermediate)-(25+75)*2.22/2)<.1,intermediate);
     assert(Math.abs(distance(intermediate,output)-(22+66)*3/2)<.1,output);
   }
+});
+test('Thermal arrows terminate at each port, with heat confined to plate stacks',()=>{
+  const ends={
+    pcsFeed:[[-1073,497,205],[1014,356,-332]],
+    rearInverter:[[1014,356,-202],[1499,395,-162]],
+    rearCooler:[[1499,395,-264],[1467.5,441.7,185]],
+    frontInverter:[[1467.5,441.7,225],[-1499,395,-264]],
+    frontCooler:[[-1499,395,-162],[-1467.5,441.7,185]],
+    manifoldReturn:[[-1467.5,441.7,225],[-1211,530,222]],
+    batteryFeed:[[-1207,496,86],[-996,247,54]],
+    batteryReturn:[[-996,247,117],[-1073,496,86]]
+  };
+  for(const [key,[a,b]] of Object.entries(ends)){
+    const run=thermalPaths[key];
+    assert(run.length>=20);
+    for(const [p,q] of [[run[0],a],[run.at(-1),b]])assert(Math.hypot(...p.map((x,i)=>x-q[i]))<.01,key);
+    for(let i=1;i<run.length;i++){
+      const p=run[i-1],q=run[i];
+      if(Math.hypot(...p.map((x,k)=>x-q[k]))<100)continue;
+      assert.equal(Math.abs(p[0]-q[0]),1930,key);
+      assert.equal(p[1],q[1]);assert.equal(p[2],-739);assert.equal(q[2],-739);
+    }
+  }
+  for(const [name,part] of Object.entries({heatFront:'front_case',heatRear:'rear_case',heatChiller:'heatPump',heatCondenser:'heatPump'})){
+    const box=boxes[part];
+    for(const v of thermalPaths[name])assert(v.every((x,i)=>x>=box.min[i]&&x<=box.max[i]),name);
+  }
+  assert.equal(paths.charge.length,61);
 });
 test('Teaching paths start and end at their physical assemblies',()=>{
   for(const id of ['charge','front','rear']){
@@ -393,5 +444,181 @@ for(const sign of [-1,1])test('Phase 2 '+(sign===1?'L':'R')+' rack visual indexe
     const measured=front?best.station:arc.at(-1)-best.station;
     console.log('Phase 2 rack',sign,front?'front':'rear',measured.toFixed(2),'mm');
     assert(Math.abs(measured-target)<2&&best.error<8);
+  }
+});
+
+// Cast surfaces are checked directly in the exported mesh, independent of
+// the guide's service poses and collision-plate fixture coordinates.
+test('Rear casting carries the forward window, raised motor deck and both fork ends',()=>{
+  const deck=fitVertices('shell_rear_floor','cast');
+  assert(!deck.some(([x,y,z])=>x>728&&x<1010&&Math.abs(z)<510),'front opening');
+  assert(!deck.some(([x,y,z])=>x>1830&&Math.abs(z)<280),'fork opening');
+  const top=deck.filter(([x,y,z])=>x>1490&&x<1740&&Math.abs(z)<305);
+  assert(top.length>100&&top.every(p=>p[1]>boxes.rear_inverter_lid.max[1]&&p[1]<boxes.cargo.min[1]),'deck between drive and cargo');
+  for(const sign of [-1,1])assert(deck.some(([x,y,z])=>x>2075&&sign*z>460&&y>575),'rail end plate');
+});
+test('Each illustrated A sill has three hollow cells and 4.5 mm outer wall',()=>{
+  for(const [side,sign] of [['l',1],['r',-1]]){
+    const sill=fitVertices('rocker_'+side,'cast');
+    for(const end of [-1051,1063]){
+      const outline=sill.filter(p=>Math.abs(p[0]-end)<.01);
+      const z=[...new Set(outline.map(p=>sign*p[2]))].sort((a,b)=>a-b);
+      for(const d of [752,757,789,793,822,826,861.5,866])assert(z.includes(d),side+' wall at '+d);
+      assert.equal(z.at(-1)-861.5,4.5);
+    }
+  }
+});
+test('Rear pressed spring bowls align with both coils and retain a center aperture',()=>{
+  for(const [side,sign] of [['rl',1],['rr',-1]]){
+    const seat=[1542,267.7,sign*507.3];
+    const support=fitVertices(side+'_links','satin'),coil=fitVertices(side+'_spring','steel');
+    const radius=p=>Math.hypot(p[0]-seat[0],p[2]-seat[2]);
+    assert(support.filter(p=>Math.abs(radius(p)-34)<.05&&Math.abs(p[1]-seat[1]+13)<.05).length>=40);
+    assert(!support.some(p=>radius(p)<33&&Math.abs(p[1]-seat[1])<35),'open spring pocket');
+    assert(coil.some(p=>radius(p)<1&&Math.abs(p[1]-seat[1]-8)<2),'coil centered on seat');
+  }
+});
+
+test('Phase 3 keeps symmetric track, wheelbase and staggered crown on all tires',()=>{
+  for(const axle of ['f','r']){
+    assert(Math.abs(center(axle+'l_tire',2)-center(axle+'r_tire',2)-1636)<.1);
+    for(const side of ['l','r']){
+      const key=axle+side+'_tire',mid=[center(key,0),center(key,1),center(key,2)];
+      const tire=fitVertices(key,'rubber');
+      const crown=tire.filter(p=>Math.abs(p[2]-mid[2])<.02);
+      const radius=p=>Math.hypot(p[0]-mid[0],p[1]-mid[1]);
+      assert(crown.filter(p=>Math.abs(radius(p)-356.05)<.02).length>=80,'full-height center blocks');
+      assert(crown.filter(p=>radius(p)>348&&radius(p)<349).length>=80,'transverse grooves');
+      assert(Math.abs(center('r'+side+'_tire',0)-center('f'+side+'_tire',0)-2890)<.1);
+    }
+  }
+});
+test('Phase 3 rear closure tucks into the shoulders and the left wheelhouse meets the sill loom',()=>{
+  const closure=boxes.shell_rear_closure;
+  assert(closure.min[2]>-750&&closure.max[2]<750);
+  const loom=fitVertices('rocker_l','black'),pass=fitVertices('shell_front_wheelhouse_l','black');
+  const near=p=>Math.hypot(p[0]+991,p[1]-446,p[2]-767)<12;
+  assert(loom.some(near)&&pass.some(near),'wheelhouse to sill interface');
+  assert(loom.some(p=>p[0]>900)&&loom.some(p=>p[1]>460),'rear branch and B-pillar tap');
+});
+
+test('Front support fasteners and rear shear plate shoulders match both subframe seats',()=>{
+  const washers=fitVertices('packTray','chrome'),shoulders=fitVertices('packTray','cast');
+  const onCircle=(pts,x,y,z,r)=>pts.filter(p=>Math.abs(p[1]-y)<.01&&Math.abs(Math.hypot(p[0]-x,p[2]-z)-r)<.01).length>=12;
+  for(const s of [-1,1]){
+    for(const [x,z] of [[966,341],[963,466],...([303,362,406,465].map(z=>[-964,z]))]){
+      assert(onCircle(washers,x,169,z*s,13),'support fastener '+[x,z*s]);
+    }
+    for(const [id,x] of [['front_cradle',-1106],['rear_cradle',1106]]){
+      assert(onCircle(washers,x,169,s*381,19),'shared washer '+id);
+      assert(onCircle(shoulders,x,234,s*381,22),'subframe joint shoulder '+id);
+      assert(fitVertices(id,'cast').some(p=>Math.abs(p[1]-234)<.01&&Math.hypot(p[0]-x,p[2]-s*381)<14.01),'shared mount '+id);
+    }
+  }
+  assert.equal(boxes.packTray.min[1],167);
+});
+
+test('NACS carrier has three bosses and the eight coolant ports face the manifold',()=>{
+  // The carrier can move and turn with the rear quarter. Count its three
+  // chrome hex faces by mesh topology, independent of their final pose.
+  const bossIds=new Set();
+  for(const part of sections.filter(p=>p.key==='inlet'&&p.finish==='chrome')){
+    const groups=new Map();
+    for(let i=part.start;i<part.start+part.count;i+=3){
+      const tri=[words[i],words[i+1],words[i+2]];
+      for(const id of tri){
+        if(!groups.has(id))groups.set(id,new Set());
+        for(const v of tri)groups.get(id).add(v);
+      }
+    }
+    const visited=new Set();
+    for(const id of groups.keys())if(!visited.has(id)){
+      const component=new Set([id]);
+      for(const v of component){visited.add(v);for(const u of groups.get(v))component.add(u);}
+      if(component.size===7)bossIds.add(id);
+    }
+  }
+  assert.equal(bossIds.size,6,'three 6-sided fasteners, two faces per boss');
+  const ports=fitVertices('octovalve','rubber');
+  for(const dx of [-58,-20,18,56])for(const dy of [-26,26])
+    assert(ports.some(p=>Math.abs(p[2]-308.5)<.01&&Math.abs(p[0]+1140-dx)<16&&Math.abs(p[1]-665-dy)<17),'port '+[dx,dy]);
+  const frame=fitVertices('radiatorFan','black').filter(p=>Math.abs(p[0]+1918)<.01);
+  assert(frame.filter(p=>Math.abs(Math.hypot(p[1]-501,p[2])-161)<.01).length>=90,'open fan throat');
+});
+
+test('Both long tubes drop clear of the RH sill and separate away from the battery',()=>{
+  const delta=key=>sections.find(s=>s.key===key).offset;
+  const [dx,dy,dz]=delta('rearLoop'),[,ry,rz]=delta('rocker_r');
+  assert(dx===0 && dy<0 && dz<rz && rz<0);
+  // Check the swept 16 mm tube envelopes against the inner lower corner
+  // of the sill extrusion. The pack's RH wall starts at Z -723.
+  for(let step=0;step<=100;step++){
+    const t=step/100, e=t*t*(3-2*t), z=-739+e*dz;
+    assert(z+8 < -723+e*delta('packTray')[2]);
+    for(const y of [242,261]){
+      const clearZ=Math.max(0,z-(-752+e*rz)),clearY=Math.max(0,252+e*ry-(y+e*dy));
+      assert(Math.hypot(clearZ,clearY)>8,'tube at '+y+' and spread '+t);
+    }
+  }
+});
+test('The 3DU example routes both clipped long tubes on vehicle right through separate converter fittings',()=>{
+  const lines=fitVertices('rearLoop','blue'),pcs=fitVertices('pcs','steel');
+  for(const y of [242,261])for(const end of [-965,965]){
+    assert(lines.filter(([x,h,z])=>Math.abs(x-end)<.01&&Math.abs(Math.hypot(h-y,z+739)-8)<.01).length>=12);
+  }
+  for(const z of [-332,-202]){
+    assert(lines.filter(p=>Math.abs(length(sub(p,[1014,356,z]))-8)<.05).length>=10);
+    assert(pcs.filter(p=>Math.abs(length(sub(p,[1014,356,z]))-13)<.05).length>=12);
+  }
+  for(const [side,s,r] of [['front',-1,10],['rear',1,8]]){
+    const hose=fitVertices(side+'Loop','blue'),coupling=fitVertices(side+'_inverter','steel');
+    for(const z of [-264,-162]){
+      const P=[s*1499,395,z];
+      assert(hose.filter(p=>Math.abs(length(sub(p,P))-r)<.05).length>=10,side+' hose '+z);
+      assert(coupling.filter(p=>Math.abs(length(sub(p,P))-r)<.05).length>=12,side+' neck '+z);
+    }
+  }
+});
+test('Distinct center-ski HV branches leave opposite rear sockets and stay clear of the cover',()=>{
+  assert(paths.front[0][0]>900&&paths.front[0][2]>0&&paths.front.at(-1)[0]<-1400);
+  for(const [key,sign] of [['frontHV',1],['compressorHV',-1]]){
+    const harness=fitVertices(key,'orange');
+    assert(harness.some(([x,y,z])=>x>980&&y>225&&z*sign>100));
+    const run=harness.filter(p=>Math.abs(p[0])<800);
+    assert(run.length>200&&run.every(([x,y,z])=>y>174&&y<196&&z*sign>14&&z*sign<65),key+' center passage');
+  }
+});
+test('Four depicted modules carry individual sensing boards and separate signal dashes',()=>{
+  for(const [i,z] of [-507,-177,177,507].entries()){
+    const board=fitVertices('module'+(i+1),'blue');
+    assert(board.some(p=>Math.abs(p[0]-524)<48&&Math.abs(p[2]-z)<32&&p[1]>276));
+    assert(fitVertices('moduleBus','amber').some(p=>Math.abs(p[0]-563)<15&&Math.abs(p[2]-z)<3));
+  }
+});
+
+test('Cabin: two contoured cargo boards, central liftgate notch and clear split',()=>{
+  const top=fitVertices('cargo','fabric').filter(p=>Math.abs(p[1]-649)<.01&&Math.abs(p[2])<=455.01);
+  const middle=top.filter(p=>Math.abs(p[2])<.01).map(p=>p[0]);
+  assert(middle.some(x=>Math.abs(x-1580)<.01)&&middle.some(x=>Math.abs(x-1586)<.01),'two independent board edges');
+  assert.equal(Math.max(...middle),2120);
+  for(const sign of [-1,1]){
+    assert(top.some(([x,,z])=>x>2135&&sign*z>65),'curved shoulders either side of the liftgate pull');
+    assert(top.some(([x,,z])=>Math.abs(x-1367)<.1&&Math.abs(z*sign-434)<.1),'front panel neck at the wheelhouse');
+  }
+});
+
+test('Cabin: screen separated from end module, ports below louvres, both seat controls',()=>{
+  const ports=fitVertices('console','rubber').filter(([x,y])=>x>410&&y<470);
+  // Beyond the console casting (410.5 mm), measure both banks of fins.
+  const slats=fitVertices('console','satin').filter(([x,y])=>x>411&&y>485);
+  assert(slats.length&&ports.length);
+  assert(Math.max(...slats.map(p=>p[1]))<boxes.rearTouch.min[1]);
+  for(const side of [-1,1]){
+    for(const row of [494,506,518,530])
+      assert(slats.some(([,y,z])=>Math.abs(row-y)<2.2&&side*z>96),'louvre row '+row);
+    assert(ports.some(p=>p[2]*side>25),'paired rear ports');
+    const switches=fitVertices('seatFront'+(side>0?'L':'R'),'satin');
+    assert(switches.some(([x,y,z])=>x<0&&y>480&&y<520&&side*z>633),'outboard seat adjustment rocker');
+    assert(fitVertices('instrumentPanel','rubber').some(([x,y,z])=>x<-890&&y<770&&side*z>200),'duct inlet ring');
   }
 });
