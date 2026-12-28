@@ -308,3 +308,43 @@ test('Five-language catalog, stable component keys and localized PCM',()=>{
     }
   }
 });
+
+
+// Measured from the exported upper surface vertices, not border/trim meshes.
+function fitVertices(key,finish){
+  const out=new Set();
+  for(const s of sections.filter(s=>s.key===key&&s.finish===finish))for(let j=s.start;j<s.start+s.count;j++)out.add(words[j]);
+  return [...out].map(i=>Array.from(points.subarray(i*6,i*6+3)));
+}
+const length=v=>Math.hypot(...v), sub=(a,b)=>a.map((x,k)=>x-b[k]), dot=(a,b)=>a.reduce((v,x,k)=>v+x*b[k],0), unit=v=>v.map(x=>x/length(v));
+const projectFit=(a,b,tangent,normal)=>{const d=sub(b,a);return [dot(d,tangent),dot(d,normal)];};
+for(const [id,first,mat1,second,mat2,gap,flush,lo,hi,minFlush,maxFlush] of [
+  ['E014','screenFront','glass','sunroof','roof',3.30,-1,1.5,5,-2.5,.5],
+  ['E328','sunroof','roof','screenRear','roof',6.30,0,4.3,8.3,-2.2,2.2]
+])test(id+' exported centerline surface fit',()=>{
+  const seam=(key,mat)=>fitVertices(key,mat).filter(p=>Math.abs(p[2])<.01).sort((a,b)=>a[0]-b[0]);
+  const A=seam(first,mat1),B=seam(second,mat2),a=A.at(-1),b=B[0];
+  assert(A.length>=90&&B.length>=90,'independent pane vertices');
+  const dir=unit(sub(B[3],A.at(-4))),normal=[-dir[1],dir[0],0];
+  const [measured,step]=projectFit(a,b,dir,normal);
+  console.log(id,'gap',measured.toFixed(3),'flush',step.toFixed(3),'mm');
+  assert(measured>=lo&&measured<=hi&&step>=minFlush&&step<=maxFlush);
+  assert(Math.abs(measured-gap)<.2&&Math.abs(step-flush)<.25);
+});
+for(const [side,sign] of [['L',1],['R',-1]])test('E013 '+side+' roof edge to painted rail local section',()=>{
+  const pane=fitVertices('sunroof','roof'),rail=fitVertices('rail'+side,'paint');
+  // Mid-length station is sampled by both longitudinal grids.
+  const row=pane.filter(p=>Math.abs(p[0]-630)<2).sort((a,b)=>sign*(b[2]-a[2]));
+  const edge=row[0],inner=row.find(p=>sign*(edge[2]-p[2])>10);
+  assert(edge&&inner,'roof edge and inner section');
+  const nearest=rail.reduce((a,b)=>length(sub(b,edge))<length(sub(a,edge))?b:a);
+  const lateral=unit([0,edge[1]-inner[1],edge[2]-inner[2]]),normal=[0,Math.abs(lateral[2]),-sign*lateral[1]];
+  const [gap,flush]=projectFit(edge,nearest,lateral,normal);
+  console.log('E013',side,'gap',gap.toFixed(3),'flush',flush.toFixed(3),'mm');
+  assert(gap>=4.5&&gap<=8&&flush>=1.5&&flush<=5.25);
+});
+test('Phase 2 center ski has four scoped fasteners without lowering clearance',()=>{
+  const heads=fitVertices('packTray','chrome');
+  for(const x of [-675,-225,225,675])assert(heads.filter(p=>Math.abs(p[1]-167)<.01&&Math.hypot(p[0]-x,p[2])<8.01).length>=6,'ski fastener '+x);
+  assert.equal(boxes.packTray.min[1],167);
+});

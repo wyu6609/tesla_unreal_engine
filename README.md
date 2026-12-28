@@ -6,7 +6,7 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 
 ## Start here
 
-- **Engineering start page**. Open [START_HERE.html](Web/START_HERE.html) for the vehicle reference baseline, official source links and Windows controls. The full local engineering pack remains separate from the repository.
+- **Engineering start page**. Open [Tesla Model Y Juniper | 3D Engineering Research & Technical Reference](https://wyu6609.github.io/tesla_unreal_engine/) ([source HTML](Web/START_HERE.html)) for the vehicle reference baseline, official source links and Windows controls. The full local engineering pack remains separate from the repository.
 
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
@@ -68,6 +68,7 @@ All 201 selectable assemblies are generated from editable Three.js geometry in m
 - [Chassis, motors, gears and brakes](Docs/Axles.md)
 - [Body-in-white, wheelhouses and column mounting](Docs/Structure.md)
 - [40-point Juniper structural audit](Docs/StructuralAudit.md)
+- [Phase 2 glass fit, pack and cabin audit](Docs/Phase2.md)
 - [Energy storage, charging and cooling](Docs/Energy.md)
 - [Camera locations, perception and supervision](Docs/Vision.md)
 
@@ -94,6 +95,6 @@ Use `Tools\Capture.ps1` after building for 39 offscreen views and runtime checks
 .\Tools\Package.ps1 -Configuration Development -NoZip
 ```
 
-A standalone Windows build goes in a time-stamped directory under Saved/Packages. Run `.\Tools\VerifyPackage.ps1 -WindowsFolder <path-to-Development\Windows>` after packaging to capture the views and promote a build with a clean log. Run `.\Tools\ArchiveVerified.ps1` to create a ZIP and SHA256 checksum from that exact build. Generated engine files and template assets stay local. The project has no public release.
+A standalone Windows build goes in a time-stamped directory under Saved/Packages. Run `.\Tools\VerifyPackage.ps1 -WindowsFolder <path-to-Development\Windows>` after packaging to capture the views and promote a build with a clean log. Run `.\Tools\ArchiveVerified.ps1` to create a ZIP and SHA256 checksum from that exact build. Generated engine files and template assets stay local. The source and engineering documentation are public; the verified Windows archive is maintained locally.
 
 See [verification and export](Docs/Verification.md) for the Windows checks, MP4 commands and accuracy limits.

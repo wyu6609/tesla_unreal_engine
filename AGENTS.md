@@ -11,9 +11,11 @@ $ref = $env:JUNIPER_REFERENCE_DIR
 if (-not $ref) { $ref = Join-Path $env:USERPROFILE 'Desktop\TeslaModeler\Juniper_2026' }
 Get-Content -LiteralPath (Join-Path $ref 'MODELING_GUIDE.md')
 Get-Content -LiteralPath (Join-Path $ref '11_Engineering\vehicle.json')
+Get-Content -LiteralPath (Join-Path $ref 'PHASE_2.md')
+Import-Csv -LiteralPath (Join-Path $ref '11_Engineering\phase2_metrics.csv')
 ```
 
-Open the relevant original plates and photographs under `$ref` alongside the matching generator and `Docs` notes. Use `START_HERE.html` to browse. Trace each figure to its source via `13_Sources/image_manifest.csv` and `13_Sources/reference_index.csv`.
+Open the relevant original plates and photographs under `$ref` alongside the matching generator and `Docs` notes. Use `START_HERE.html` to browse. The Phase 2 pack adds groups 14 through 21, 55 mapped point IDs, section tolerances and FIT_CHECK.html. Start with E014/E013/E328 and compare the current export, not the older viewer snapshot. Use the source crosswalk in Docs/Phase2.md. Trace each figure to its source via `13_Sources/image_manifest.csv` and `13_Sources/reference_index.csv`.
 
 | Area | Reference folders and files | Editable geometry |
 | --- | --- | --- |

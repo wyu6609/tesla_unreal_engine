@@ -105,6 +105,34 @@ export function body(T, add) {
     const channel=hood*(9*exp(-(((q-.58)/.082)**2))-7*exp(-(((q-.78)/.075)**2)));
     return [x,mix(top(x),edgeY(x),t*t)+d+channel,t*roofEdge(x)];
   };
+  // Phase 2: E014, E013 and E328 are local section measurements, not
+  // global offsets. Derive orthogonal tangent/normal frames from the original
+  // exterior surface. Nominal dimensions below are in millimetres.
+  const glassWidth=.96, glassThickness=4; // illustrative edge thickness
+  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+  const localFrame=(x,t)=>{
+    const point=new T.Vector3(...upper(x,t));
+    const along=new T.Vector3(...upper(x+.25,t)).sub(new T.Vector3(...upper(x-.25,t))).normalize();
+    const cross=new T.Vector3(...upper(x,t+.0002)).sub(new T.Vector3(...upper(x,t-.0002))).normalize();
+    const normal=cross.clone().cross(along).normalize();
+    const seamAlong=along.clone().addScaledVector(cross,-along.dot(cross)).normalize();
+    const seamCross=cross.clone().addScaledVector(along,-cross.dot(along)).normalize();
+    return {point,normal,seamAlong,seamCross};
+  };
+  function glassPoint(x,t,key,depth=0){
+    const {point,normal,seamAlong,seamCross}=localFrame(x,t);
+    const side=smooth((abs(t)-.81)/(glassWidth-.81));
+    point.addScaledVector(seamCross,-sign(t)*3.125*side);
+    for(const [boundary,shift,flush] of key==='screenFront'?[[-140,-1.65,0]]:key==='sunroof'?[[-140,1.65,-1],[1400,-3.15,0]]:[[1400,3.15,0]]){
+      const w=smooth(1-abs(x-boundary)/65);
+      point.addScaledVector(seamAlong,shift*w).addScaledVector(normal,flush*w);
+    }
+    return point.addScaledVector(normal,-depth).toArray();
+  }
+  const roofRailEdge=(x,s)=>{
+    const {point,normal,seamCross}=localFrame(x,s*glassWidth);
+    return point.addScaledVector(seamCross,s*3.125).addScaledVector(normal,3.4).toArray();
+  };
   const floorY=x=>x<-1850?mix(287,215,clamp((x-nose)/240)):x>1850?mix(215,298,clamp((x-1850)/410)):215;
   function flank(s,xa,xb,n,base=floorY){
     surface('paint',n,28,(u,v)=>{
@@ -205,6 +233,16 @@ export function body(T, add) {
       const x=mix(p,q,u);
       return side(s,x,mix(j? t1(x):t0(x),j,v));
     },[0,.2,s]);
+    // E013: painted outboard shoulder, recessed flange and separate glass.
+    // The rail's outer edge still shares the original side surface boundary.
+    surface('paint',54,6,(u,v)=>{
+      const x=mix(-140,1400,u),a=roofRailEdge(x,s),b=upper(x,s);
+      return a.map((p,i)=>mix(p,b[i],v));
+    },[0,1,s*.35]);
+    surface('black',54,3,(u,v)=>{
+      const x=mix(-140,1400,u),f=localFrame(x,s*glassWidth);
+      return f.point.addScaledVector(f.seamCross,s*mix(-4,4,v)).addScaledVector(f.normal,-4.5).toArray();
+    },[0,1,0]);
     // A recessed reveal and fabric facing finish the quarter window from inside.
     const quarterJamb=(u,v,d)=>glazing(mix(1043+86*v,aft(v),u),v,-d);
     surface('satin',40,6,(u,v)=>quarterJamb(u,0,mix(2,65,v)),[0,1,0]);
@@ -263,19 +301,39 @@ export function body(T, add) {
     [1890,tail,'deck','Rear liftgate','The powered liftgate closes the luggage compartment. A raised trailing edge shapes the air leaving the car.',[486,564,0],'paint']
   ]){
     part(key,title,desc,offset);
-    for(const s of [-1,1]){
-      // Share the longitudinal grid with each adjacent rail or fender.
-      const cuts=54;
-      surface(material,cuts,48,(u,v)=>upper(mix(x1,x2,u),s*v),[0,1,0]);
-      if(material==='paint'){
+    if(material==='paint'){
+      for(const s of [-1,1]){
+        const cuts=54;
+        surface(material,cuts,48,(u,v)=>upper(mix(x1,x2,u),s*v),[0,1,0]);
         surface('paint',cuts,6,(u,v)=>side(s,mix(x1,x2,u),v),[0,.6,s]);
         sweep('black',2.3,seq(46,u=>upper(mix(x1,x2,u),s*mix(key==='hood'?.63:.79,.86,u),.8)));
-      }else{
-        surface('black',55,3,(u,v)=>upper(mix(x1,x2,u),s*mix(.96,1,v),1),[0,1,0]);
-        sweep('black',6,seq(42,u=>upper(mix(x1,x2,u),s,.3)));
+      }
+      if(x2!==tail)sweep('black',3,seq(52,u=>upper(x2,2*u-1,.5)));
+    }else{
+      // Independently trimmed glass surfaces with real edge separation.
+      // Use a continuous transverse grid rather than duplicate center seams.
+      surface(material,96,96,(u,v)=>glassPoint(mix(x1,x2,u),(2*v-1)*glassWidth,key),[0,1,0]);
+      for(const x of [x1,x2])surface('black',96,1,(u,v)=>glassPoint(x,(2*u-1)*glassWidth,key,glassThickness*v),[x===x1?-1:1,0,0]);
+      for(const s of [-1,1]){
+        surface('black',96,1,(u,v)=>glassPoint(mix(x1,x2,u),s*glassWidth,key,glassThickness*v),[0,0,s]);
+        if(key!=='sunroof')surface('black',96,5,(u,v)=>{
+          const x=mix(x1,x2,u),a=glassPoint(x,s*glassWidth,key,.8),b=upper(x,s,-.8);
+          // Keep the border on its pane at the measured transverse joint.
+          const f=localFrame(x,s);
+          const d=key==='screenFront'?-1.65*smooth(1-abs(x+140)/65):3.15*smooth(1-abs(x-1400)/65);
+          const out=new T.Vector3(...b).addScaledVector(f.seamAlong,d).toArray();
+          return a.map((p,i)=>mix(p,out[i],v));
+        },[0,1,0]);
+      }
+      // The elastic backing sits under, rather than over, the seam. It
+      // does not mask the gap or weld the two top surfaces together.
+      if(key==='sunroof')for(const [x,other] of [[x1,'screenFront'],[x2,'screenRear']]){
+        surface('black',96,2,(u,v)=>{
+          const t=(2*u-1)*glassWidth,a=glassPoint(x,t,key,5),b=glassPoint(x,t,other,5);
+          return a.map((p,i)=>mix(p,b[i],v));
+        },[0,1,0]);
       }
     }
-    if(x2!==tail)sweep('black',material==='paint'?3:6,seq(52,u=>upper(x2,2*u-1,.5)));
   }
   part('wiper','Windscreen wipers','A pair of pivoting arms clears the windscreen so the driver and forward cameras have a clear view.',[-332,506,0]);
   for(const s of [-1,1]){
@@ -621,13 +679,34 @@ export function body(T, add) {
   }
   interior('seatRear','Rear bench','Three rear seating positions share the bench above the raised rear floor. The folding seat backs extend the cargo space.',[478,430,0]);
   box('leather',[812,518,0],[482,135,1381],63,-.063);
-  box('leather',[1080,765,0],[161,592,1315],75,-.34);
+  // Phase 2 seat reference: single cushion above independent LH 60% and
+  // RH 40% support frames. Keep the original assembly key and explosion.
+  const split=-131.5, seatOuter=657.5, splitGap=7;
+  for(const [lo,hi,centerSection] of [[-seatOuter,split-splitGap/2,false],[split+splitGap/2,seatOuter,true]]){
+    const z=(lo+hi)/2,w=hi-lo;
+    box('leather',[1080,765,z],[161,592,w],Math.min(43,w*.08),-.34);
+    // Visible structural frame below the cushion; coordinates and sections
+    // are schematic, based on the isolated assembly photographs.
+    for(const side of [lo+35,hi-35]){
+      box('black',[815,431,side],[418,31,31],4);
+      box('cast',[1019,468,side],[82,66,27],7,-.26);
+    }
+    for(const x of [643,952])box('black',[x,431,z],[34,33,w-56],4);
+    box('satin',[988,470,z],[24,34,w-44],4);
+    const joints=centerSection?[lo+43,z,hi-43]:[lo+43,hi-43];
+    for(const zz of joints)box('cast',[643,411,zz],[68,20,50],5);
+    for(const zz of [lo+43,hi-43])box('cast',[971,411,zz],[68,20,50],5);
+  }
+  for(const z of [-218,-84,218]){
+    box('black',[1004,537,z],[35,54,35],6,-.22);
+    box('red',[1001,561,z],[31,12,28],3,-.22);
+  }
   for(const j of [-1,0,1]){
     const z=j*441;
-    box('fabric',[1005,779,z],[49,421,338],23,-.34);
+    box('fabric',[1005,779,z],[49,421,j===0?244:338],23,-.34);
     box('leather',[1170,j?1093:1032,z],[154,187,224],57,-.17);
     box('fabric',[793,566,z],[399,54,324],24,-.05);
-    for(const q of [-1,1])oval('leather',[1024,772,z+177*q],[83,277,46],-.34);
+    for(const q of [-1,1])oval('leather',[1024,772,z+(j===0&&q<0?100:177)*q],[83,277,j===0&&q<0?25:46],-.34);
   }
   interior('cargo','Rear storage well','Above the drive unit, a flat load floor connects the cargo compartment to the folding rear seats.',[656,436,0]);
   box('fabric',[1658,627,0],[1026,44,920],18);

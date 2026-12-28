@@ -94,6 +94,14 @@ export function energy(T, add) {
       box('cast',[x,y,s*650],[58,8,48],4);
     }
   }
+  // Phase 2 source 19/02: one center ski cover runs along the broad
+  // underside with four highlighted center fasteners. The cover width and
+  // spacing are illustrative; do not infer them from the photograph pixels.
+  box('steel',[0,147.5,0],[1952,7,108],3);
+  for(const x of [-675,-225,225,675]){
+    cyl('satin',[x,143,0],13,6,'y',24);
+    cyl('chrome',[x,142,0],8,4,'y',6);
+  }
   for(const s of both) {
     box('steel',[s*985,204,0],[26,106,1308],7);
     box('cast',[0,204,s*705],[1866,106,36],7);
