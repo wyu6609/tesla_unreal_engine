@@ -16,9 +16,11 @@ Use the time-stamped Windows directory printed by the packaging command. Replace
 $windows = '.\Saved\Packages\<stamp>\Development\Windows'
 .\Tools\VerifyPackage.ps1 -WindowsFolder $windows
 .\Tools\ArchiveVerified.ps1
+$zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zip'
+.\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 16 views and runs 21 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP.
+VerifyPackage renders 18 views and runs 29 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -41,7 +43,7 @@ The export advances the Unreal timeline one frame at a time. It draws each capti
 | Check | Scope |
 | --- | --- |
 | Node | Geometry indices, normal lengths, published envelope, reference wheel axes, signal paths, script and PCM mix, label targets and component guide consistency |
-| Unreal | Part isolation, simulated drive and lift, braking to a stop, assembly and disassembly, six scene cues, power direction, pausing, seeking, exit and reset |
+| Unreal | Component search, paging, keyboard input, revealing covers, part isolation, simulated drive and lift, braking to a stop, assembly and disassembly, six scene cues, power direction, pausing, seeking, exit and reset |
 | Visual inspection | Body, cutaway, exploded assemblies, subsystem views, callouts, captions, final assembly |
 | MP4 | Frame count, runtime, track decoding and chapter metadata |
 

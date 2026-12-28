@@ -6,6 +6,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+#include "InputKeyEventArgs.h"
 
 int32 AFluxController::Hover() const
 {
@@ -89,6 +90,7 @@ void AFluxController::Direct(bool bSeek)
 
 void AFluxController::Action(int32 Index)
 {
+    if(Index==Finder||bFinder){SearchAction(Index);return;}
     if(Index>=300){if(!bTour&&Parts.IsValidIndex(Index-300))Selected=Index-300;return;}
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
@@ -105,7 +107,7 @@ void AFluxController::Action(int32 Index)
         case Spin:bSpin=!bSpin;break;
         case Grid:bGrid=!bGrid;break;
         case ToggleText:bText=!bText;break;
-        case Clear:bFocus=false;Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
+        case Clear:if(bFocus)Distance=0.;bFocus=false;Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
         case Focus:bFocus=!bFocus;Zoom=1.;Pan=FVector::ZeroVector;Distance=0;break;
         case Explode:case Join: Goal=Index==Explode?1.:0.;bFocus=false;break;
     }
@@ -123,6 +125,17 @@ void AFluxController::Inputs(double Dt)
     const bool Mouse=GetMousePosition(Pointer.X,Pointer.Y);
     auto Key=[this](FKey K){return WasInputKeyJustPressed(K);};
     Hold=FMath::Max(0.,Hold-Dt);
+    if(bSkipShortcuts){bSkipShortcuts=false;return;}
+    if(bFinder)
+    {
+        if(Mouse&&Key(EKeys::LeftMouseButton))
+        {
+            const int32 Control=Hover();
+            Action(Control<0?DismissFinder:Control);
+        }
+        return;
+    }
+    if(!bTour&&Key(EKeys::Slash)){Action(Finder);return;}
     if(Key(EKeys::SpaceBar))Action(bTour?PauseTour:Play);
     if(Key(EKeys::Escape))Action(bTour?StopTour:Selected>=0?Clear:Vehicle);
     if(Key(EKeys::G))Action(Grid);
@@ -214,7 +227,7 @@ void AFluxController::Capture()
     if(Warm%35==0 && Shot>=0) FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("View%02d.png"),Shot),false,false);
     if(Warm%35!=1)return;
     ++Shot;
-    if(Shot>15)
+    if(Shot>17)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -222,8 +235,33 @@ void AFluxController::Capture()
             UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
             Passed&=Result;
         };
+        Check(!bFinder&&View==Vision&&bFocus&&Parts.IsValidIndex(Selected)&&Parts[Selected].Key==TEXT("cabinCam"),TEXT("find camera and inspect"));
+        Action(Finder);
+        Check(Matches.Num()==177,TEXT("one result per assembly"));
+        SearchAction(PageDown);
+        Check(Cursor==Rows,TEXT("next result page"));
+        auto Type=[&](const FKey& Key)
+        {
+            FInputKeyEventArgs Event;
+            Event.Key=Key;Event.Event=IE_Pressed;
+            InputKey(Event);
+        };
+        Type(EKeys::L);Type(EKeys::I);Type(EKeys::D);
+        Check(Query==TEXT("lid")&&Matches.Num()>0&&Cursor==0,TEXT("finder key input"));
+        Query=TEXT("battery lid");FindParts();Type(EKeys::Enter);
+        Check(bFocus&&View==Pack&&Parts.IsValidIndex(Selected)&&Parts[Selected].Key==TEXT("packLid"),TEXT("find hidden lid"));
         Action(Focus);
-        Check(bFocus&&Seeing(Parts[Selected])&&!Seeing(Parts[0]),TEXT("part isolation"));
+        Check(!bFocus&&Parts.IsValidIndex(Selected)&&Seeing(Parts[Selected]),TEXT("show hidden lid in system"));
+        Action(Clear);
+        Action(Finder);
+        Query=TEXT("zzzzzz");FindParts();
+        Check(Matches.IsEmpty(),TEXT("empty result"));
+        Type(EKeys::Escape);
+        Check(!bFinder&&!bFocus&&Selected==-1,TEXT("dismiss finder"));
+        Choose(BackDrive);
+        Selected=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("rear_rotor");});
+        Action(Focus);
+        Check(bFocus&&Parts.IsValidIndex(Selected)&&Seeing(Parts[Selected])&&!Seeing(Parts[0]),TEXT("part isolation"));
         Action(Clear);
         Choose(Cut);
         Speed=0.;Angle=0.;Press=Drive;
@@ -293,4 +331,6 @@ void AFluxController::Capture()
     if(Shot==11){Choose(Vehicle);Yaw=-129;}
     if(Shot>=12&&Shot<15){Tour(Shot==12?3.:Shot==13?99.:150.);bPaused=true;}
     if(Shot==15){Action(StopTour);Choose(BackDrive);Selected=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("rear_rotor");});}
+    if(Shot==16){Choose(Vehicle);Action(Finder);Query=TEXT("camera");FindParts();}
+    if(Shot==17){Query=TEXT("cabin camera");FindParts();Action(InspectMatch);}
 }

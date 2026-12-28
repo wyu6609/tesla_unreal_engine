@@ -41,7 +41,8 @@ enum EViewIndex : int32
 {
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
-    Drive, Brake, Grid, Clear, Focus, ToggleText
+    Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
+    InspectMatch=1200
 };
 
 UCLASS()
@@ -55,6 +56,7 @@ public:
     void EndPlay(const EEndPlayReason::Type Reason) override;
     bool ShouldFlushKeysWhenViewportFocusChanges() const override { return true; }
     void FlushPressedKeys() override;
+    bool InputKey(const FInputKeyEventArgs& Params) override;
 
     AActor* Stage=nullptr;
     ACameraActor* Camera=nullptr;
@@ -64,6 +66,14 @@ public:
     TArray<FAssembly> Parts;
     TArray<FTracePath> Paths;
     TArray<FControl> Controls;
+    static constexpr int32 Rows=6;
+    TArray<int32> Matches;
+    FString Query;
+    int32 Cursor=0;
+    bool bFinder=false, bSkipShortcuts=false;
+    void FindParts();
+    void SearchAction(int32 Index);
+    int32 SystemFor(const FAssembly& P) const;
     TArray<FTextCue> Cues;
     FFluxAudio Audio;
     FString CaptureDir, Fault;

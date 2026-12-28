@@ -10,6 +10,8 @@ bool AFluxController::Seeing(const FAssembly& P) const
     const FString& K=P.Key;
     const FString& G=P.Id;
     if (bFocus && Parts.IsValidIndex(Selected)) return K==Parts[Selected].Key;
+    // Retain the located cover or lid when returning to an open subsystem.
+    if (!bTour && Parts.IsValidIndex(Selected) && K==Parts[Selected].Key) return true;
     const bool Open=K==TEXT("bayCover")||K==TEXT("packLid")||K.EndsWith(TEXT("_case"))||
         K.EndsWith(TEXT("_inverter_lid"))||K==TEXT("aiCover");
     switch(View)
@@ -35,6 +37,7 @@ bool AFluxController::Seeing(const FAssembly& P) const
 
 void AFluxController::Choose(int32 Index)
 {
+    bFinder=false;
     View=Index;
     Selected=-1; bFocus=false; bSpin=false;
     Spread=Goal=0.; Zoom=1.; Pan=FVector::ZeroVector;
@@ -67,7 +70,7 @@ namespace
 
 void AFluxController::UpdateScene(double Dt)
 {
-    if(!bTour)
+    if(!bTour&&!bFinder)
     {
         Spread=FMath::FInterpConstantTo(Spread,Goal,Dt,.68);
         if(bSpin&&!bHeld)Yaw+=Dt*10.;
@@ -133,6 +136,7 @@ void AFluxController::UpdateCamera(double Dt)
     const FVector Right=Axes.GetUnitAxis(EAxis::Y),Up=Axes.GetUnitAxis(EAxis::Z);
     const bool Rail=!bTour&&AR>1.25;
     const double Side=Rail?FMath::Min(.28,.36/AR):0.;
+    const double Card=bFocus?FMath::Min(.27,.46/AR):0.;
     const double Top=bTour?.16:.12, Bottom=bTour?(bFilm?.16:.26):.20;
     TArray<FBox> Visible;
     FBox Whole(ForceInit);
@@ -145,7 +149,7 @@ void AFluxController::UpdateCamera(double Dt)
     if(View==Vision&&!bFocus&&Spread<.01){Whole+=FVector(-246.,-96.,0.);Whole+=FVector(234.,96.,162.);Visible.Add(Whole);}
     const FVector Center=Whole.GetCenter();
     constexpr double Tan=.324919696;
-    const double Horizontal=Tan*(1.-Side)*.935;
+    const double Horizontal=Tan*(1.-Side-Card)*.935;
     const double Vertical=Tan/AR*(1.-Top-Bottom)*.95;
     double Range=10.;
     for(const FBox& B:Visible)
@@ -161,7 +165,7 @@ void AFluxController::UpdateCamera(double Dt)
     const double Factor=Distance<1.?1.:1.-FMath::Exp(-12.*Dt);
     Distance=FMath::Lerp(Distance,Wanted,Factor);
     Pivot=FMath::Lerp(Pivot,Center,Factor);
-    const FVector Shift=Right*(-Side*Tan*Distance)-Up*((Bottom-Top)*Tan/AR*Distance);
+    const FVector Shift=Right*((Card-Side)*Tan*Distance)-Up*((Bottom-Top)*Tan/AR*Distance);
     Camera->SetActorLocationAndRotation(Pivot+Pan+Out*Distance+Shift,Facing);
 }
 

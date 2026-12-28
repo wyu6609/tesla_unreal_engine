@@ -362,6 +362,7 @@ void AFluxHUD::DrawHUD()
     }
     Label(X,30,Dials[C->View],19,White,true);
     Label(X,67,Data[C->View],11,Sub);
+    Button(W-(Rail>0?536:730),31,152,TEXT("Find part    /"),Finder);
     Button(W-372,31,104,TEXT("Orbit"),Spin,C->bSpin);
     Button(W-257,31,94,TEXT("Grid"),Grid,C->bGrid);
     Button(W-152,31,118,TEXT("Reset"),ResetPose);
@@ -396,4 +397,39 @@ void AFluxHUD::DrawHUD()
         Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
     }
     else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);
+    if(C->bFinder)
+    {
+        C->Controls.Reset();
+        Box(0,0,W,H,FLinearColor(.001f,.003f,.006f,.67f));
+        const float L=(W-626)*.5f,U=(H-602)*.5f;
+        Hit(L,U,626,602,100);
+        Box(L,U,626,602,Black,20);
+        Label(L+29,U+23,TEXT("Find a part"),20,White,true);
+        Button(L+507,U+19,91,TEXT("Close"),DismissFinder);
+        Box(L+28,U+81,570,54,Hot,11);
+        Label(L+46,U+97,C->Query.IsEmpty()?TEXT("Try  front rotor, coolant pump or camera"):C->Query,14,C->Query.IsEmpty()?Sub:White,false,false,433);
+        if(!C->Query.IsEmpty())Button(L+507,U+87,84,TEXT("Clear"),EraseQuery);
+        const int32 Count=C->Matches.Num(),Start=C->Cursor/C->Rows*C->Rows;
+        const FString CountLine=Count?FString::Printf(TEXT("%d to %d of %d"),Start+1,FMath::Min(Start+C->Rows,Count),Count):TEXT("No matches");
+        Label(L+30,U+155,CountLine,11,Sub,true);
+        Label(L+216,U+155,TEXT("Up / down to select      Enter to inspect      Esc to close"),11,Sub,false,false,377);
+        for(int J=Start;J<FMath::Min(Start+C->Rows,Count);++J)
+        {
+            const float Y=U+190+J% C->Rows*54;
+            const auto& Match=C->Parts[C->Matches[J]];
+            const bool Active=C->Cursor==J, Hover=Hit(L+24,Y,578,50,InspectMatch+J);
+            if(Active||Hover)Box(L+24,Y,578,50,Active?Blue:Hot,9);
+            Label(L+41,Y+14,Match.Name,13.5f,White,Active,false,355);
+            Label(L+414,Y+16,Views[C->SystemFor(Match)],11,Active?White:Sub,false,false,171);
+        }
+        if(!Count)
+        {
+            Label(W/2,U+298,TEXT("Try a different name or function"),16,White,true,true);
+            Label(W/2,U+338,TEXT("Search all systems with a word like  charge  or  gear."),12,Sub,false,true);
+        }
+        Line(L+30,U+520,L+596,U+520,Hot);
+        if(Start>0)Button(L+28,U+538,124,TEXT("Previous"),PageUp);
+        if(Start+C->Rows<Count)Button(L+475,U+538,124,TEXT("Next"),PageDown);
+        if(Count)Label(W/2,U+548,FString::Printf(TEXT("Page %d of %d"),Start/C->Rows+1,(Count+C->Rows-1)/C->Rows),12,Sub,false,true);
+    }
 }

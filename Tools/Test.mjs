@@ -59,6 +59,31 @@ test('Wheel and drive axes stay coaxial',()=>{
       assert(sections.some(s=>s.key===side+'_'+key&&s.motion===tag),side+key);
   }
 });
+test('Assembled wheel diameter, brake diameter and width in millimetres',()=>{
+  for(const corner of ['fl','fr','rl','rr']){
+    const tire=boxes[corner+'_tire'], disc=boxes[corner+'_rotor'];
+    const nominal=19*25.4+2*255*.45;
+    for(const k of [0,1]){
+      assert(Math.abs(tire.max[k]-tire.min[k]-nominal)<.2,corner+' tire diameter');
+      assert(Math.abs(disc.max[k]-disc.min[k]-(corner[0]==='f'?355:335))<.2,corner+' brake diameter');
+    }
+    assert(Math.abs(tire.max[2]-tire.min[2]-255)<.2,corner+' tread envelope');
+  }
+});
+test('Motor and gear axes line up at the illustrative pitch distances',()=>{
+  // The illustrative tooth counts are defined in Axles.mjs. Only the
+  // combined 9:1 ratio is drawn from the published transmission specification.
+  for(const axle of ['front_','rear_']){
+    const shaft=axle+'rotor', intermediate=axle+'counter', output=axle+'diff';
+    for(const k of [0,1]){
+      assert(Math.abs(center(shaft,k)-center(axle+'stator',k))<.1,shaft);
+      assert(Math.abs(center(output,k)-center(axle==='front_'?'fl_hub':'rl_hub',k))<.1,output);
+    }
+    const distance=(a,b)=>Math.hypot(center(a,0)-center(b,0),center(a,1)-center(b,1));
+    assert(Math.abs(distance(shaft,intermediate)-(25+75)*2.22/2)<.1,intermediate);
+    assert(Math.abs(distance(intermediate,output)-(22+66)*3/2)<.1,output);
+  }
+});
 test('Teaching paths start and end at their physical assemblies',()=>{
   for(const id of ['charge','front','rear']){
     const p=paths[id];assert(p.length>=4);

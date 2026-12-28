@@ -6,6 +6,8 @@ Use **Windowed.cmd** in the extracted Windows folder for a 1280 × 720 window. K
 
 Choose an assembly in the left panel. Click a part to open its description, then use **Inspect part** to isolate it. Click **Show system** to go back.
 
+Use **Find part** or press **/** to search across all assemblies. Type a name or function such as **battery lid**, **front rotor** or **camera**. Use the arrow keys and Enter, or click a result. Scroll or use Page Up and Page Down to browse. Esc dismisses the finder. A selected cover stays visible when you choose **Show system**. Close its description to restore the default cutaway.
+
 | Control | Effect |
 | --- | --- |
 | Drag with the left button | Orbit |

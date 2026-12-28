@@ -32,7 +32,9 @@ The chapter markers in the MP4 match the left and right arrow keys in the app. T
 
 ## Explore
 
-Search the [component guide](Docs/Components.md) for any of the 177 selectable assemblies. Each entry explains what the part does and which view to open first.
+Select **Find part** or press **/** in the viewer. Search by function or name, use the arrow keys and press Enter. **Show system** returns to the surrounding assembly. You can also search the [component guide](Docs/Components.md) for any of the 177 selectable assemblies. Each entry explains what the part does and which view to open first.
+
+![Searching for cameras across the Model Y](Docs/Finder.jpg)
 
 | System | What to try |
 | --- | --- |
@@ -80,7 +82,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for sixteen offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for eighteen offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip
