@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, GearView, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, InspectMatch=1200
 };
 
 UCLASS()
@@ -93,6 +93,9 @@ public:
     bool ShowGears() const { return bGearView&&!bTour&&(View==BackDrive||View==FrontDrive); }
     bool ShowShafts() const { return ShowGears()&&Selected<0; }
     int32 ShaftLabels=0, FrontProof=0;
+    int32 ChassisMode=AllChassis, ChassisTags=0, ChassisProof=0;
+    bool ChassisDetail() const { return View==Chassis&&!bTour&&ChassisMode!=AllChassis; }
+    int32 ChassisPart(const FString& Key) const;
     bool MixedBraking() const
     {
         return Power<0.&&(bTour?(Chapter==7&&CueIndex()==2):Power<-.9);

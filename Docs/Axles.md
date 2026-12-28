@@ -10,6 +10,20 @@
 4. **Reverse the energy path during deceleration.** Wheel rotation can drive a motor as a generator. The inverter routes electrical power back toward the battery. Friction brakes dissipate energy as heat when more braking is needed or when the battery cannot accept all the available power. See [Energy systems](Energy.md).
 5. **Compare the suspension corners.** The front spring surrounds the damper and the steering tie rod connects to the upright. At the rear the lower aft link carries the spring and has a separate damper attachment. The stabilizer bars couple motion across each axle.
 
+## Trace the steering and compare corners
+
+Open **Chassis & brakes**. Press **1** and follow the numbers from the wheel through the column to the steering gear. The pinion converts rotation to sideways rack travel. The electric motor assists the driver. Tie rods carry that motion to the steering arms on both front uprights. Each upright has a separate **4** marker. Choose either marker to read about that side.
+
+![Steering wheel, column, rack and both uprights](Steering.jpg)
+
+Press **2** to see the left front corner and **3** for the left rear. Look for the front spring around the damper and the separate rear spring on a lower link. The spring supports the vehicle. The damper controls how fast the suspension compresses and rebounds.
+
+| Left front | Left rear |
+| --- | --- |
+| ![Front wishbone and coilover](FrontCorner.jpg) | ![Rear spring and damper](RearCorner.jpg) |
+
+Click a marker to read about a part. Press **F** to isolate it, then **Esc** to close its card. Use **E** to separate the groups, **A** to reassemble, and **0** to restore the full chassis. The views show connections and assembly relationships. They omit neighboring hardware for clarity and do not simulate steering angles, loads or suspension travel. The [steering gear procedure](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-B853D624-DB89-41F6-8B07-09CDA404229F.html) identifies the column and both tie rods. The node tests check the exported illustration's interface locations in millimetres, independent of Tesla service tolerances.
+
 ## Published inputs
 
 | Input | Value used | Tesla reference |

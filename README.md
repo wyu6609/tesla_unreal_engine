@@ -40,7 +40,7 @@ Select **Find part** or press **/** in the viewer. Search by function or name, u
 | --- | --- |
 | Overview | Drag the slider or press E to separate the assemblies. A brings them back. |
 | Cutaway | Hold W to accelerate. Release it to see the energy direction reverse, then use S to stop. Blue arrows show drive power and green arrows show recovered energy. Press **B** to [reveal the friction brakes](Docs/Energy.md#look-inside-a-wheel). |
-| Chassis & brakes | Select a control arm or brake disc. Press F to isolate it. |
+| Chassis & brakes | Press 1 to trace steering, 2 and 3 to [compare suspension corners](Docs/Axles.md#trace-the-steering-and-compare-corners), or 0 for the complete chassis. Select any part and press F to isolate it. |
 | Battery pack | Compare the sample of cells and busbars with the switches and power electronics. |
 | Charging | Press 1 for Home AC or 2 for Fast DC. [Compare the two charging paths](Docs/Energy.md#compare-charging-paths). |
 | Thermal system | Trace the hoses to both drive units, the battery tray and the computer. [See cooling details](Docs/Energy.md#follow-the-coolant-lines). |
@@ -82,7 +82,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for 29 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for 32 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip

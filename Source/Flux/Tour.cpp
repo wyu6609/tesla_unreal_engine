@@ -98,6 +98,16 @@ void AFluxController::Action(int32 Index)
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
     {
+        case AllChassis: case SteeringPath: case FrontCorner: case RearCorner:
+            if(View==Chassis&&!bTour&&Selected<0)
+            {
+                Choose(Chassis);
+                ChassisMode=Index;
+                if(Index==SteeringPath){Yaw=151.;Pitch=24.;}
+                if(Index==FrontCorner){Yaw=42.;Pitch=13.;}
+                if(Index==RearCorner){Yaw=143.;Pitch=18.;}
+            }
+            break;
         case GearView:
             if(!bTour&&(View==FrontDrive||View==BackDrive)&&Selected<0)
             {
@@ -172,6 +182,13 @@ void AFluxController::Inputs(double Dt)
         if(Key(EKeys::R))Action(ResetPose);
         if(Key(EKeys::B))Action(BrakeView);
         if(Key(EKeys::D))Action(GearView);
+        if(View==Chassis&&Selected<0)
+        {
+            if(Key(EKeys::Zero))Action(AllChassis);
+            if(Key(EKeys::One))Action(SteeringPath);
+            if(Key(EKeys::Two))Action(FrontCorner);
+            if(Key(EKeys::Three))Action(RearCorner);
+        }
         if(View==Charge&&Selected<0)
         {
             if(Key(EKeys::One))Action(HomeAC);
@@ -266,7 +283,10 @@ void AFluxController::Capture()
     if(Shot==27)FrontProof=ShaftLabels;
     if(Shot==28)RearProof=ShaftLabels;
     if(Shot==29)RearClear=MapClear&&MapTags==10&&MapSignals==1&&!MapDriver;
-    if(Shot>28)
+    if(Shot==30&&ChassisTags==5)ChassisProof|=1;
+    if(Shot==31&&ChassisTags==4)ChassisProof|=2;
+    if(Shot==32&&ChassisTags==4)ChassisProof|=4;
+    if(Shot>31)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -353,7 +373,28 @@ void AFluxController::Capture()
             const auto* P=Parts.FindByPredicate([&](const auto& Part){return Part.Key==Key;});
             return P&&Seeing(*P);
         };
-        Tour(20.);Check(View==Chassis&&InFrame(TEXT("packTray")),TEXT("chassis battery cue"));
+        Check(ChassisProof==7,TEXT("steering and both suspension corners have projected markers"));
+        Choose(Chassis);
+        Check(InFrame(TEXT("steerWheel"))&&InFrame(TEXT("steering_column"))&&InFrame(TEXT("steering_rack")),TEXT("full steering chain in chassis"));
+        Action(SteeringPath);
+        Check(ChassisDetail()&&InFrame(TEXT("steerWheel"))&&InFrame(TEXT("steering_column"))&&InFrame(TEXT("steering_rack"))&&
+            InFrame(TEXT("fl_knuckle"))&&InFrame(TEXT("fr_knuckle"))&&!InFrame(TEXT("rl_knuckle")),TEXT("steering reaches both front uprights"));
+        Action(FrontCorner);
+        Check(InFrame(TEXT("fl_upper"))&&InFrame(TEXT("fl_lower"))&&InFrame(TEXT("fl_damper"))&&
+            InFrame(TEXT("fl_knuckle"))&&!InFrame(TEXT("steering_rack")),TEXT("front wishbone corner"));
+        Action(RearCorner);
+        Check(InFrame(TEXT("rl_links"))&&InFrame(TEXT("rl_spring"))&&InFrame(TEXT("rl_damper"))&&
+            InFrame(TEXT("rl_knuckle"))&&!InFrame(TEXT("fl_upper")),TEXT("separate rear spring and damper"));
+        const int32 Coil=Parts.IndexOfByPredicate([](const auto& Part){return Part.Key==TEXT("rl_spring");});
+        if(Coil!=INDEX_NONE)Action(300+Coil);
+        Action(Focus);
+        Check(bFocus&&InFrame(TEXT("rl_spring"))&&!InFrame(TEXT("rl_damper")),TEXT("inspect rear coil"));
+        Action(Clear);Action(Explode);UpdateScene(2.);
+        Check(Spread==1.&&InFrame(TEXT("rl_damper"))&&!InFrame(TEXT("fl_damper")),TEXT("explode one corner"));
+        Action(ResetPose);
+        Check(!ChassisDetail()&&Spread==0.&&InFrame(TEXT("fl_upper")),TEXT("reset complete chassis"));
+        Action(SteeringPath);
+        Tour(20.);Check(!ChassisDetail()&&!InFrame(TEXT("steerWheel"))&&View==Chassis&&InFrame(TEXT("packTray")),TEXT("chassis battery cue"));
         Tour(27.);Check(View==Chassis&&!InFrame(TEXT("packTray"))&&InFrame(TEXT("fl_upper")),TEXT("chassis wishbone cue"));
         Action(StopTour);
         Choose(Cooling);
@@ -486,4 +527,7 @@ void AFluxController::Capture()
         const int32 Rear=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("rearCam");});
         if(Rear!=INDEX_NONE){Action(300+Rear);Action(Focus);Action(Focus);}
     }
+    if(Shot==29){Choose(Chassis);Action(SteeringPath);}
+    if(Shot==30)Action(FrontCorner);
+    if(Shot==31)Action(RearCorner);
 }

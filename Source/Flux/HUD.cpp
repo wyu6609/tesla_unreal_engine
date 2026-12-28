@@ -528,6 +528,58 @@ void AFluxHUD::DrawHUD()
     }
     if((C->View==BackDrive||C->View==FrontDrive)&&C->Selected<0)
         Button(X,103,169,C->ShowGears()?TEXT("D   Full motor"):TEXT("D   See gears"),GearView,C->ShowGears());
+    C->ChassisTags=0;
+    if(C->View==Chassis&&C->Selected<0)
+    {
+        const TCHAR* Modes[]={TEXT("0   Full chassis"),TEXT("1   Steering"),TEXT("2   Front left"),TEXT("3   Rear left")};
+        for(int32 J=0;J<4;++J)
+            Button(X+J*162,98,154,Modes[J],AllChassis+J,C->ChassisMode==AllChassis+J);
+        if(C->ChassisDetail())
+        {
+            const TCHAR* const Names[][4]={
+                {TEXT("Wheel"),TEXT("Column"),TEXT("Rack & tie rods"),TEXT("Uprights")},
+                {TEXT("Upper wishbone"),TEXT("Coilover"),TEXT("Lower links"),TEXT("Upright")},
+                {TEXT("Multi-link set"),TEXT("Coil spring"),TEXT("Damper"),TEXT("Upright")}
+            };
+            const FLinearColor Colors[]={Ice,FLinearColor(1.f,.58f,.16f),Green,FLinearColor(.76f,.48f,1.f)};
+            const TCHAR* Note=C->ChassisMode==SteeringPath?TEXT("The rack moves both tie rods."):
+                C->ChassisMode==FrontCorner?TEXT("The spring wraps around the damper."):TEXT("The spring sits on a lower link.");
+            Label(X+662,109,Note,11,Sub,true,false,Span-670);
+            TSet<FString> Seen;
+            int32 Shown=0;
+            for(int32 I=0;I<C->Parts.Num();++I)
+            {
+                const auto& Part=C->Parts[I];
+                if(!Part.Mesh->IsVisible()||Seen.Contains(Part.Key))continue;
+                const int32 Id=C->ChassisPart(Part.Key);
+                if(!Id)continue;
+                Seen.Add(Part.Key);
+                const int32 J=Id-1;
+                const float A=X+J*162;
+                auto Badge=[&](float U,float V)
+                {
+                    Box(U-14,V-14,28,28,Black,14);
+                    Box(U-11,V-11,22,22,Colors[J],11);
+                    Label(U,V-9,FString::FromInt(Id),11,Black,true,true);
+                };
+                if(!(Shown&(1<<J)))
+                {
+                    const bool Hover=Hit(A,149,154,38,300+I);
+                    Box(A,149,154,38,Hover?Hot:Black,9);
+                    Badge(A+19,168);
+                    Label(A+38,158,Names[C->ChassisMode-SteeringPath][J],11,White,true,false,109);
+                    Shown|=1<<J;
+                }
+                FVector2D P;
+                if(!C->ProjectWorldLocationToScreen(Part.Mesh->GetComponentLocation(),P))continue;
+                P/=S;
+                if(P.X<X-12||P.X>W-17||P.Y<203||P.Y>H-(Rail>0?156:268))continue;
+                Badge(P.X,P.Y);
+                Hit(P.X-14,P.Y-14,28,28,300+I);
+                ++C->ChassisTags;
+            }
+        }
+    }
     C->ShaftLabels=0;
     if(C->ShowShafts())
     {

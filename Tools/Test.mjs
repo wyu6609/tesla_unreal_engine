@@ -42,6 +42,36 @@ test('Premium AWD five-seat body envelope in millimetres',()=>{
     assert(Math.abs(actual-target)<6,'measured '+actual+' vs target '+target);
   }
 });
+test('Exported steering interfaces line up in chassis coordinates (mm)',()=>{
+  // Use the actual vertices after the cabin height adjustment. These are
+  // illustration landmarks, not Tesla engineering tolerances.
+  function samples(key,xyz,radius){
+    const result=new Set();
+    for(const s of sections.filter(s=>s.key===key)){
+      for(let j=s.start;j<s.start+s.count;j++){
+        const i=6*words[j];
+        if(Math.abs(Math.hypot(...xyz.map((v,k)=>points[i+k]-v))-radius)<.1) result.add(i);
+      }
+    }
+    return [...result].map(i=>Array.from(points.slice(i,i+3)));
+  }
+  const at=(key,p)=>assert(samples(key,p,0).length,key+' at '+p);
+  const seat=[-685,840,405];
+  at('steering_column',seat);
+  const rim=samples('steerWheel',seat,39);
+  assert(rim.length>=8,'wheel sleeve ring');
+  for(let k=0;k<3;k++){
+    const mid=rim.reduce((sum,v)=>sum+v[k],0)/rim.length;
+    assert(Math.abs(mid-seat[k])<.1,'wheel sleeve center '+k);
+  }
+  at('steering_column',[-1249,334.7,292]);
+  at('steering_rack',[-1249,334.7,289.5]);
+  for(const [side,z] of [['fl',695],['fr',-695]]){
+    const end=[-1329,331.7,z];
+    at('steering_rack',end);
+    at(side+'_knuckle',end);
+  }
+});
 test('Wheel and drive axes stay coaxial',()=>{
   for(const corner of ['fl','fr','rl','rr']){
     const key=corner+'_tire';

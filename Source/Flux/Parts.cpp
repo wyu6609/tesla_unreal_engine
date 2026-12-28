@@ -5,6 +5,20 @@
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+// Return the callout number. Both steering arms share the fourth step.
+int32 AFluxController::ChassisPart(const FString& Key) const
+{
+    if(!ChassisDetail())return 0;
+    static const TCHAR* const Keys[][4]={
+        {TEXT("steerWheel"),TEXT("steering_column"),TEXT("steering_rack"),TEXT("fl_knuckle")},
+        {TEXT("fl_upper"),TEXT("fl_damper"),TEXT("fl_lower"),TEXT("fl_knuckle")},
+        {TEXT("rl_links"),TEXT("rl_spring"),TEXT("rl_damper"),TEXT("rl_knuckle")}
+    };
+    if(ChassisMode==SteeringPath&&Key==TEXT("fr_knuckle"))return 4;
+    for(int32 I=0;I<4;++I)if(Key==Keys[ChassisMode-SteeringPath][I])return I+1;
+    return 0;
+}
+
 bool AFluxController::Seeing(const FAssembly& P) const
 {
     const FString& K=P.Key;
@@ -23,7 +37,10 @@ bool AFluxController::Seeing(const FAssembly& P) const
             if(ExposeBrakes()&&G==TEXT("wheels")&&
                 (K.EndsWith(TEXT("_tire"))||K.EndsWith(TEXT("_rim"))||K.EndsWith(TEXT("_cover"))))return false;
             return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
-        case Chassis: return (bTour&&Chapter==1&&Time<23.8&&G==TEXT("pack")&&!Open)||G==TEXT("structure")||G==TEXT("suspension")||
+        case Chassis:
+            if(ChassisDetail())return ChassisPart(K)!=0;
+            if(!bTour&&K==TEXT("steerWheel"))return true;
+            return (bTour&&Chapter==1&&Time<23.8&&G==TEXT("pack")&&!Open)||G==TEXT("structure")||G==TEXT("suspension")||
             (G==TEXT("wheels")&&!K.EndsWith(TEXT("_tire"))&&!K.EndsWith(TEXT("_cover"))&&!K.EndsWith(TEXT("_rim")));
         case Pack: return G==TEXT("pack")&&!Open;
         case Charge: return G==TEXT("charging")||(G==TEXT("pack")&&!Open);
@@ -61,6 +78,7 @@ void AFluxController::Choose(int32 Index)
 {
     bBrakeView=false;
     bGearView=false;
+    ChassisMode=AllChassis;
     if(Index==Charge)bFastCharge=false;
     bFinder=false;
     View=Index;
@@ -165,7 +183,9 @@ void AFluxController::UpdateCamera(double Dt)
     // Keep projected bounds out of the description panel during selection too.
     const bool Reserve=!bTour&&Parts.IsValidIndex(Selected);
     const double Card=Reserve?CardInset/FMath::Max(1440.,810.*AR):0.;
-    const double Top=bTour?.16:ShowShafts()?.225:.12, Bottom=bTour?(bFilm?.16:.26):ShowShafts()&&!Rail?.26:.20;
+    const bool Detail=ShowShafts()||(ChassisDetail()&&Selected<0);
+    const double Top=bTour?.16:View==Chassis&&Selected<0?(Detail?.27:.19):Detail?.225:.12;
+    const double Bottom=bTour?(bFilm?.16:.26):Detail&&!Rail?.26:.20;
     TArray<FBox> Visible;
     FBox Whole(ForceInit);
     for(const auto& P:Parts)if(P.Mesh->IsVisible())
