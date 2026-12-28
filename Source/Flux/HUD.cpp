@@ -82,6 +82,75 @@ void AFluxHUD::DrawHUD()
         Box(X+DX*Alpha-7,Y-7,14,14,White,7);
     };
     if(!C->bReady){Label(W/2,H/2,C->Fault,15,White,true,true);return;}
+    // Project the actual HV cable paths over the sheet metal. An arrow head
+    // is readable even in a paused frame or a still from the documentary.
+    if((C->View==Cut||C->View==Charge)&&C->Spread<.08&&C->Selected<0)
+    {
+        const bool Port=C->View==Charge,Recover=C->Power<0.;
+        const bool Active=Port||C->Power!=0.;
+        const auto Ink=Port||Recover?Green:Ice;
+        const float Edge=C->bTour||W/H<=1.25?12.f:H*.36f+10.f;
+        const float Bottom=H-(C->bTour?(C->bFilm?124.f:190.f):153.f);
+        for(const auto& Route:C->Paths)
+        {
+            if((Route.Key==TEXT("charge"))!=Port)continue;
+            TArray<FVector2D> Points;
+            double Total=0.;
+            for(int32 J=0;J<Route.Points.Num();++J)
+            {
+                const int32 At=Recover?Route.Points.Num()-1-J:J;
+                FVector2D P;
+                if(!C->ProjectWorldLocationToScreen(Route.Points[At],P))break;
+                P/=S;
+                if(P.X<Edge||P.X>W-8||P.Y<92||P.Y>Bottom)break;
+                if(Points.Num())Total+=(P-Points.Last()).Size();
+                Points.Add(P);
+            }
+            if(Points.Num()!=Route.Points.Num()||Total<5.)continue;
+            double Along=0.;
+            for(int32 J=1;J<Points.Num();++J)
+            {
+                const auto A=Points[J-1],B=Points[J],U=(B-A).GetSafeNormal();
+                const double Length=(B-A).Size();
+                Line(A.X,A.Y,B.X,B.Y,Black,5.5f);
+                Line(A.X,A.Y,B.X,B.Y,Active?Ink:Sub,2.6f);
+                if(Active)for(int K=0;K<3;++K)
+                {
+                    const double T=FMath::Frac(C->Phase+K/3.)*Total-Along;
+                    if(T<0||T>=Length)continue;
+                    const auto Tip=A+U*T;
+                    for(double Sign:{-1.,1.})
+                    {
+                        const auto Tail=Tip-U*8.+FVector2D(-U.Y,U.X)*Sign*5.;
+                        Line(Tip.X,Tip.Y,Tail.X,Tail.Y,Black,5);
+                        Line(Tip.X,Tip.Y,Tail.X,Tail.Y,White,2.6f);
+                    }
+                }
+                Along+=Length;
+            }
+            for(auto P:{Points[0],Points.Last()})
+            {
+                Box(P.X-5,P.Y-5,10,10,Black,5);
+                Box(P.X-3,P.Y-3,6,6,Active?Ink:Sub,3);
+            }
+        }
+        const bool Mixed=Recover&&((C->bTour&&C->Chapter==7&&C->Time>=137.7)||(!C->bTour&&C->Power<-.9));
+        const FString Flow=Port?TEXT("Inlet to pack"):!Active?TEXT("Hold W for power flow"):Mixed?TEXT("Regen + friction brakes"):
+            Recover?TEXT("Motors to battery"):TEXT("Battery to motors");
+        if(!C->bTour||C->Chapter==7||Port)
+        {
+            const float X=C->bTour?W-275:Edge+24,Y=C->bTour?40:103;
+            Box(X,Y,231,33,Black,8);Box(X+13,Y+12,9,9,Active?Ink:Sub,4);
+            Label(X+33,Y+7,Flow,11.6f,White,true,false,188);
+        }
+    }
+    if(C->bTour&&(C->Chapter==5||C->Chapter==6))
+    {
+        const double T=C->Time-18.*C->Chapter;
+        const FString Tag=T<5.8?(C->Chapter==5?TEXT("Inverter"):TEXT("Induction rotor")):T<11.7?TEXT("Stator windings"):
+            (C->Chapter==5?TEXT("Rotor shaft"):TEXT("9:1 reduction"));
+        Label(W-169,48,Tag,14,Ice,true,true);
+    }
     // Project the signal diagram from the same moving part pivots as the model.
     // Lines describe information flow only. They are not a harness diagram.
     if(C->View==Vision&&!C->bFocus)
@@ -185,7 +254,7 @@ void AFluxHUD::DrawHUD()
         const auto& Cue=C->Cues[FMath::Clamp(C->Chapter,0,9)*3+(FMath::Fmod(C->Time,18.)>=11.7?2:FMath::Fmod(C->Time,18.)>=5.8?1:0)];
         Label(43,33,FString::Printf(TEXT("MODEL Y     /     %02d    OF    10"),C->Chapter+1),10,Ice,true);
         Label(42,57,Cue.Title,22,White,true);
-        if(C->Chapter==7)Label(W-202,44,C->Power>0?TEXT("DRIVE"):TEXT("REGENERATION"),13,C->Power>0?Ice:Green,true);
+
         if(C->bText)
         {
             const float Y=H-(C->bFilm?111:177);

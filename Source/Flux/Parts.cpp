@@ -15,14 +15,14 @@ bool AFluxController::Seeing(const FAssembly& P) const
     switch(View)
     {
         case Vehicle: return true;
-        case Cut: return G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
+        case Cut: return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
         case Chassis: return G==TEXT("structure")||G==TEXT("suspension")||
             (G==TEXT("wheels")&&!K.EndsWith(TEXT("_tire"))&&!K.EndsWith(TEXT("_cover"))&&!K.EndsWith(TEXT("_rim")));
         case Pack: return G==TEXT("pack")&&!Open;
         case Charge: return G==TEXT("charging")||(G==TEXT("pack")&&!Open);
         case Cooling: return G==TEXT("thermal")||K==TEXT("packCooling")||K==TEXT("compressorHV");
         case BackDrive: case FrontDrive:
-            return G==(View==BackDrive?TEXT("rear"):TEXT("front"))&&(!Open||Spread>.08);
+            return G==(View==BackDrive?TEXT("rear"):TEXT("front"))&&(!Open||(!bTour&&Spread>.08))&&(!bTour||!K.EndsWith(TEXT("_cv")));
         case Vision: return (G==TEXT("sensors")&&K!=TEXT("windCamCover")&&!K.StartsWith(TEXT("repeater")))||
             K==TEXT("aiComputer")||(K==TEXT("aiCover")&&Spread>.03)||K==TEXT("computerCooling");
         case Cabin: return G==TEXT("cabin")||K==TEXT("cabinCam")||K==TEXT("steering_column");
@@ -139,6 +139,7 @@ void AFluxController::UpdateCamera(double Dt)
         Visible.Add(Box);Whole+=Box;
     }
     if(!Whole.IsValid)return;
+    if(View==Vision&&!bFocus&&Spread<.01){Whole+=FVector(-246.,-96.,0.);Whole+=FVector(234.,96.,162.);Visible.Add(Whole);}
     const FVector Center=Whole.GetCenter();
     constexpr double Tan=.324919696;
     const double Horizontal=Tan*(1.-Side)*.935;
@@ -152,7 +153,7 @@ void AFluxController::UpdateCamera(double Dt)
             Range=FMath::Max(Range,(Delta|Out)+FMath::Max(FMath::Abs(Delta|Right)/Horizontal,FMath::Abs(Delta|Up)/Vertical));
         }
     }
-    const double Fill=View==Vision?1.09:View==Vehicle&&!bFocus?(Spread>.1?.965:.91):View==Cut||View==Chassis?.94:.96;
+    const double Fill=View==Vision?1.0:View==Vehicle&&!bFocus?(Spread>.1?.965:.91):View==Cut||View==Chassis?.94:.96;
     const double Wanted=Range*Fill/Zoom;
     const double Factor=Distance<1.?1.:1.-FMath::Exp(-12.*Dt);
     Distance=FMath::Lerp(Distance,Wanted,Factor);

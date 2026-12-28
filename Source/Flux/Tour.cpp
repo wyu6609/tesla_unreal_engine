@@ -43,14 +43,17 @@ void AFluxController::Direct()
         case 2: Spread=.90*Ease(.3,8.)-.48*Ease(12.,18.);break;
         case 4: Spread=.26*Ease(5.,15.);break;
         case 5: case 6:
-            Spread=.80*Ease(.2,6.)-.80*Ease(11.5,16.5);
+            Spread=.82*Ease(.2,5.8)-.82*Ease(8.,11.7);
+            A=Scene==5?-130.+T*1.8:41.+T*2.1;
+            B=22.-7.*Ease(7.,13.);
             Power=1.;Speed=5.;Angle=.06*5.*T/.35605;break;
         case 7:
         {
             // Analytic integral keeps seeking and offline renders frame accurate.
-            const double V=FMath::Min(6.,T),D=FMath::Max(0.,T-6.);
-            Speed=3.*V-1.5*D;Power=D>0.?-1.:1.;
-            Angle=.06*(1.5*V*V+18.*D-.75*D*D)/.35605;
+            const double V=FMath::Min(5.8,T),D=FMath::Max(0.,T-5.8);
+            const double Decel=17.4/12.2;
+            Speed=3.*V-Decel*D;Power=T<5.8?1.:T<11.7?-1.:-.30;
+            Angle=.06*(1.5*V*V+17.4*D-.5*Decel*D*D)/.35605;
             break;
         }
         case 9:
@@ -60,6 +63,7 @@ void AFluxController::Direct()
             break;
     }
     Phase=FMath::Frac(T*.66);
+    if(Scene==7&&T>=5.8)Phase=FMath::Frac((T-5.8)*.66+1.-FMath::Frac(5.8*.66));
     if(!Waiting())
     {
         Yaw=A+Step; Pitch=B;

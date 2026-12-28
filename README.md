@@ -6,6 +6,7 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 
 ## Start here
 
+- **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
 - **Source checkout**. Use Windows, Unreal 5.9 with Templates and Feature Packs, Visual Studio C++ build tools and a DirectX 12 SM6 GPU. Double-click `Preview.cmd` to provision the automotive materials, compile the project and launch in a window. The first shader compile can take several minutes.
 - **Film**. Select **Play walkthrough** or press Space. The opening has music and title cards. English narration starts at 0:18. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions.
@@ -15,7 +16,7 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 | System | What to try |
 | --- | --- |
 | Overview | Drag the slider or press E to separate the assemblies. A brings them back. |
-| Cutaway | Hold W to accelerate. Release it to see the energy direction reverse, then use S to stop. |
+| Cutaway | Hold W to accelerate. Release it to see the energy direction reverse, then use S to stop. Blue arrows show drive power and green arrows show recovered energy. |
 | Chassis & brakes | Select a control arm or brake disc. Press F to isolate it. |
 | Battery pack | Compare the sample of cells and busbars with the switches and power electronics. |
 | Charging | Follow the illuminated route from the left rear port into the ancillary bay. |
@@ -45,7 +46,7 @@ The envelope follows Tesla's published Premium dimensions. This is a schematic r
 
 ### Motion model
 
-Visual rotation runs at 6% of calculated speed to keep the parts legible. The readout uses a nominal 356.05 mm tire radius and 9:1 reduction. The two gear stages illustrate that ratio. In manual mode W applies +3.3 m/s², lift applies -0.76 m/s² and S applies -4.1 m/s², capped at 34 m/s. These are animation choices. The demo does not model real-world acceleration, tire slip, axle torque allocation or battery acceptance limits. The film uses a separate prescribed speed curve with matching wheel and gear rotations. Signal pulses illustrate direction and carry no measured current or latency.
+Visual rotation runs at 6% of calculated speed to keep the parts legible. The readout uses a nominal 356.05 mm tire radius and 9:1 reduction. The two gear stages illustrate that ratio. In manual mode W applies +3.3 m/s², lift applies -0.76 m/s² and S applies -4.1 m/s², capped at 34 m/s. These are animation choices. The demo does not model real-world acceleration, tire slip, axle torque allocation or battery acceptance limits. The film uses a separate prescribed speed curve with matching wheel and gear rotations. During the second motor chapter the shells and long half shafts are hidden so the two gear meshes are visible. The combined braking indicator is illustrative and does not calculate a measured split. Signal pulses illustrate direction and carry no measured current or latency.
 
 ## Develop and verify
 
@@ -64,4 +65,4 @@ Use `Tools\Capture.ps1` after building for sixteen offscreen views and runtime c
 .\Tools\Package.ps1 -Configuration Development -NoZip
 ```
 
-A standalone Windows build goes in a time-stamped directory under Saved/Packages. Remove `-NoZip` for a ZIP and checksum. Generated engine files and template assets stay local. The project has no public release.
+A standalone Windows build goes in a time-stamped directory under Saved/Packages. Run `.\Tools\VerifyPackage.ps1 -WindowsFolder <path-to-Development\Windows>` after packaging to capture the views and promote a build with a clean log. Remove `-NoZip` from the packaging command for a ZIP and checksum. Generated engine files and template assets stay local. The project has no public release.
