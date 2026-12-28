@@ -42,8 +42,16 @@ bool AFluxController::Seeing(const FAssembly& P) const
     return false;
 }
 
+const FAssembly* AFluxController::ChargeStage() const
+{
+    if(!ShowCharge()||Supply()==ESupply::Inlet)return nullptr;
+    const TCHAR* Key=Supply()==ESupply::AC?TEXT("pcs"):TEXT("fastContactor");
+    return Parts.FindByPredicate([Key](const auto& Part){return Part.Key==Key;});
+}
+
 void AFluxController::Choose(int32 Index)
 {
+    if(Index==Charge)bFastCharge=false;
     bFinder=false;
     View=Index;
     Selected=-1; bFocus=false; bSpin=false;
@@ -113,10 +121,10 @@ void AFluxController::UpdateScene(double Dt)
     for(auto& R:Paths)
     {
         const bool Port=R.Key==TEXT("charge");
-        const bool On=(Port?View==Charge:View==Cut&&Power!=0.)&&!bFocus&&E<.02;
+        const bool On=Port?ShowCharge():View==Cut&&Power!=0.&&!bFocus&&E<.02;
         const bool Return=!Port&&Power<0.;
         if(On)R.Glow->SetVectorParameterValue(TEXT("Light"),
-            Port||Return?FLinearColor(.04f,4.f,1.1f):FLinearColor(.03f,2.4f,4.f));
+            (Port?Supply()!=ESupply::AC:Return)?FLinearColor(.04f,4.f,1.1f):FLinearColor(.03f,2.4f,4.f));
         for(int32 J=0;J<R.Dots.Num();++J)
         {
             auto* Dot=R.Dots[J];

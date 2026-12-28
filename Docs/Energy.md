@@ -10,6 +10,21 @@ This model follows the five-seat, left-hand-drive, North American 2026 Model Y P
 4. **Heat.** Pumps circulate liquid coolant through the battery and powertrain. The Octovalve can reconfigure the loops. A radiator transfers heat to air. The electric compressor drives a separate refrigerant circuit in the heat pump. The two fluids exchange heat through metal surfaces and remain separate.
 5. **Controls.** The low-voltage battery powers wake-up and control electronics. The power conversion system replenishes that supply. The liquid-cooled HW4 car computer interprets camera inputs for supervised driver assistance. The driver remains responsible.
 
+## Compare charging paths
+
+Open **Charging**. Press **1** or **2**, or click a charging mode. Switching modes brings separated parts back together. Close any open part card to see the controls. Reset restores Home AC.
+
+| Home AC | Fast DC |
+| --- | --- |
+| ![Home AC and the onboard charger](HomeAC.jpg) | ![DC charging through the fast-charge contactor](FastDC.jpg) |
+| Blue marks AC supplied to the car. The onboard charger converts it to DC. | The station converts power before it reaches the inlet. A controlled switch connects the DC supply to the battery circuit. |
+
+The solid line follows the shared inlet cable. The dashed arrows show energy transfer to the highlighted part and then to a sample of cells. Green indicates DC on these two paths. The arrows illustrate function only. They omit internal busbar routing, voltage regulation, safety checks and switching sequences. The cell sample represents the pack as a whole.
+
+The film starts at the shared inlet at 0:54, moves to onboard conversion at 0:59.8 and switches to station conversion at 1:05.7. The captions and route use the same playback clock, including when seeking backwards.
+
+Tesla describes [onboard AC conversion](https://www.tesla.com/support/charging/onboard-charger) and lists the [power conversion system and fast-charge contactor for Model Y from model year 2026](https://service.tesla.com/docs/Public/prp/prp_my_01232025_en-us.pdf). Reviewed December 28, 2026. The drawing uses estimated component positions.
+
 ## Follow the coolant lines
 
 Choose **Thermal system** and press **A** to assemble the model. The blue pairs run to the drive units and the battery enclosure. The two dark hoses above the pack run to the computer housing. The heat spreaders remain visible inside the tray. During **Moving heat** (1:12 to 1:30), the camera orbits the assembled connections. Press **E** outside the film to separate the parts for inspection.

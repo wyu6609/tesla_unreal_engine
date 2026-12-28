@@ -84,11 +84,15 @@ void AFluxHUD::DrawHUD()
     if(!C->bReady){Label(W/2,H/2,C->Fault,15,White,true,true);return;}
     // Project the actual HV cable paths over the sheet metal. An arrow head
     // is readable even in a paused frame or a still from the documentary.
-    if((C->View==Cut||C->View==Charge)&&C->Spread<.08&&C->Selected<0)
+    using ESupply=AFluxController::ESupply;
+    const auto* StagePart=C->ChargeStage();
+    if(C->bProof)C->ChargeProof=0;
+    if(C->ShowCharge()||(C->View==Cut&&C->Spread<.08&&C->Selected<0))
     {
         const bool Port=C->View==Charge,Recover=C->Power<0.;
         const bool Active=Port||C->Power!=0.;
-        const auto Ink=Port||Recover?Green:Ice;
+        const bool Home=Port&&C->Supply()==ESupply::AC;
+        const auto Ink=(Port?!Home:Recover)?Green:Ice;
         const float Edge=C->bTour||W/H<=1.25?12.f:H*.36f+10.f;
         const float Bottom=H-(C->bTour?(C->bFilm?124.f:190.f):153.f);
         for(const auto& Route:C->Paths)
@@ -128,6 +132,50 @@ void AFluxHUD::DrawHUD()
                 }
                 Along+=Length;
             }
+            // The solid route follows the shared cable. Beyond the bay we
+            // illustrate conversion and energy transfer, not buried wiring.
+            if(Port&&StagePart)
+            {
+                const auto* Cells=C->Parts.FindByPredicate([](const auto& P){return P.Key==TEXT("cells");});
+                FVector2D StagePin,CellPin;
+                auto Project=[&](const FAssembly* Part,FVector2D& P)
+                {
+                    if(!Part||!Part->Mesh->IsVisible()||!C->ProjectWorldLocationToScreen(Part->Mesh->GetComponentLocation(),P))return false;
+                    P/=S;
+                    return P.X>Edge+10&&P.X<W-16&&P.Y>107&&P.Y<Bottom-12;
+                };
+                if(Project(StagePart,StagePin)&&Project(Cells,CellPin))
+                {
+                    auto Transfer=[&](FVector2D From,FVector2D To,FLinearColor Tint)
+                    {
+                        const FVector2D U=(To-From).GetSafeNormal();
+                        const double Span=(To-From).Size();
+                        for(double Start=0;Start<Span;Start+=13.)
+                        {
+                            const auto A=From+U*Start,B=From+U*FMath::Min(Start+8.,Span);
+                            Line(A.X,A.Y,B.X,B.Y,Black,5);
+                            Line(A.X,A.Y,B.X,B.Y,Tint,2.8f);
+                        }
+                        if(Span<16.)return;
+                        const auto Tip=From+U*(9.+(Span-9.)*C->Phase);
+                        for(double Sign:{-1.,1.})
+                        {
+                            const auto Tail=Tip-U*9.+FVector2D(-U.Y,U.X)*Sign*5.;
+                            Line(Tip.X,Tip.Y,Tail.X,Tail.Y,Black,5);
+                            Line(Tip.X,Tip.Y,Tail.X,Tail.Y,White,2.6f);
+                        }
+                    };
+                    Transfer(Points.Last(),StagePin,Ink);
+                    Transfer(StagePin,CellPin,Green);
+                    for(const auto& Pin:{StagePin,CellPin})
+                    {
+                        Box(Pin.X-9,Pin.Y-9,18,18,Black,9);
+                        Box(Pin.X-7,Pin.Y-7,14,14,Green,7);
+                        Box(Pin.X-3,Pin.Y-3,6,6,Black,3);
+                    }
+                    if(C->bProof)C->ChargeProof=Home?1:2;
+                }
+            }
             for(auto P:{Points[0],Points.Last()})
             {
                 Box(P.X-5,P.Y-5,10,10,Black,5);
@@ -137,7 +185,14 @@ void AFluxHUD::DrawHUD()
         const bool Mixed=Recover&&((C->bTour&&C->Chapter==7&&C->Time>=137.7)||(!C->bTour&&C->Power<-.9));
         const FString Flow=Port?TEXT("Inlet to pack"):!Active?TEXT("Hold W for power flow"):Mixed?TEXT("Regen + friction brakes"):
             Recover?TEXT("Motors to battery"):TEXT("Battery to motors");
-        if(!C->bTour||C->Chapter==7||Port)
+        if(Port&&StagePart&&C->bTour)
+        {
+            const float X=W-396;
+            Box(X,34,352,48,Black,10);
+            Box(X+15,52,12,12,Ink,6);
+            Label(X+38,47,Home?TEXT("AC   /   Converted in the car"):TEXT("DC   /   Converted at the station"),13,White,true,false,300);
+        }
+        else if((Port&&C->bTour)||(!Port&&(!C->bTour||C->Chapter==7)))
         {
             const float X=C->bTour?W-275:Edge+24,Y=C->bTour?40:103;
             Box(X,Y,231,33,Black,8);Box(X+13,Y+12,9,9,Active?Ink:Sub,4);
@@ -146,7 +201,7 @@ void AFluxHUD::DrawHUD()
     }
     // Each cue identifies one real mesh. Anchor the callout to the moving
     // assembly so it follows the user's camera and the exploded coordinates.
-    if(C->bTour&&C->Chapter>0&&C->Chapter!=8)
+    if((C->bTour&&C->Chapter>0&&C->Chapter!=8)||StagePart)
     {
         struct FPointerLabel { const TCHAR* Key; const TCHAR* Label; };
         const FPointerLabel Targets[]={
@@ -160,8 +215,7 @@ void AFluxHUD::DrawHUD()
             {nullptr,nullptr},{nullptr,nullptr},{nullptr,nullptr},
             {TEXT("steerWheel"),TEXT("Steering input")},{TEXT("aiComputer"),TEXT("Car computer")},{nullptr,nullptr}
         };
-        const double T=C->Time-18.*C->Chapter;
-        const auto Target=Targets[3*(C->Chapter-1)+(T<5.8?0:T<11.7?1:2)];
+        const auto Target=StagePart?Targets[C->Supply()==ESupply::AC?7:8]:Targets[3*(C->Chapter-1)+C->CueIndex()];
         if(Target.Key)
         {
             const auto* Part=C->Parts.FindByPredicate([&](const auto& P){return P.Key==Target.Key&&P.Mesh->IsVisible();});
@@ -173,14 +227,15 @@ void AFluxHUD::DrawHUD()
                 const float Width=Service->Measure(FString(Target.Label),Font(12.f,true)).X/S+32.f;
                 if(P.X>10&&P.X<W-10&&P.Y>105&&P.Y<Bottom)
                 {
-                    const bool Left=P.X<W*.5;
-                    const float A=FMath::Clamp(float(P.X)+(Left?(-Width-62.f):62.f),24.f,W-Width-24.f);
-                    const float B=FMath::Clamp(float(P.Y)-(P.Y<225?-92.f:109.f),118.f,Bottom-38.f);
+                    const bool Left=StagePart?P.X>W*.5:P.X<W*.5;
+                    const float MinX=C->bTour||W/H<=1.25?24.f:H*.36f+30.f;
+                const float A=FMath::Clamp(float(P.X)+(Left?(-Width-62.f):62.f),MinX,W-Width-24.f);
+                    const float B=FMath::Clamp(float(P.Y)-(P.Y<225?-92.f:109.f),C->bTour?118.f:190.f,Bottom-38.f);
                     const float End=Left?A+Width:A;
                     Line(P.X,P.Y,End,B+18,Black,4.f);
                     Line(P.X,P.Y,End,B+18,Ice,1.8f);
                     Box(P.X-7,P.Y-7,14,14,White,7);
-                    Box(P.X-5,P.Y-5,10,10,Blue,5);
+                    Box(P.X-5,P.Y-5,10,10,StagePart?Green:Blue,5);
                     Box(A,B,Width,36,Black,8);
                     Label(A+Width*.5f,B+8,Target.Label,12,White,true,true);
                 }
@@ -359,7 +414,7 @@ void AFluxHUD::DrawHUD()
     }
     if(C->bTour)
     {
-        const auto& Cue=C->Cues[FMath::Clamp(C->Chapter,0,9)*3+(FMath::Fmod(C->Time,18.)>=11.7?2:FMath::Fmod(C->Time,18.)>=5.8?1:0)];
+        const auto& Cue=C->Cues[FMath::Clamp(C->Chapter,0,9)*3+C->CueIndex()];
         Label(43,33,FString::Printf(TEXT("MODEL Y     /     %02d    OF    10"),C->Chapter+1),10,Ice,true);
         Label(42,57,Cue.Title,22,White,true);
 
@@ -455,6 +510,16 @@ void AFluxHUD::DrawHUD()
         Para(A+20,B+58,297,P.Detail,11.7f,Sub);
         Button(A+20,B+204,183,C->bFocus?TEXT("Show system"):TEXT("Inspect part"),Focus,true);
         Button(A+212,B+204,105,TEXT("Close"),Clear);
+    }
+    if(C->View==Charge&&C->Selected<0)
+    {
+        Button(X,103,148,TEXT("1   Home AC"),HomeAC,!C->bFastCharge);
+        Button(X+156,103,148,TEXT("2   Fast DC"),FastDC,C->bFastCharge);
+        const TCHAR* Explanation=!StagePart?TEXT("Assemble to trace charging"):
+            C->bFastCharge?TEXT("Station supplies DC through a switch"):TEXT("Onboard charger converts AC to DC");
+        Box(X,152,304,33,Black,8);
+        Box(X+12,164,9,9,!StagePart?Mute:C->bFastCharge?Green:Ice,4);
+        Label(X+30,159,Explanation,11.2f,White,true,false,262);
     }
     const float Lower=H-138;
     Box(X,Lower,Span,75,Black,15);

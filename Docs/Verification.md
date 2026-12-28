@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 21 views and runs 38 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 24 views and runs 46 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -74,3 +74,9 @@ The first test attempted manual explosion with the tour still active. It failed 
 The matching local film is `Saved/Movies/Model-Y-Juniper-Thermal.mp4`. Audio and video decoded through 180 seconds, with 4,320 frames and ten chapter markers. The visual review covered the coolant pump at 1:21, the valve at 1:27, the driver monitor at 2:35.7 and the fully assembled closing shot. The heat pump partially obscures the battery pump from above. Valve states and the simplified hose routing remain illustrative.
 
 Launch the verified windowed build with `Run.cmd` from the project root. Its archive is `Saved/Packages/20261228-031844-995/Development/Model-Y-Juniper-20261228-031844-995.zip`. SHA256 `F04F737A1BE326F5F3EA14AE7CEC35D735754E25C91C48FA0C42C73D5C0D3548`. Earlier builds and films remain separate.
+
+## Charging comparison, December 28, 2026
+
+The previous arrows ended at the bay in both shots. [Home AC and Fast DC](Energy.md#compare-charging-paths) now trace the selected branch to the cell sample. Reviewed the interactive comparison and the narrated shots at 1:03 and 1:09. Dashed paths illustrate energy transfer. They cannot establish cable geometry, charge rates or actual switch timing.
+
+Package `20261228-040638-389` passed 11 Node checks and 46 Unreal checks with 24 captures at 1600 x 900. All 45 files matched after extracting the ZIP. The extracted app passed the same suite at 1280 x 720 and exited cleanly. The tests cover the mode actions, backward seeking, reassembly and reset. They do not exercise physical mouse or keyboard hardware.

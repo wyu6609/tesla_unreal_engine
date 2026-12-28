@@ -97,6 +97,13 @@ void AFluxController::Action(int32 Index)
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
     {
+        case HomeAC:case FastDC:
+            if(!bTour&&View==Charge)
+            {
+                bFastCharge=Index==FastDC;
+                Goal=0.;
+            }
+            break;
         case Play:Tour(0.);break;
         case PauseTour:bPaused=!bPaused;break;
         case StopTour:
@@ -150,6 +157,11 @@ void AFluxController::Inputs(double Dt)
     else
     {
         if(Key(EKeys::R))Action(ResetPose);
+        if(View==Charge&&Selected<0)
+        {
+            if(Key(EKeys::One))Action(HomeAC);
+            if(Key(EKeys::Two))Action(FastDC);
+        }
         if(Key(EKeys::F)&&Selected>=0)Action(Focus);
         if(Key(EKeys::E))Action(Explode);
         if(Key(EKeys::A))Action(Join);
@@ -233,7 +245,9 @@ void AFluxController::Capture()
     if(Shot==15)MapRoad=MapTags==10&&MapSignals==8&&!MapDriver;
     if(Shot==19)MapRoute=MapTags==10&&MapSignals==1&&!MapDriver;
     if(Shot==20)MapCabin=MapTags==10&&MapSignals==1&&MapDriver;
-    if(Shot>20)
+    if(Shot==9)ChargeACProof=ChargeProof;
+    if(Shot==22)ChargeDCProof=ChargeProof;
+    if(Shot>23)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -241,6 +255,20 @@ void AFluxController::Capture()
             UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
             Passed&=Result;
         };
+        Check(ChargeACProof==1&&ChargeDCProof==2,TEXT("both charge overlays rendered"));
+        Check(ChargeProof==2&&ChargeStage()&&ChargeStage()->Key==TEXT("fastContactor"),TEXT("DC chapter uses switch"));
+        Tour(63.);
+        Check(ChargeStage()&&ChargeStage()->Key==TEXT("pcs")&&Supply()==ESupply::AC,TEXT("seek backward to onboard AC"));
+        Tour(55.);
+        Check(ShowCharge()&&!ChargeStage()&&Supply()==ESupply::Inlet,TEXT("shared charge inlet introduction"));
+        Action(StopTour);Choose(Charge);Action(FastDC);
+        Check(ChargeStage()&&ChargeStage()->Key==TEXT("fastContactor"),TEXT("select fast DC"));
+        Action(Explode);UpdateScene(2.);
+        Check(!ShowCharge()&&!ChargeStage()&&Spread==1.,TEXT("no flow across exploded charge parts"));
+        Action(HomeAC);UpdateScene(2.);
+        Check(Spread==0.&&ChargeStage()&&ChargeStage()->Key==TEXT("pcs"),TEXT("reassemble on home AC"));
+        Action(FastDC);Action(ResetPose);
+        Check(Supply()==ESupply::AC&&Speed==0.,TEXT("reset charging"));
         Check(MapOverview,TEXT("nine camera feeds and ten labels"));
         Check(MapRoad,TEXT("road perception excludes cabin camera"));
         Check(MapRoute,TEXT("single selected signal"));
@@ -373,4 +401,7 @@ void AFluxController::Capture()
     }
     if(Shot==19){Tour(158.);bPaused=true;}
     if(Shot==20){Tour(86.);bPaused=true;}
+    if(Shot==21){Action(StopTour);Choose(Charge);Action(FastDC);}
+    if(Shot==22){Tour(63.);bPaused=true;}
+    if(Shot==23){Tour(69.);bPaused=true;}
 }
