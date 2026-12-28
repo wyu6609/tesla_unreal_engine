@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {doorMount,lidMount,support} from './Closures.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
@@ -594,6 +595,267 @@ test('Four depicted modules carry individual sensing boards and separate signal 
     assert(board.some(p=>Math.abs(p[0]-524)<48&&Math.abs(p[2]-z)<32&&p[1]>276));
     assert(fitVertices('moduleBus','amber').some(p=>Math.abs(p[0]-563)<15&&Math.abs(p[2]-z)<3));
   }
+});
+
+test('Phase 4 closed door and lid hardware, guide travel and neutral return',()=>{
+  function on(key,finish,p,r,tol=.08){
+    assert(fitVertices(key,finish).some(v=>Math.abs(length(sub(v,p))-r)<tol),key+' seat '+p);
+  }
+  const cycle=Array.from({length:41},(_,i)=>1-Math.abs(20-i)/20);
+  for(const front of [true,false])for(const s of [1,-1]){
+    const id=s===1?'l':'r',side=id.toUpperCase();
+    const body='shell_'+(front?'hinge_':'center_')+id,door=(front?'frontDoor':'rearDoor')+side;
+    const {at,heights,anchor,guide}=doorMount(front,s);
+    for(const h of heights){
+      on(body,'chrome',at(0,h+26),6);
+      on(door,'cast',at(0,h+12),12);
+    }
+    // EX18-24: independent glass capture points. Front-specific tilt pad.
+    const feet=fitVertices(door,'glass');
+    for(const x of front?[-686,42]:[406,892]){
+      const foot=feet.filter(p=>Math.abs(p[0]-x)<1);
+      assert(foot.length>=5&&Math.max(...foot.map(v=>v[1]))-Math.min(...foot.map(v=>v[1]))>55);
+    }
+    if(front)on(door,'chrome',[-655,457,s*819],8);
+
+    const {foot,head,pin}=lidMount(front,s),barrel=front?244:335;
+    const parent=front?body:'shell_rear_quarter_'+id,lid=front?'hood':'deck';
+    const closed=support(foot,head,barrel);
+    on(parent,'black',closed.exit,front?12:17);
+    on(lid,'chrome',closed.exit,front?6:10);
+    on(parent,'chrome',[pin[0],pin[1],pin[2]+s*20],6);
+    const blade=length(sub(at(136,704,-11),anchor));
+    // Component-level fixture, not an assertion about production opening
+    // angles or any multi-link lid. Exercise a door check at a trial 30
+    // degrees and each strut through a separate 60 mm bench stroke.
+    let last;
+    for(const f of cycle){
+      const q=f*Math.PI/6,dx=guide[0]-at(0,0)[0],dz=s*(guide[2]-at(0,0)[2]);
+      const moved=at(dx*Math.cos(q)-dz*Math.sin(q),704,dx*Math.sin(q)+dz*Math.cos(q));
+      const d=length(sub(moved,anchor)),remaining=blade-d;
+      assert(remaining>20&&remaining<121);
+      const slide=support(foot,[head[0],head[1]+60*f,head[2]],barrel);
+      assert(Math.abs(length(sub(slide.exit,foot))-barrel)<.001);
+      assert(slide.span>=closed.span&&slide.span<2*barrel);
+      last=[slide.span,d];
+    }
+    assert.deepEqual(last,[closed.span,length(sub(guide,anchor))]);
+  }
+});
+
+test('Phase 4 roof arc and painted panels have a continuous, single outer skin',()=>{
+  const screen=fitVertices('screenFront','glass');
+  for(const [x,y] of [[-1082,1135],[-681,1360],[-393,1478],[-152,1548]]){
+    assert(screen.some(v=>Math.abs(v[0]-x)<6&&Math.abs(v[1]-y)<4&&Math.abs(v[2])<1));
+  }
+  for(const side of ['L','R'])for(const which of ['frontDoor','rearDoor']){
+    const door=fitVertices(which+side,'paint');
+    assert.equal(door.length,85*83);
+    for(const p of door)assert(Math.abs(p[2])>830,'door skin clearance');
+  }
+});
+
+test('Phase 4 cabin aperture, rear upholstery and paired windshield sight lines',()=>{
+  // Two-sided intersections, independent of shading, visibility or LOD.
+  // These are assembly checks on the illustrative axes, not a field of view.
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const point=i=>[points[6*words[i]],points[6*words[i]+1],points[6*words[i]+2]];
+  function opticalFrame(key,expected,axis){
+    const glass=fitVertices(key,'glass');
+    const eye=[0,1,2].map(i=>{
+      const p=glass.map(v=>v[i]);return (Math.min(...p)+Math.max(...p))/2;
+    });
+    const {optic:n,offset}=sections.find(s=>s.key===key);
+    assert(length(sub(n,unit(axis)))<1e-5&&length(sub(eye,expected))<.05,key+' registered glass center and direction');
+    const up=unit(cross(n,[0,0,1])),side=cross(n,up);
+    function first(h=0,w=0){
+      const src=eye.map((x,k)=>x+h*up[k]+w*side[k]);
+      const dst=src.map((x,k)=>x+1500*n[k]);
+      let mm=Infinity,hit;
+      for(const s of sections){
+        const box=boxes[s.key];
+        if(s.key===key||src.some((v,k)=>box.min[k]>Math.max(v,dst[k])||box.max[k]<Math.min(v,dst[k])))continue;
+        for(let i=s.start;i<s.start+s.count;i+=3){
+          const a=point(i),ab=sub(point(i+1),a),ac=sub(point(i+2),a);
+          const d=cross(n,ac),det=dot(ab,d);
+          if(Math.abs(det)<1e-7)continue;
+          const delta=sub(src,a),u=dot(delta,d)/det;
+          if(u< -1e-7||u>1.0000001)continue;
+          const e=cross(delta,ab),v=dot(n,e)/det;
+          if(v< -1e-7||u+v>1.0000001)continue;
+          const t=dot(ac,e)/det;
+          if(t>1e-7&&t<mm&&t<=1500){mm=t;hit=s;}
+        }
+      }
+      return {key:hit?.key,finish:hit?.finish,mm};
+    }
+    return {first,offset};
+  }
+  const cabin=opticalFrame('cabinCam',[-216.27,1428.22,0],[1,-.31,0]);
+  for(const h of [-4,0,4])for(const w of [-4,0,4]){
+    const hit=cabin.first(h,w);
+    assert.equal(hit.key,'seatRear','cabin ray '+h+','+w+' blocked by '+hit.key);
+    assert(hit.mm>1200&&hit.mm<1450);
+  }
+  // A missing shroud would also pass all nine rays. Check the return wall.
+  for(const [h,w] of [[11,0],[-11,0],[0,11],[0,-11]]){
+    const rim=cabin.first(h,w);
+    assert.equal(rim.key,'windCamCover');
+    assert(rim.mm>1.8&&rim.mm<10,'physical return around the lens');
+  }
+  const lifts=[1,-1].map(s=>{
+    const cam=opticalFrame('windCam'+(s>0?'L':'R'),[-409.86,1385.29,45*s],[-1,.22,0]);
+    const hit=cam.first();
+    assert.equal(hit.key,'screenFront');
+    assert.equal(hit.finish,'glass');
+    return cam.offset;
+  });
+  assert.deepEqual(lifts[0],lifts[1],'the two optical heads travel together');
+});
+
+test('3DU access: three fixed phases, two cover retainers and a clear extraction path',()=>{
+  for(const [side,s] of [['front',-1],['rear',1]]){
+    const base=side+'_inverter',lid=base+'_lid';
+    const offset=key=>sections.find(q=>q.key===key).offset;
+    const lift=offset(lid).map((v,i)=>v-offset(base)[i]);
+    const ring=(key,finish,u,v,r,z=-97)=>fitVertices(key,finish).filter(([X,Y,Z])=>
+      Math.abs(Y-356.05-v)<.01&&Math.abs(Math.hypot(X-s*(1445+u),Z-z)-r)<.01);
+    assert.equal(fitVertices(lid,'copper').length,0,'cover carries seals only');
+    assert(lift[1]>18);
+    for(const u of [196,236,276]){
+      const tip=u===236?141:145;
+      assert(ring(base,'copper',u,133.2,12).length>=24,'landing '+side+u);
+      assert(ring(base,'steel',u,138,7).length>=6,'recessed phase screw');
+      assert(ring(base,'cast',u,159,13).length>=32,'open bore');
+      assert(ring(lid,'orange',u,tip,9).length>=24,'hollow seal');
+      for(const v of [150,156])assert(ring(lid,'rubber',u,v,11).length>=24,'paired sealing rings');
+      // Relative offsets govern the lid-to-inverter motion, not the absolute
+      // displacement of either assembly. Bound the entire insertion stroke.
+      const drift=(159-tip)*Math.hypot(lift[0],lift[2])/lift[1];
+      assert(tip>138&&11+drift<13,'plug clears lug and bore during withdrawal');
+    }
+    const heads=fitVertices(lid,'steel').filter(([x,y,z])=>z>-114&&Math.abs(y-526.05)<.01);
+    assert(heads.length&&heads.every(([x])=>[216,256].some(u=>Math.abs(s*x-1445-u)<6)));
+    for(const u of [216,256])assert(ring(lid,'steel',u,170,5.5).length>=6,'two retainers');
+    for(const z of [-207,-173])assert(fitVertices(base,'orange').some(([x,y,t])=>
+      Math.abs(s*x-1432.5)<.01&&Math.abs(Math.hypot(y-471.7,t-z)-15)<.01),'DC input pair');
+  }
+});
+
+test('Stationary drive oil seats and wound stator clear the rotating shaft assembly',()=>{
+  for(const [side,s,mid,half] of [['front',-1,174,72],['rear',1,192,90]]){
+    const key=side+'_case',parts=sections.filter(q=>q.key.startsWith(side+'_'));
+    assert(parts.filter(q=>['case','stator','windings','inverter','inverter_lid']
+      .includes(q.key.slice(side.length+1))).every(q=>!q.motion));
+    const ring=(finish,u,v,z,r)=>fitVertices(key,finish).filter(([X,Y,Z])=>
+      Math.abs(Z-z)<.01&&Math.abs(Math.hypot(X-s*(1445+u),Y-356.05-v)-r)<.01);
+    assert(ring('cast',108,-90,147,20).length>=32,'cartridge seat');
+    assert(ring('steel',108,-90,145,19.8).length>=32,'cartridge inside bore');
+    assert(ring('black',108,-90,155,26).length>=32,'pump cap');
+    assert(ring('black',46,-101,136,26).length>=32,'separate oil filter');
+    const radii=slug=>parts.filter(q=>q.key===side+'_'+slug).flatMap(q=>
+      fitVertices(q.key,q.finish).filter(p=>Math.abs(p[2]-mid)<half+.01)
+        .map(([x,y])=>Math.hypot(x-s*1688,y-356.05)));
+    const rotor=radii('rotor'),stator=radii('stator'),coils=radii('windings');
+    assert(rotor.length&&stator.length&&coils.length);
+    assert(Math.min(...stator,...coils)-Math.max(...rotor)>1.3,'modeled swept air gap');
+  }
+});
+
+test('Module telemetry reaches the controller through paired bay entries and seated signal plugs',()=>{
+  const data=fitVertices('moduleBus','amber'),ports=fitVertices('packHVC','white');
+  for(const [i,z] of [199,238,277,316].entries()){
+    const y=336+i*5;
+    assert(data.some(p=>Math.abs(p[0]-618)<.01&&Math.hypot(p[1]-y,p[2]-z)<1.71));
+    assert(ports.some(p=>Math.abs(p[0]-618)<.01&&Math.abs(p[1]-y)<5.01&&Math.abs(p[2]-z)<8.51));
+    const x=604+(i%2?4:-4),entry=(i<2?-258:258)+(i%2?3:-3);
+    assert(data.some(p=>p[1]>307&&p[1]<320&&Math.hypot(p[0]-x,p[2]-entry)<1.71));
+  }
+  for(const s of [-1,1]){
+    const seat=fitVertices('ancillaryBay','rubber').filter(([x,y,z])=>
+      Math.abs(Math.hypot(x-604,z-s*258)-7.5)<.01&&Math.abs(y-319)<.01);
+    assert(seat.length>=24,'RH/LH harness seats');
+  }
+  for(const [key,x,y,z] of [['pyroDisconnect',658,361,133],['currentShunt',721,361,133],['fastContactor',810,365,301]]){
+    assert(fitVertices(key,'white').some(([X,Y,Z])=>Math.hypot(X-x,Y-y,Z-z)<14),key+' plug');
+    assert(fitVertices(key,'rubber').some(([X,Y,Z])=>Math.hypot(X-x,Y-y,Z-z)<5),key+' signal wire');
+  }
+});
+
+// Phase 4, BO-26/30. Sample actual indexed face interiors on the mating
+// plane. A bounding-box overlap or coincident center alone cannot pass.
+function phase4Seat(key,finish,center,axis,radius){
+  const a=(axis+1)%3,b=(axis+2)%3;
+  const samples=Array.from({length:12},(_,i)=>[radius*Math.cos((i+.3)*Math.PI/6),radius*Math.sin((i+.3)*Math.PI/6)]);
+  const found=new Set();
+  for(const s of sections.filter(s=>s.key===key&&s.finish===finish)){
+    for(let i=s.start;i<s.start+s.count;i+=3){
+      const t=Array.from({length:3},(_,j)=>words[i+j]*6);
+      if(t.some(v=>Math.abs(points[v+axis]-center[axis])>.002))continue;
+      const xy=t.map(v=>[points[v+a]-center[a],points[v+b]-center[b]]);
+      const cross=([x,y],[u,v],[l,m])=>(u-x)*(m-y)-(v-y)*(l-x);
+      if(Math.abs(cross(...xy))<1e-6)continue;
+      samples.forEach((p,k)=>{
+        const d=xy.map((v,j)=>cross(v,xy[(j+1)%3],p));
+        if(d.every(x=>x>=-1e-4)||d.every(x=>x<=1e-4))found.add(k);
+      });
+    }
+  }
+  assert.equal(found.size,samples.length,key+' contact on '+center);
+}
+for(const front of [true,false])test('Phase 4 '+(front?'front damper':'rear upright')+' stabilizer studs and torsion response',()=>{
+  const bar=front?'front_antiroll':'rear_antiroll',sign=front?-1:1;
+  const steel=fitVertices(bar,'steel'),rubber=fitVertices(bar,'rubber');
+  const offset=key=>sections.find(s=>s.key===key).offset;
+  const responses=[];
+  for(const k of [-1,1]){
+    const id=(front?'f':'r')+(k>0?'l':'r'),carrier=id+(front?'_damper':'_knuckle');
+    const base=front?[-1504,291,k*512]:[1579,286,k*614];
+    const tip=front?[-1449,430,k*512]:[1575,407,k*614];
+    const face=[...tip.slice(0,2),k*(front?542:644)],foot=[...base.slice(0,2),k*(front?528:597)];
+    phase4Seat(carrier,front?'satin':'cast',face,2,10);
+    phase4Seat(bar,'steel',face,2,10);
+    phase4Seat(bar,'satin',foot,2,10);
+    phase4Seat(bar,'steel',foot,2,10);
+    const pivot=[sign*1755,201,k*376];
+    assert(rubber.filter(p=>Math.abs(Math.hypot(p[0]-pivot[0],p[1]-pivot[1])-(front?13:11))<.002&&Math.abs(Math.abs(p[2]-pivot[2])-20)<.002).length>=48);
+    assert(length(sub(offset(bar),offset(carrier)))>100,'link must separate from carrier');
+    const [lower,upper]=[base,tip].map(q=>steel.find(p=>length(sub(p,q))<.002));
+    assert(lower&&upper,'missing rod end at socket');
+    // Illustration only. Translate the carrier vertically, solve the two
+    // circles for the rigid arm and end link, and retain the neutral branch.
+    // These displacements do not assert Tesla travel, compliance or rates.
+    const arm=sub(lower,pivot),r=Math.hypot(arm[0],arm[1]),l=length(sub(upper,lower));
+    const solve=dy=>{
+      const [x,y]=sub(upper,pivot),d=Math.hypot(x,y+dy);
+      const a=Math.atan2(y+dy,x)-Math.atan2(arm[1],arm[0]);
+      const theta=a+sign*Math.acos((d*d+r*r-l*l)/(2*d*r));
+      const [u,v]=[arm[0]*Math.cos(theta)-arm[1]*Math.sin(theta),arm[0]*Math.sin(theta)+arm[1]*Math.cos(theta)];
+      assert(Math.abs(Math.hypot(x-u,y+dy-v)-l)<.001,'link length under displacement');
+      return theta;
+    };
+    assert(Math.abs(solve(0))<.0001);
+    responses.push([solve(15),solve(-15)]);
+  }
+  assert(Math.abs(responses[0][0]-responses[1][0])<.0001,'equal motion');
+  assert(Math.abs(responses[0][0])>.01,'single wheel twists bar');
+  assert(responses[0][0]*responses[1][1]<0,'opposed displacements');
+});
+test('Phase 4 six tower seats, nested front rails and one-piece rear casting',()=>{
+  const offset=key=>sections.find(s=>s.key===key).offset;
+  const casting=offset('shell_rear_floor');
+  for(const [side,k] of [['l',1],['r',-1]]){
+    const rail='front_rail_'+side;
+    for(const [dx,z] of [[-44,469],[44,469],[16,576]]){
+      const p=[-1390+dx,854,z*k];
+      phase4Seat(rail,'cast',p,1,10);
+      phase4Seat('front_tower_brace','steel',p,1,10);
+    }
+    assert.equal((offset('front_rail_outer_'+side)[2]-offset(rail)[2])*k,190);
+    assert.deepEqual(offset('shell_rear_cast_web_'+side),casting);
+    assert.deepEqual(offset('rear_rail_'+side),casting);
+  }
+  for(const key of ['rear_cradle','packTray'])assert.notDeepEqual(offset(key),casting);
 });
 
 test('Cabin: two contoured cargo boards, central liftgate notch and clear split',()=>{

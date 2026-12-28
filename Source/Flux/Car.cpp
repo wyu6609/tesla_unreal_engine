@@ -12,7 +12,7 @@ namespace FluxCar
 {
     struct FSurface { FColor Color; double Metal, Rough, Process, Glow=0; };
     const TMap<FString,FSurface> Finishes={
-        {TEXT("paint"),{{210,216,222},.20,.24,0}},
+        {TEXT("paint"),{{237,236,233},.085,.32,0}},
         {TEXT("glass"),{{5,7,9},.1,.05,0}},
         {TEXT("roof"),{{4,6,9},.1,.05,0}},
         {TEXT("black"),{{2,3,4},.12,.25,5}},
@@ -85,7 +85,7 @@ bool AFluxController::LoadCar()
     const float* XYZ=reinterpret_cast<const float*>(Bin.GetData());
     const uint32* Idx=reinterpret_cast<const uint32*>(XYZ+NV*6);
     auto* Metal=Material(TEXT("M_FluxMachined"));
-    auto* Base=Material(TEXT("M_FluxPhoto"));
+    auto* Base=Material(TEXT("M_FluxPearl"));
     auto* Glass=Material(TEXT("M_StudioWindow"));
     auto* Tire=Material(TEXT("M_StudioTire"));
     auto* Satin=Material(TEXT("M_StudioSatin"));
@@ -93,12 +93,11 @@ bool AFluxController::LoadCar()
     auto* Sphere=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     if(!Metal||!Base||!Glass||!Tire||!Satin||!Signal||!Sphere)return false;
     auto* Paint=UMaterialInstanceDynamic::Create(Base,Stage);
-    Paint->SetVectorParameterValue(TEXT("PaintColor"),FLinearColor(.74f,.78f,.84f));
-    // Studio finish estimates. Separate the reflective clear coat from the base flakes.
-    Paint->SetScalarParameterValue(TEXT("CoatPolish"),.068f);
-    Paint->SetScalarParameterValue(TEXT("BaseRough"),.265f);
-    Paint->SetScalarParameterValue(TEXT("FlakeIntensity"),.062f);
-    Paint->SetScalarParameterValue(TEXT("FlakeTiling"),13.f);
+    Paint->SetVectorParameterValue(TEXT("PaintColor"),FLinearColor(.845f,.84f,.819f));
+    // Approximate warm pearl base under a cooler, glossy clear coat.
+    Paint->SetScalarParameterValue(TEXT("CoatPolish"),.092f);
+    Paint->SetScalarParameterValue(TEXT("BaseRough"),.32f);
+    Paint->SetScalarParameterValue(TEXT("PearlMetal"),.085f);
     auto* Window=UMaterialInstanceDynamic::Create(Glass,Stage);
     auto* Roof=UMaterialInstanceDynamic::Create(Glass,Stage);
     for(auto* Pane : {Window, Roof})
@@ -108,8 +107,17 @@ bool AFluxController::LoadCar()
     }
     Window->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.66f,.75f,.74f));
     Window->SetScalarParameterValue(TEXT("Tint"),.255f);
-    Roof->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.31f,.385f,.415f));
-    Roof->SetScalarParameterValue(TEXT("Tint"),.69f);
+    Roof->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.052f,.069f,.081f));
+    Roof->SetScalarParameterValue(TEXT("Tint"),.92f);
+    // Near-continuous absorption over the panoramic panel and backlight.
+    // Keep the forward/side transmission and lamp lenses independent.
+    Roof->SetScalarParameterValue(TEXT("Coverage"),.974f);
+    Roof->SetScalarParameterValue(TEXT("Polish"),.061f);
+    auto* LampGlass=UMaterialInstanceDynamic::Create(Glass,Stage);
+    LampGlass->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.31f,.385f,.415f));
+    LampGlass->SetScalarParameterValue(TEXT("Tint"),.69f);
+    LampGlass->SetScalarParameterValue(TEXT("Polish"),.038f);
+    LampGlass->SetScalarParameterValue(TEXT("GlassIOR"),1.52f);
     auto* Trim=UMaterialInstanceDynamic::Create(Satin,Stage);
     Trim->SetScalarParameterValue(TEXT("FinishRoughness"),.465f);
     Trim->SetScalarParameterValue(TEXT("GrainDensity"),1140.f);
@@ -182,7 +190,8 @@ bool AFluxController::LoadCar()
         M->SetupAttachment(Stage->GetRootComponent());
         M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         M->SetCanEverAffectNavigation(false);
-        M->SetMaterial(0,Special.Contains(Finish)?Special[Finish]:Metal);
+        const bool bLampGlass=Finish==TEXT("roof") && Part.Key!=TEXT("sunroof") && Part.Key!=TEXT("screenRear");
+        M->SetMaterial(0,bLampGlass ? LampGlass : (Special.Contains(Finish)?Special[Finish]:Metal));
         M->SetCastShadow(Finish!=TEXT("glass"));
         M->SetProcMeshSection(0,Section);
         M->SetRelativeLocation(Part.Origin);

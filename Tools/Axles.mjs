@@ -233,6 +233,17 @@ export function axles(T, add) {
     angle(5,a=>disc('steel',radial(point(4),57.15,a),6,84,12));
   }
 
+  // Phase 4 BO-26/30. The photographs establish which member carries each
+  // stud. These fitted positions are illustrative, in generator coordinates.
+  // A single seat plane is shared by the detachable stud and its bored ear.
+  function stabilizer(end,s) {
+    const f=end<0;
+    const p=(x,y,z)=>[end*BASE/2+x,y,s*z];
+    const lower=z=>f?p(-59,291,z):p(134,286,z);
+    const upper=z=>f?p(-4,430,z):p(130,407,z);
+    const barZ=f?535:590,seatZ=f?542:644,ballZ=f?512:614;
+    return {lower,upper,barZ,seatZ,ballZ};
+  }
   function suspension(end,s) {
     const f=end<0, x=BASE/2*end, id=(f?'f':'r')+(s>0?'l':'r');
     const name=(f?'Front':'Rear')+(s>0?' left ':' right ');
@@ -251,6 +262,12 @@ export function axles(T, add) {
       turned('rubber',cv(a+k*27),k*s>0?folds:folds.reverse(),36);
       for (const [dr,r] of [[34,44],[108,21]]) disc('steel',cv(a+k*dr),r,5,32);
     }
+    const {upper,seatZ}=stabilizer(end,s);
+    const ear=(material,from)=>{
+      const [x,y,z]=upper(seatZ+7);
+      rod(material,from,[x+Math.sign(from[0]-x)*16,y,z],18,18,10);
+      sleeve(material,[x,y,z],6.5,15,14,32);
+    };
     key('knuckle','upright','The upright carries the wheel bearing and caliper. Its link attachments constrain the hub as the suspension moves.',0,0,181);
     sleeve('cast',P(0,334.35,692),42,71,55,52,3);
     // 18/14: three carrier lugs on the fixed upright, distinct from
@@ -268,6 +285,10 @@ export function axles(T, add) {
     rod('cast',P(-55,222,662),P(55,222,662),19);
     rod('cast',P(-55,453,664),P(55,453,664),19);
     if(f) {
+      // BO-23,24. The outboard tie-rod taper seats on the upright.
+      const tie=[-1329,331.7,s*695];
+      rod('steel',tie,[-1329,350,s*695],8,16);
+      rod('steel',[-1329,350,s*695],[-1329,359,s*695],10,6);
       rod('cast',P(55,449,661),P(39,700,625),20,20,15);
       rod('cast',P(-55,449,661),P(39,642,625),14);
       rod('cast',P(40,700,625),P(39,711,706),17);
@@ -282,6 +303,16 @@ export function axles(T, add) {
         joint(p,20);
       }
       joint(P(39,711,706),19);
+      // BO-25. Two clips on the upper arm, with a curved service loop
+      // behind the upright and above the rotating outboard CV boot.
+      const cable=[P(-106,716,454),P(-108,697,481),P(-85,692,577),P(-59,687,657),
+        P(-10,683,689),P(-41,626,665),P(-79,557,661),P(-72,462,673),P(-56,389,684)];
+      pipe('black',cable,3.1,47,8);
+      for(const i of [2,3]){
+        const [x,y,z]=cable[i];
+        rod('rubber',[x,y,z-6],[x,y,z+6],7,14);
+        rod('satin',[x,y,z],[x,y+18,z],4,10);
+      }
       key('lower','lower links','The lateral and compliance links locate the wheel while allowing controlled movement under braking and bumps.',88,-125,251);
       for(const k of [-1,1]){
         const p=P(k<0?-211:65,225,356),q=P(k*55,222,662);
@@ -297,6 +328,15 @@ export function axles(T, add) {
         joint(p,28);joint(q,17);
       }
     } else {
+      // BO-29..31. Toe arm and stabilizer boss are part of the carrier.
+      // The sensor exits over the shaft, through a grommet in the carrier.
+      rod('cast',P(-105,318,668),P(-56,320,682),15);
+      ear('cast',P(55,401,675));
+      rod('cast',P(55,453,664),upper(seatZ+7).map((v,i)=>v+[-17,5,0][i]),11,14,7);
+      const cable=[P(-47,390,685),P(-64,423,648),P(-91,465,613),P(-121,503,545),P(-143,489,449),P(-169,478,381)];
+      pipe('black',cable,3.2,32,8);
+      disc('rubber',cable[1],11,14,18);
+      rod('cast',P(-55,424,668),cable[1],8,14);
       key('links','multi-link set','Upper fore and aft links, lower fore and aft links and a toe link guide the rear hub. The wide aft link supports the coil spring.',0,-33,181);
       // 18/17,21,26: open forks on the lower fore, upper fore and toe
       // links. Preserve the illustrated pickup centers and shock clearance.
@@ -351,9 +391,10 @@ export function axles(T, add) {
       const t=P(-136,317,355),u=P(-105,318,668);
       rod('satin',t,lerp(t,u,.78),12,16,10);fork('satin',t,u,20);
       joint(t,17);joint(u,17);
-      rod('cast',u,P(-56,320,682),15);
       key('spring','rear spring','The rear coil is seated on the lower aft link. It supports vehicle weight separately from the damper.',60,105,265);
       spring(P(97,254,493),P(104,424,489),55,8.5,5);
+      // BO-32/33. Molded upper isolator, indexed to the fixed seat.
+      put('rubber',new T.TorusGeometry(47,6,10,36).rotateX(Math.PI/2),[1549,449,s*502.9]);
     }
     key('damper',f?'coilover':'damper',f?'A coil spring carries static load. The hydraulic damper dissipates oscillation energy as the suspension compresses and rebounds.':
       'The shock absorber controls rebound and compression of the rear suspension, keeping the wheel in contact with the road.',f?-145:182,239,301);
@@ -368,6 +409,7 @@ export function axles(T, add) {
         disc('satin',leg(0),17,10,20);
       }
       rod('satin',at(.29),at(.62),23,24);
+      ear('satin',at((430-a[1])/(b[1]-a[1])));
     }else rod('satin',a,at(.62),23,24);
     rod('chrome',at(.58),b,10,20);
     rod('rubber',at(.67),at(.93),22,24);
@@ -375,7 +417,8 @@ export function axles(T, add) {
     if(f) spring(at(.43),at(.925),62,7.2,6);
     rod('rubber',at(.92),b,39,28);
     rod('cast',at(.968),b,f?78:49,36);
-    angle(3,a=>rod('steel',[b[0]+34*cos(a),b[1]-8,b[2]+34*sin(a)],[b[0]+34*cos(a),b[1]+10,b[2]+34*sin(a)],7,6));
+    // BO-28/35. Three front fasteners, a pair at each rear damper.
+    angle(f?3:2,a=>rod('steel',[b[0]+34*cos(a),b[1]-8,b[2]+34*sin(a)],[b[0]+34*cos(a),b[1]+10,b[2]+34*sin(a)],7,6));
   }
 
   // Illustrated helical gears. Matching pitch radii set the shaft separation.
@@ -419,7 +462,7 @@ export function axles(T, add) {
       part(group,group+'_'+slug,name+title,description,[end*dx,dy,dz],motion);
     // The motor and countershaft lie parallel to the axle. The two gear planes
     // occupy separate longitudinal slices of each shaft (Z = -44 and +25).
-    key('case','drive unit casing','Ribbed castings locate the rotor and gear bearings. Coolant carries heat away from the stator and inverter.',552,628,220);
+    key('case','drive unit casing','The casting supports the shaft bearings and houses the oil pump cartridge. The ribbed pump cap sits beside a separate oil filter.',552,628,220);
     const barrel=isFront?117:126;
     const z0=isFront?174:192, len=isFront?206:242;
     sleeve('cast',motor(z0),barrel-9,barrel,len,88,3);
@@ -534,6 +577,33 @@ export function axles(T, add) {
       ring('cast',p(u,119,0),13,5,26);
       block('cast',p(u,103,0),[38,20,18],4);
     }
+    // DR09-11 (front) and DR12-15 (selected rear 3DU). The cartridge
+    // enters a bore in the stationary casting. Only its ribbed cap and
+    // connector project past the sleeve. The adjacent can is the oil
+    // filter. Positions and sizes are packaging estimates, not 4DU data.
+    const oilPump=(z)=>p(108,-90,z),oilFilter=(z)=>p(46,-101,z);
+    sleeve('cast',oilPump(108),20,27,78,36,2);
+    disc('steel',oilPump(108),19.8,74,32);
+    sleeve('rubber',oilPump(146),19,25,3,32);
+    disc('black',oilPump(151),26,8,36);
+    for(const v of [-16,-11,-6,6,11,16]){
+      const span=2*Math.sqrt(25*25-v*v);
+      block('satin',p(108,-90+v,156),[span,2,3],.6);
+    }
+    for(const s of [-1,1]){
+      const lug=z=>p(108+20*s,-90-18*s,z);
+      disc('cast',lug(141),8,13,16);
+      disc('black',lug(151),8,8,16);
+      disc('steel',lug(157),5,4,6);
+    }
+    block('black',p(94,-90,157),[23,10,7],2);
+    block('satin',p(90,-90,161),[12,6,2],.7);
+    disc('cast',oilFilter(77),29,16,36);
+    disc('steel',oilFilter(85),25,4,36);
+    turned('black',oilFilter(87),[[0,-1],[26,-1],[27,3],[26,6],
+      [26,49],[25,53],[22,55],[17,56],[0,56]],36);
+    ring('satin',oilFilter(92),26,.9,36);
+
     key('stator','laminated stator','The stationary steel core guides magnetic flux through the rotor. Insulated laminations reduce circulating currents and heat loss.',380,72,702);
     const active=len-62, R=barrel-10, bore=R*.59;
     sleeve('cast',motor(z0),R-16,R,active,96,1);
@@ -614,10 +684,19 @@ export function axles(T, add) {
       rod('cast',p(54,395-H,z),p(71,395-H,z),15,20);
       rod('steel',p(54,395-H,z),p(60,395-H,z),isFront?10:8,20);
     }
-    for(const z of [-304,-122]) block('cast',p(221,126,z),[311,32,10],2);
+    block('cast',p(221,126,-304),[311,32,10],2);
+    // Leave a real opening in the motor-side wall for the phase straps.
+    for(const [u,w] of [[103,75],[355,43]])block('cast',p(u,126,-122),[w,32,10],2);
+    block('cast',p(237,117,-108),[194,18,50],4);
+    for(const u of [161,236,313])rod('cast',p(u,74,-123),p(u,114,-91),7,8,10);
     for(const u of [68,374]) block('cast',p(u,126,-213),[10,32,174],2);
     for (let i=0;i<13;i++) block('cast',p(82+i*23,21,-313),[7,157,11],1.5);
     block('satin',p(221,116,-213),[295,6,175],2);
+    // Front 26/10-12 and rear 3DU DR03-06 independently show the same
+    // three-seal access plate. The rear 4DU board and resolver are excluded.
+    // The motor-side shelf, pitch and terminal depths here are estimates.
+    const phases=[196,236,276],retainers=[216,256];
+    const access=(u,v)=>p(u,v,-97);
     for(let j=0;j<3;j++){
       const u=158+80*j;
       block('black',p(u,125,-179),[67,14,82],3);
@@ -626,9 +705,19 @@ export function axles(T, add) {
         block('satin',p(u+k*13,138,-187),[20,7,47],1);
         block('copper',p(u+k*13,135,-229),[11,5,38],1);
       }
-      block('copper',p(u,133,-136),[28,6,33],1);
+      const lug=phases[j];
+      const strap=new T.Shape([[u-9,151],[u+9,151],[u+9,135],[lug+9,108],
+        [lug+9,90],[lug-9,90],[lug-9,108],[u-9,135]].map(([x,z])=>new T.Vector2(end*x,z)));
+      put('copper',new T.ExtrudeGeometry(strap,{depth:6,bevelEnabled:false})
+        .rotateX(-Math.PI/2),p(0,127,0));
+      rod('copper',access(lug,126),access(lug,133.2),12,24);
+      rod('steel',access(lug,133.2),access(lug,138),7,6);
+      for(const s of [-1,1])block('cast',access(lug+14*s,130),[4,10,11],1);
+      put('cast',new T.LatheGeometry([[13,133],[16,133],[16,158],[15,159],
+        [13,159],[13,133]].map(q=>new T.Vector2(...q)),32),access(lug,0));
       for(const v of [u-21,u+21]) rod('steel',p(v,130,-151),p(v,138,-151),4,6);
     }
+    for(const u of retainers)rod('cast',access(u,126),access(u,159),6,20);
     for(const z of [-253,-284]) block('copper',p(212,128,z),[249,6,16],1.5);
     block('orange',p(49.5,115.65,-190),[88,48,77],6);
     block('satin',p(10.5,115.65,-190),[18,51,82],3);
@@ -641,16 +730,40 @@ export function axles(T, add) {
       rod('steel',p(1,y,z),p(9,y,z),7,16);
       rod('chrome',p(-2,y,z),p(3,y,z),5,6);
     }
-    key('inverter_lid','inverter cover','The sealed cover protects switching electronics and bus bars from moisture and debris.',323,584,-394);
-    block('cast',p(221,151,-213),[317,18,196],5);
-    block('steel',p(221,162,-213),[273,9,154],3);
-    // 26/10-12: phase terminal access cover and three insulated positions.
+    key('inverter_lid','inverter cover','In this 3DU example, two bolts secure the orange plate. Its three plugs seal the openings above the motor phase terminals. The battery supplies DC through a separate connector.',323,584,-394);
     if(isFront){
-      block('cast',p(95,168,-213),[32,10,117],3);
-      for(const z of [-252,-213,-174]){
-        rod('satin',p(95,173,z),p(95,178,z),13,20);
-        rod('copper',p(95,178,z),p(95,181,z),8,6);
-      }
+      // DR07-08: offset board shoulder, curved clearance and perimeter
+      // mounts on the inside face. No inferred component map or rating.
+      const board=new T.Shape();
+      board.moveTo(90,-276);board.lineTo(112,-291);board.lineTo(249,-291);
+      board.lineTo(267,-275);board.lineTo(334,-275);board.lineTo(356,-244);
+      board.lineTo(356,-150);board.lineTo(336,-144);
+      board.quadraticCurveTo(294,-180,252,-144);board.lineTo(129,-144);
+      board.lineTo(90,-179);board.closePath();
+      put('blue',new T.ExtrudeGeometry(board,{depth:3,bevelEnabled:false})
+        .rotateX(-Math.PI/2).rotateY(Math.PI),p(0,142,0));
+      for(const [u,z] of [[102,-271],[244,-280],[330,-263],[346,-155],[232,-155],[106,-180]])
+        rod('steel',p(u,140,z),p(u,145,z),4.5,12);
+      block('cast',p(221,152.5,-213),[317,15,196],4);
+    }else block('cast',p(221,151,-213),[317,18,196],5);
+    block('steel',p(221,162,-213),[273,9,154],3);
+    // DR04-06: two retainers, three hollow orange projections with
+    // double sealing rings. The longer middle nose stays clear of its
+    // phase lug. The existing lid selection lifts the plate out of the
+    // bores, leaving all three electrical contacts with the inverter.
+    block('cast',p(236,160,-115),[105,3,14],1);
+    block('orange',access(236,161.5),[108,5,25],1.5);
+    for(const u of phases){
+      const tip=u===236?141:145;
+      rod('orange',access(u,159),access(u,166),14,28);
+      put('orange',new T.LatheGeometry([[7,tip],[9,tip],[10,tip+1],[10,159],
+        [7,159],[7,tip]].map(q=>new T.Vector2(...q)),24),access(u,0));
+      for(const v of [150,156])put('rubber',new T.TorusGeometry(10,1,6,24)
+        .rotateX(Math.PI/2),access(u,v));
+    }
+    for(const u of retainers){
+      rod('orange',access(u,163),access(u,167),9,24);
+      rod('steel',access(u,167),access(u,170),5.5,6);
     }
     for(const z of [-299,-127]) for(let i=0;i<7;i++) rod('steel',p(81+47*i,160,z),p(81+47*i,169,z),5,6);
     for(let i=0;i<8;i++) block('cast',p(120+26*i,168,-213),[6,5,126],1);
@@ -680,25 +793,39 @@ export function axles(T, add) {
         }
       }
     }
+    const braceSeats=[[-44,469],[44,469],[16,576]];
     for(const k of [-1,1]) {
-      const z=475*k;
-      key(k>0?'rail_l':'rail_r',k>0?'left side rail':'right side rail','A boxed longitudinal rail carries bumper and suspension loads into the body shell. The illustrated seams and ribs represent formed sections.',261,213,244*k);
+      const z=475*k, side=k>0?'left':'right', suffix=k>0?'l':'r';
+      key('rail_'+suffix,side+' side rail',f?
+        'The inner stamping cradles a longitudinal reinforcement. Removing the outer sheet reveals its folded flanges and tapered rear transition.':
+        'This rail and tower are shown with the rear underbody casting. The open channel and ribs illustrate the load path into the sill.',
+        f?261:378,f?213:240,f?244*k:0);
       const rail=[P(length-184,height,z),P(326,height,z),P(37,f?437:499,f?436*k:z),P(-178,409,z),P(-341,300,558*k),P(-447,242,801*k)];
-      for(let i=1;i<rail.length;i++) {
-        const a=rail[i-1], b=rail[i];
-        // Extrusion direction is X. Keep the flange above the neutral axis.
-        const axis=V(...b).sub(V(...a)).normalize();
-        const yaw=Math.atan2(axis.z,axis.x), pitch=Math.asin(axis.y);
-        const g=new T.BoxGeometry(V(...b).distanceTo(V(...a))+7,106,84).rotateZ(pitch).rotateY(-yaw);
-        put('cast',g,lerp(a,b,.5));
-        for(const side of [-1,1]) {
-          const flange=([x,y,z])=>[x,y+52,z+side*42];
-          rod('steel',flange(a),flange(b),5,8);
+      // BO-05/13..16. Sweep actual open profiles around the kick-up. Keep
+      // the stepped returns and nested insert visible through the open end.
+      const station=(t,dy,dz)=>{
+        const i=Math.min(rail.length-2,Math.floor(t)),p=lerp(rail[i],rail[i+1],t-i);
+        const taper=1-.38*Math.max(0,t-3)/2;
+        return [p[0],p[1]+dy*taper,p[2]+k*dz*taper];
+      };
+      const channel=(mat,profile)=>{
+        const outline=new T.Shape(profile.map(([z,y])=>new T.Vector2((f?-1:1)*k*z,y)));
+        const g=new T.ExtrudeGeometry(outline,{depth:5,steps:5,bevelEnabled:false}).rotateY(f?Math.PI/2:-Math.PI/2);
+        const p=g.attributes.position;
+        for(let i=0;i<p.count;i++)p.setXYZ(i,...station(Math.abs(p.getX(i)),p.getY(i),p.getZ(i)));
+        g.computeVertexNormals();
+        put(mat,g,[0,0,0]);
+      };
+      channel(f?'steel':'cast',[[26,-66],[26,-50],[-30,-50],[-42,-38],[-42,38],[-30,50],[26,50],[26,66],[23,66],[23,53],
+        [-32,53],[-45,40],[-45,-40],[-32,-53],[23,-53],[23,-66]]);
+      if(f){
+        channel('satin',[[17,-47],[-19,-47],[-32,-34],[-32,34],[-19,47],[17,47],[17,43],[-17,43],[-28,32],[-28,-32],[-17,-43],[17,-43]]);
+        for(const h of [-23,23])pipe('steel',[.2,1,2,3,3.7].map(t=>station(t,h,-28)),4,16,8);
+      }else{
+        for(const u of [90,142,194,246,298,350]){
+          const t=(length-184-u)/(length-184-326);
+          block('cast',station(t,0,-5),[7,99,65],2);
         }
-      }
-      for(let i=0;i<6;i++) {
-        const u=90+52*i;
-        block('steel',P(u,height,z),[9,112,88],2);
       }
       const top=f?[-1390,811.7,k*517.2]:[1523,866.7,k*584.3];
       for(const sign of [-1,1]){
@@ -720,7 +847,30 @@ export function axles(T, add) {
         const rib=(r,h)=>[top[0]+r*cos(a),top[1]+h,top[2]+r*sin(a)];
         rod('cast',rib(49,8),rib(86,6),4,8,2.5);
       });
-      angle(3,a=>rod('steel',[top[0]+51*cos(a),top[1]+4,top[2]+51*sin(a)],[top[0]+51*cos(a),top[1]+16,top[2]+51*sin(a)],7,6));
+      angle(f?3:2,a=>rod('steel',[top[0]+34*cos(a),top[1]+4,top[2]+34*sin(a)],[top[0]+34*cos(a),top[1]+16,top[2]+34*sin(a)],7,6));
+      if(f){
+        for(const [dx,z] of braceSeats)rod('cast',[-1390+dx,817.7,k*z],[-1390+dx,854,k*z],16,24,13);
+        key('rail_outer_'+suffix,side+' outer rail stamping','This stepped outer sheet closes the folded front side member over its inner reinforcement and overlaps the flange along both edges.',261,213,434*k);
+        channel('steel',[[26,-66],[26,-43],[39,-33],[39,33],[26,43],[26,66],[29,66],[29,45],[42,35],[42,-35],[29,-45],[29,-66]]);
+        for(const h of [-21,21])pipe('satin',[.16,1,2,3,3.65].map(t=>station(t,h,42)),4,16,8);
+      }
+    }
+    if(f){
+      // BO-17..19. Separate transverse brace. Four inner and two outer
+      // seats match the tower bosses above. Locations are model estimates.
+      key('tower_brace','tower brace','A removable brace spans the two front suspension towers. Four inner and two outer attachment points transfer load across the front compartment.',190,495);
+      block('satin',[-1390,862,0],[63,16,938],3);
+      for(const dx of [-27,27])block('black',[-1390+dx,871,0],[8,8,878],2);
+      for(const k of [-1,1]){
+        const plate=[[-70,450],[-54,434],[-23,434],[-16,462],[18,462],[30,434],[58,434],
+          [74,450],[74,489],[45,584],[34,598],[1,598],[-70,490]];
+        put('satin',slab(plate,12,2).rotateX(k*Math.PI/2),[-1390,860,0]);
+        for(const [dx,z] of braceSeats){
+          const pos=y=>[-1390+dx,y,k*z];
+          rod('steel',pos(854),pos(870),13,24);
+          rod('chrome',pos(870),pos(877),9,6);
+        }
+      }
     }
     key('cradle','suspension subframe','A detachable cradle supports the drive unit and lower suspension pivots. Bushings isolate the body from driveline vibration.',129,-177);
     for(const k of [-1,1]) {
@@ -746,13 +896,37 @@ export function axles(T, add) {
       rod('steel',P(u+23,y+18,-z),P(u+23,y+18,z),5,8);
     }
     for (const k of [-1,1]) rod('satin',P(-338,245,301*k),P(-112,H+63,0),19,12);
-    part('suspension',id+'_antiroll',name+'anti-roll bar','This torsion bar couples left and right suspension motion. It resists body roll during cornering.',[end*385,-63,0]);
-    pipe('satin',[P(64,222,-552),P(263,223,-516),P(308,210,-397),P(310,185,-275),P(310,185,275),P(308,210,397),P(263,223,516),P(64,222,552)],f?13:11,57,14);
+    // BO-26/30. The D bushes support the straight torsion span. Keep the
+    // drop links on the bar, with the opposing seats on their own parts.
+    part('suspension',id+'_antiroll',name+'anti-roll bar',
+      'The end links connect the torsion bar to the '+(f?'front damper brackets':'rear uprights')+
+      '. Equal wheel travel rotates the bar in its bushes. Unequal travel twists it and resists body roll.',[end*385,-63,0]);
+    const radius=f?13:11;
+    rod('satin',P(310,174,-424),P(310,174,424),radius,16);
     for(const k of [-1,1]) {
-      const base=P(64,222,552*k), tip=f?P(54,381,566*k):P(64,256,571*k);
-      rod('steel',base,tip,8,14);joint(base,13);joint(tip,13);
-      if(f) rod('satin',tip,P(-57,381,556*k),11,14);
-      disc('rubber',P(310,201,383*k),20,38,24);
+      const {lower,upper,seatZ,barZ,ballZ}=stabilizer(end,k);
+      const pivot=P(310,174,376*k);
+      sleeve('rubber',pivot,radius,20,40,28);
+      sleeve('steel',pivot,20,23,30,28);
+      for(const d of [-1,1]){
+        const lug=P(310+d*24,183,376*k);
+        block('steel',lug,[15,7,30],1);
+        rod('steel',lug,P(310+d*24,202,376*k),5,10);
+      }
+      const [x,y,z]=lower(barZ);
+      pipe('satin',[P(310,174,424*k),P(309,174,449*k),P(287,201,(barZ-44)*k),
+        [x+end*73,y-23,z-7*k],[x+end*15,y,z]],radius,26,16);
+      sleeve('satin',lower(barZ),6.5,16,14,32);
+      rod('steel',lower(ballZ),upper(ballZ),6.5,16);
+      for(const [point,face,dir] of [[lower,barZ+7*end,-end],[upper,seatZ,1]]){
+        const at=d=>point(face+dir*d);
+        disc('satin',point(ballZ),13,15,24);
+        rod('rubber',point(ballZ+dir*6),at(-3),10,24,13);
+        sleeve('steel',at(-1.5),6.5,14,3,32,.5);
+        rod('chrome',point(ballZ),at(25),6.3,20);
+        sleeve('steel',at(15.5),6.5,13,3,24,.5);
+        disc('steel',at(21),9,8,6);
+      }
     }
   }
 

@@ -358,6 +358,33 @@ void AFluxController::Capture()
 {
     if(!bProof&&!bFilm)return;
     if(++Warm<85)return;
+    // Optional inspection turntable. Use the real materials, view transforms
+    // and renderer. Capture the settled profiles as well as a moving orbit.
+    if(bProof && FParse::Param(FCommandLine::Get(),TEXT("FluxPaintProof")))
+    {
+        const int32 Tick=Warm-85;
+        constexpr int32 Hold=44, Views=10, Orbit=144;
+        if(Tick==0) Choose(Vehicle);
+        if(Tick>=Views*Hold+Orbit){FPlatformMisc::RequestExit(false);return;}
+        if(Tick<Views*Hold)
+        {
+            const int32 Index=Tick/Hold;
+            Yaw=Index<8 ? 90.+45.*Index : (Index==8 ? -67. : 45.);
+            Pitch=Index<8 ? (Index%2 ? 16. : 6.) : (Index==8 ? 78. : 87.);
+            if(Tick%Hold==Hold-1)
+                FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("Panel%02d.png"),Index),false,false);
+        }
+        else
+        {
+            const int32 T=Tick-Views*Hold;
+            Yaw=405.+T*360./Orbit;
+            Pitch=12.+8.*FMath::Sin(T*UE_DOUBLE_PI/Orbit);
+            if(T%6==5)
+                FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("Orbit%02d.png"),T/6),false,false);
+        }
+        return;
+    }
+
     if(bFilm)
     {
         if(Frame>=4320){FPlatformMisc::RequestExit(false);return;}

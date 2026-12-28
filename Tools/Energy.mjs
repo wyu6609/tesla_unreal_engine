@@ -116,12 +116,23 @@ export function energy(T, add) {
   function flange(x,y,z,dx,dz,r) {
     for(const a of both) for(const b of both) bolt(x+a*dx,y,z+b*dz,r);
   }
+  // DR26-28: separate right and left harness entries. Share the holes
+  // across both skins and keep the wire centers inside the rubber seats.
+  const entryX=604,entryZ=258;
+  function entries(shape,r){
+    for(const s of both){
+      const hole=new T.Path();
+      hole.absarc(entryX,s*entryZ,r,0,2*Math.PI,false);
+      shape.holes.push(hole);
+    }
+    return shape;
+  }
   function shell(m,y,h,r){
     // Chamfer the four corners where the diagonal rails wrap in to meet the sills.
     const x=998-r,z=732-r;
     const outline=[[-x,-650],[-930,-z],[930,-z],[x,-650],[x,650],[930,z],[-930,z],[-x,650]];
     const shape=new T.Shape(outline.map(p=>new T.Vector2(...p)));
-    const g=new T.ExtrudeGeometry(shape,{depth:h-2*r,steps:1,bevelSize:r,bevelThickness:r,bevelSegments:3});
+    const g=new T.ExtrudeGeometry(entries(shape,10+r),{depth:h-2*r,steps:1,bevelSize:r,bevelThickness:r,bevelSegments:3});
     put(m,g.translate(0,0,r-h/2).rotateX(-Math.PI/2),[0,y,0]);
   }
 
@@ -288,7 +299,7 @@ export function energy(T, add) {
     box('copper',[-684.5,242.6,z],[491,1.6,5]);
     for(let i=0;i<22;i++) cyl('chrome',[-926+23*i,243.6,z],2.5,1,'y',8);
   }
-  part('pack','moduleBus','Module busbars','Wide conductors join module terminals with little resistance. Their covers help insulate nearby metal from the live connections.',[0,-126,0]);
+  part('pack','moduleBus','Module busbars','Wide copper bars carry current between modules. The amber dashes trace separate signal wires from each monitoring board to the battery controller.',[0,-126,0]);
   // Pair the outer and inner sections at the nose. The center modules return to the
   // disconnect and shunt through the rear bay. Buried paths are omitted.
   for(const s of both) {
@@ -303,27 +314,43 @@ export function energy(T, add) {
     box('black',[0,227,s*12],[1910,11,18],4);
     for(let k=-3;k<=3;k++) box('steel',[k*292,219,s*12],[10,37,22]);
   }
-  // Schematic LV telemetry links follow the module layer, then turn up
-  // through the rear electronics feedthrough into the controller tray.
+  // Schematic LV telemetry follows each board to its own controller
+  // socket. Close the ends of each dashed run against the plug faces.
   function signal(a,b){
     const dir=V(...b).sub(V(...a)),dist=dir.length(),count=Math.ceil(dist/23);
     const q=new T.Quaternion().setFromUnitVectors(V(0,1,0),dir.normalize());
     for(let i=0;i<count;i++){
-      const mid=V(...a).lerp(V(...b),(i+.5)/count);
-      put('amber',new T.CylinderGeometry(1.7,1.7,dist/count*.67,6).applyQuaternion(q),mid.toArray());
+      const lo=(i+(i===0?0:.165))/count,hi=(i+1-(i===count-1?0:.165))/count;
+      const mid=V(...a).lerp(V(...b),(lo+hi)/2);
+      put('amber',new T.CylinderGeometry(1.7,1.7,dist*(hi-lo),6).applyQuaternion(q),mid.toArray());
     }
   }
+  const monitorPorts=[199,238,277,316];
   for(const [i,z] of [-507,-177,177,507].entries()){
-    const x=587+12*i,port=199+39*i;
+    const x=entryX+(i%2?4:-4),entry=Math.sign(z)*entryZ+(i%2?3:-3);
+    const port=monitorPorts[i],y=309+i*5;
     signal([563,255,z],[x,257,z]);
-    signal([x,257,z],[x,257,port]);
-    signal([x,257,port],[x,298,port]);
-    signal([x,298,port],[632,298,port]);
+    signal([x,257,z],[x,257,entry]);
+    signal([x,257,entry],[x,y,entry]);
+    signal([x,y,entry],[x,y,port]);
+    signal([x,y,port],[618,y,port]);
   }
 
   // Rear ancillary bay above the pack. Heights leave clearance under the rear seat.
   part('pack','ancillaryBay','Battery ancillary bay','The raised rear section groups charging hardware, control electronics and high-current switches close to the battery.',[25,55,0]);
-  box('cast',[798,283,0],[430,13,864],5);
+  const floor=entries(new T.Shape([[583,-427],[588,-432],[1008,-432],[1013,-427],
+    [1013,427],[1008,432],[588,432],[583,427]].map(q=>new T.Vector2(...q))),10);
+  put('cast',new T.ExtrudeGeometry(floor,{depth:13,bevelEnabled:false})
+    .rotateX(-Math.PI/2),[0,276.5,0]);
+  for(const s of both){
+    put('rubber',new T.LatheGeometry([[7.5,277],[9.8,277],[9.8,289.5],[11,289.5],
+      [11,292],[7.5,292],[7.5,277]].map(q=>new T.Vector2(...q)),24),[entryX,0,s*entryZ]);
+  }
+  for(const z of [-207,-80,65,166]){
+    box('satin',[602,302,z],[20,5,8],1);
+    box('satin',[612,312,z],[4,24,8],1);
+    box('satin',[602,322,z],[20,4,8],1);
+  }
   for(const s of both) {
     box('cast',[798+s*210,342,0],[10,108,855],3);
     box('cast',[798,342,s*427],[410,108,10],3);
@@ -406,18 +433,41 @@ export function energy(T, add) {
       bolt(x,386,z,7);
     }
   }
+  // DR34: the control connector leaves the side of the contactor.
+  // Keep the low-voltage pigtail with its device during separation.
+  box('black',[820,338,301],[15,23,26],3);
+  box('white',[810,338,301],[14,16,19],2);
+  hose('rubber',[[807,338,301],[803,345,301],[799,345,301],[795,338,301]],2.4);
   part('pack','packHVC','High-voltage controller','Battery electronics track voltage, current and temperature. Those measurements set limits on acceleration, fast charging and energy recovery.',[-8,190,252]);
-  box('cast',[706,300,276],[185,19,267],6);
-  box('blue',[706,314,276],[171,6,255],2);
-  for(let k=-2;k<=2;k++) for(let j=-1;j<=1;j++){
-    box('chrome',[709+j*48,319,275+k*43],[37,4,34]);
-    box('satin',[709+j*48,323,275+k*43],[32,6,29],1);
+  // DR23-25: separate the hinge tray, offset controller housing and
+  // socket row. The four monitor links are schematic, not a pinout.
+  box('steel',[706,296,276],[180,13,267],4);
+  for(const z of [162,352]){
+    box('cast',[704,305,z],[171,6,17],2);
+    cyl('steel',[624,306,z],8,19,'z');
+    cyl('chrome',[624,306,z],4,24,'z');
+    bolt(777,308,z,5);
   }
-  for(let j=-1;j<=1;j++) {
-    box('black',[706+j*52,330,390],[47,32,24],3);
-    for(let k=-2;k<=2;k++) box('copper',[706+j*52+k*7,347,390],[3,7,3]);
+  const outline=[[628,157],[637,148],[759,148],[770,158],[770,180],
+    [790,201],[790,308],[760,338],[760,391],[750,401],[661,401],
+    [653,388],[653,356],[628,332]];
+  const hvc=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
+  put('cast',new T.ExtrudeGeometry(hvc,{depth:26,bevelThickness:2,bevelSize:2,
+    bevelSegments:2}).rotateX(-Math.PI/2),[0,310,0]);
+  for(const [x,z] of [[650,175],[650,326],[754,196],[742,370]]){
+    cyl('cast',[x,343,z],8,12);
+    cyl('satin',[x,349,z],4,1);
   }
-  flange(706,318,276,78,120,4);
+  cyl('steel',[706,338,212],22,4,'y',32);
+  put('black',new T.BoxGeometry(36,16,23).rotateY(.43),[698,345,365]);
+  put('satin',new T.BoxGeometry(28,4,15).rotateY(.43),[698,352,365]);
+  for(const [i,z] of monitorPorts.entries()){
+    const y=309+i*5;
+    box('black',[628,y,z],[13,15,25],2);
+    box('white',[621,y,z],[6,10,17],1);
+  }
+  box('white',[793,338,301],[10,11,17],2);
+  for(const x of [658,721])box('black',[x,334,145],[18,13,14],2);
   // 24/05-08: low-voltage control branches to the individual contactors.
   for(const s of both){
     box('white',[793,322,236+s*20],[14,10,16],2);
@@ -434,6 +484,12 @@ export function energy(T, add) {
     bolt(x,371,46,6);
   }
   box('black',[686,363,46],[35,17,24],4);
+  // DR30: local disconnect command. DR29/32/33 X423, X422 and X421
+  // are DC bus connectors, not motor phases. Their pack-specific route
+  // and the optional mains AC filter are intentionally not inferred here.
+  box('amber',[686,373,46],[14,9,13],2);
+  hose('rubber',[[686,375,46],[681,380,67],[659,364,98],[658,334,132]],2.1);
+  box('white',[658,334,133],[13,10,11],2);
   part('pack','currentShunt','Battery current shunt','The controller reads a tiny voltage difference across this conductor to measure battery current. It connects in series with the pyrotechnic disconnect.',[-8,198,-38]);
   box('cast',[686,311,-47],[157,42,74],5);
   box('copper',[686,337,-47],[150,12,59],3);
@@ -445,6 +501,12 @@ export function energy(T, add) {
     cyl('copper',[x,356,-47],11,29);
     bolt(x,371,-47,7);
   }
+  // DR31: a narrow sense connector above the broad shunt conductor.
+  box('black',[686,351,-47],[31,8,17],2);
+  box('white',[686,358,-47],[23,8,12],2);
+  hose('rubber',[[686,361,-47],[703,377,-28],[719,380,32],
+    [721,372,79],[721,334,132]],2.4);
+  box('white',[721,334,133],[13,10,11],2);
 
   for(const [key,s] of [['front',-1],['rear',1]]) {
     const path=paths[key];

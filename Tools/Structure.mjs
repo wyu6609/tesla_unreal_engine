@@ -1,5 +1,6 @@
 // Original 2025+ Model Y body-in-white teaching geometry. All lengths in mm.
 // Uses the Premium envelope, not the Standard RWD layout. See Docs/Structure.md.
+import {doorMount,lidMount,support} from './Closures.mjs';
 export function structure(T,add){
   const V=p=>new T.Vector3(...p),mix=(a,b,t)=>a+(b-a)*t,PI=Math.PI;
   let key,name,detail,offset;
@@ -79,13 +80,52 @@ export function structure(T,add){
     // Transverse fixture constraints D07 and D09 occur on the inner sill.
     for(const x of [-960,-960+Math.sqrt(2102**2-1440**2)])collar([x,314,s*720],[0,-1,0]);
   }
+  // CL 03-20. Keep the pillar leaf, pin, strap anchor and loom socket
+  // on the fixed side. The mating knuckle and check cassette are on the door.
+  function jamb(front,s){
+    const {at,heights,anchor,boot}=doorMount(front,s);
+    for(const h of heights){
+      box(at(-23,h,-14),[10,68,30],'cast');
+      for(const k of [-1,1]){
+        const y=h+18*k;
+        box(at(-12,y,-5),[28,10,22],'steel');
+        rod(at(0,y-5),at(0,y+5),12,'cast');
+        bolt(at(-18,h+k*24,-19),[1,0,0],5);
+      }
+      rod(at(0,h-26),at(0,h+26),6,'chrome');
+    }
+    box(anchor,[18,35,28],'cast');
+    rod(at(-26,690,-11),at(-26,718,-11),7,'satin');
+    box(boot,[29,52,29],'rubber');
+  }
+  function lidBase(front,s){
+    const {body,pin,foot,head}=lidMount(front,s);
+    const p=(a,x,y,z)=>[a[0]+x,a[1]+y,a[2]+s*z];
+    box(body,[front?105:66,10,48],'steel');
+    for(const k of [-1,1])bolt(p(body,k*(front?37:21),5,0),[0,1,0],6);
+    for(const k of [-1,1]){
+      rail([p(body,0,3,k*13),p(pin,front?-26:-16,front?-36:-11,k*13),p(pin,0,0,k*13)],16,7);
+    }
+    rod(p(pin,0,0,-20),p(pin,0,0,20),6,'chrome');
+    rail([front?[-1155,883,s*679]:[2076,918,s*735],foot],32,20);
+    rod(p(foot,0,0,14),foot,6,'steel');
+    const a=support(foot,head,front?244:335);
+    rod(foot,a.exit,front?12:17,'black',24);
+    for(const d of [13,front?226:315])rod(a.at(d),a.at(d+9),front?14:19,'satin');
+    if(!front){
+      box(p(foot,-18,2,-13),[29,20,22],'rubber');
+      tube([a.at(34),p(foot,-30,-9,-24),p(foot,5,-42,8),p(foot,19,-46,21)],5,'rubber');
+      box(p(foot,19,-46,21),[24,30,16],'black');
+    }
+  }
   // Body-side ring with distinct hinge pillars, center pillars, rear quarter
   // reinforcements and roof longitudinals. Door openings remain open.
   for(const s of [-1,1]){
     const id=s>0?'l':'r',label=s>0?'Left ':'Right ';
     const p=(x,y,z)=>[x,y,s*z];
     part('hinge_'+id,label+'A-pillar and hinge reinforcement','The reinforced hinge pillar carries front-door loads and continues into the cowl and windshield frame.',[-120,292,s*421]);
-    rail([p(-990,321,806),p(-951,617,823),p(-942,972,807),p(-789,1068,776),p(-502,1248,706),p(-145,1412,638)],94,60,'steel');
+    jamb(true,s);lidBase(true,s);
+    rail([p(-990,321,806),p(-951,617,823),p(-942,972,807),p(-822,1117,758),p(-514,1310,691),p(-145,1412,638)],94,60,'steel');
     for(const y of [565,934]){
       box(p(-936,y,813),[79,76,63],'cast');
       for(const k of [-1,1])bolt(p(-895,y+19*k,817),[1,0,0]);
@@ -98,13 +138,24 @@ export function structure(T,add){
       collar(p(a[0]+20,a[1],a[2]),[1,0,0],8,'steel');
     }
     part('center_'+id,label+'B-pillar reinforcement','The center pillar links the rocker to the roof rail, forms the rear edge of the front door opening and carries the seat-belt anchorage.',[0,312,s*479]);
+    jamb(false,s);
     rail([p(232,316,811),p(245,598,833),p(260,1035,828),p(302,1280,755),p(325,1508,644)],138,57,'steel');
     rail([p(188,345,813),p(220,640,813),p(243,1040,807),p(302,1480,638)],47,31,'cast');
     for(const [y,z] of [[588,816],[974,809],[1205,767]]){box(p(253,y,z),[85,55,26],'cast');bolt(p(253,y,z-14),[0,0,-s],7);}
     part('rear_quarter_'+id,label+'rear door aperture and quarter reinforcement','The rear-side structure curves around the rear wheelhouse and joins the roof to the rear floor and sill.',[190,288,s*433]);
+    lidBase(false,s);
     rail([p(1037,323,805),p(1080,595,823),p(1118,940,839),p(1138,1168,810),p(1283,1333,711),p(1453,1362,665)],125,66,'steel');
     rail([p(1453,1362,665),p(1638,1309,689),p(1876,1220,706),p(2041,1077,723),p(2076,881,735),p(2083,668,729)],96,62,'steel');
     rail([p(1081,430,800),p(1190,720,790),p(1445,859,780),p(1710,724,780),p(2040,523,722),p(2145,548,689)],74,66,'cast');
+    // BO-06..12. The pressed gusset lives inboard of the quarter inner,
+    // tapering from the upper rail to the wheelhouse joining flange.
+    const gusset=(u,v)=>p(mix(1341,1565,u)-56*v+36*u*v,
+      mix(820+30*Math.sin(PI*u),1360-14*u,v),mix(766,647,v)+15*Math.sin(PI*u));
+    layered(16,20,gusset,[0,0,s],'steel',4);
+    for(const u of [.25,.72])tube([.08,.28,.59,.91].map(v=>gusset(u,v)),6,'steel');
+    const dogleg=(u,v)=>p(1071+81*v+u*(76-27*v),349+277*v,801+11*u-7*v);
+    layered(6,12,dogleg,[0,0,s],'steel',4);
+    tube([0,.3,.7,1].map(v=>dogleg(.54,v)),6,'cast');
     part('roof_'+id,label+'roof longitudinal','The shaped roof rail follows the cabin roofline. It joins the hinge, center and rear quarter pillars, supporting the panoramic glass opening.',[40,510,s*211]);
     rail([p(-145,1412,638),p(152,1502,636),p(455,1530,632),p(755,1519,651),p(1062,1476,669),p(roofB[0],1396,686),p(1453,1362,665),p(1876,1220,706)],60,57,'steel');
     // Continuous thinner inner flange supports panoramic glazing.
@@ -157,7 +208,9 @@ export function structure(T,add){
         }
       }
     }
-    part('rear_cast_web_'+id,label+'rear underbody casting reinforcement','The rear load path joins the sill, rear suspension attachments and rear rail. Ribs and gussets illustrate the cast structural web, not a VIN-specific casting seam.',[228,182,s*292]);
+    // BO-01..05. Retain selectable regions but move them rigidly with
+    // shell_rear_floor. The service cut does not establish a factory seam.
+    part('rear_cast_web_'+id,label+'rear underbody casting reinforcement','The rear load path joins the sill, rear suspension attachments and rear rail. The web is part of the continuous rear casting.',[378,240,0]);
     // 17/02,03,12: raised side sail and formed shoulder below the
     // wheelhouse. The continuous U-shaped load path stays on rear_floor.
     const shoulder=(u,v)=>{
@@ -167,11 +220,23 @@ export function structure(T,add){
     layered(40,12,shoulder,[0,0,s],'cast',7);
     for(const t of [.03,.22,.44,.71,.93])tube([0,.33,.66,1].map(v=>shoulder(t,v)),7,'cast');
     tube(Array.from({length:33},(_,i)=>shoulder(i/32,1)),9,'cast');
+    // The arch return shares its outboard edge with the inner tub,
+    // terminating at the longitudinal rib on the cast side sail.
+    const flange=(u,v)=>{
+      const angle=PI*mix(.08,.92,u),x=1445-389*Math.cos(angle);
+      const a=shoulder((x-1060)/840,1);
+      return p(x,mix(a[1],356.05+389*Math.sin(angle),v),mix(633,660-35*29/88,v));
+    };
+    layered(44,5,flange,[0,1,0],'cast',5);
+    for(let i=0;i<10;i++){
+      const a=i/10,b=a+.05;
+      tube([shoulder(a,1),shoulder(b,.18),shoulder(a+.1,1)],6,'cast');
+    }
     // Upper rear spring seat remains on the fixed casting, separate
     // from the damper and detachable lower spring link.
-    const spring=p(1549,454,489);
-    rod(spring,p(1549,490,489),69,'cast',48);
-    collar(p(1549,454,489),[0,-1,0],54);
+    const spring=p(1549,454,502.9);
+    rod(spring,p(1549,490,502.9),69,'cast',48);
+    collar(spring,[0,-1,0],54);
     rail([p(1508,489,489),p(1549,502,555),p(1590,507,494)],37,34,'cast',[0,1,0]);
   }
   part('cowl','Dash panel and cowl crossmember','The cowl braces the front of the passenger cell. The lower dash panel separates the front bay from the footwell and leaves a passage around the steering shaft.',[-226,280,0]);

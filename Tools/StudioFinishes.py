@@ -58,13 +58,22 @@ if os.path.isfile(hdr) and (not os.path.isfile(cube) or os.path.getmtime(hdr)>os
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     assert isinstance(assets.load_asset('/Game/Flux/Softboxes4K'),u.TextureCube)
 
-mat = build("M_FluxPhoto","M_CarPaint")
+# A smooth pearl base and a separate clear coat. No inherited smudge or
+# flake normal texture. At vehicle scale resolve the pearlescent layer as
+# a low-contrast angular tint, not subpixel normal impulses.
+mat=build("M_FluxPearl","M_CarPaint")
+api.delete_all_material_expressions(mat)
 mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_CLEAR_COAT)
-metal = api.get_material_property_input_node(mat,P.MP_METALLIC)
-metal.set_editor_property('r',.19)
-plug(param('CoatWeight',1.0,610),P.MP_CUSTOM_DATA0)
-plug(param('CoatPolish',.05,770),P.MP_CUSTOM_DATA1)
-# Template already has one ClearCoatBottomNormal driven by T_CarPaintFlakes_N.
+mat.set_editor_property("blend_mode",u.BlendMode.BLEND_OPAQUE)
+base=node('VectorParameter',-770,-250,parameter_name='PaintColor',default_value=u.LinearColor(.845,.84,.819,1))
+plug(shader("""
+float facing=saturate(abs(dot(normalize(eye),normalize(ng))));
+return lerp(base.rgb, float3(.798,.845,.873), pow(1.-facing,2.2));
+""",{'eye':node('CameraVectorWS',-730,-450),'ng':node('PixelNormalWS',-730,-350),'base':base},3,-420),P.MP_BASE_COLOR)
+plug(param('PearlMetal',.085,-190),P.MP_METALLIC)
+plug(param('BaseRough',.32,-90),P.MP_ROUGHNESS)
+plug(param('CoatWeight',1.0,90),P.MP_CUSTOM_DATA0)
+plug(param('CoatPolish',.092,180),P.MP_CUSTOM_DATA1)
 plug(node('Constant3Vector',-230,460,constant=u.LinearColor(0,0,1,1)),P.MP_NORMAL)
 save()
 

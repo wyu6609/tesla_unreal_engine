@@ -8,7 +8,7 @@ These are descriptive names for the educational model. They do not identify repl
 
 | System | Start in | Assemblies |
 | --- | --- | ---: |
-| [Structure](#structure) | Chassis & brakes | 36 |
+| [Structure](#structure) | Chassis & brakes | 39 |
 | [Suspension and steering](#suspension-and-steering) | Chassis & brakes | 20 |
 | [Wheels and brakes](#wheels-and-brakes) | Cutaway | 24 |
 | [Battery pack](#battery-pack) | Battery pack | 19 |
@@ -20,7 +20,7 @@ These are descriptive names for the educational model. They do not identify repl
 | [Cameras and sensing](#cameras-and-sensing) | Cameras & AI | 12 |
 | [Interior](#interior) | Interior | 15 |
 | [Body and glazing](#body-and-glazing) | Overview | 34 |
-| **Total** | | **201** |
+| **Total** | | **204** |
 
 ## Structure
 
@@ -30,12 +30,15 @@ These are descriptive names for the educational model. They do not identify repl
 | --- | --- |
 | Front bumper beam | The transverse bumper reinforcement distributes an impact into both longitudinal rails through short crush members. |
 | Front suspension subframe | A detachable cradle supports the drive unit and lower suspension pivots. Bushings isolate the body from driveline vibration. |
-| Front left side rail | A boxed longitudinal rail carries bumper and suspension loads into the body shell. The illustrated seams and ribs represent formed sections. |
-| Front right side rail | A boxed longitudinal rail carries bumper and suspension loads into the body shell. The illustrated seams and ribs represent formed sections. |
+| Front left side rail | The inner stamping cradles a longitudinal reinforcement. Removing the outer sheet reveals its folded flanges and tapered rear transition. |
+| Front left outer rail stamping | This stepped outer sheet closes the folded front side member over its inner reinforcement and overlaps the flange along both edges. |
+| Front right outer rail stamping | This stepped outer sheet closes the folded front side member over its inner reinforcement and overlaps the flange along both edges. |
+| Front right side rail | The inner stamping cradles a longitudinal reinforcement. Removing the outer sheet reveals its folded flanges and tapered rear transition. |
+| Front tower brace | A removable brace spans the two front suspension towers. Four inner and two outer attachment points transfer load across the front compartment. |
 | Rear bumper beam | The transverse bumper reinforcement distributes an impact into both longitudinal rails through short crush members. |
 | Rear suspension subframe | A detachable cradle supports the drive unit and lower suspension pivots. Bushings isolate the body from driveline vibration. |
-| Rear left side rail | A boxed longitudinal rail carries bumper and suspension loads into the body shell. The illustrated seams and ribs represent formed sections. |
-| Rear right side rail | A boxed longitudinal rail carries bumper and suspension loads into the body shell. The illustrated seams and ribs represent formed sections. |
+| Rear left side rail | This rail and tower are shown with the rear underbody casting. The open channel and ribs illustrate the load path into the sill. |
+| Rear right side rail | This rail and tower are shown with the rear underbody casting. The open channel and ribs illustrate the load path into the sill. |
 | Left rocker | The reinforced sill runs beside the battery. It links front and rear structure and helps manage intrusion in a side impact. |
 | Right rocker | The reinforced sill runs beside the battery. It links front and rear structure and helps manage intrusion in a side impact. |
 | Front seat crossmember | This crossmember connects the rockers above the battery pack and distributes seat and body loads. |
@@ -51,8 +54,8 @@ These are descriptive names for the educational model. They do not identify repl
 | Right front inner wheelhouse | The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure. |
 | Left A-pillar and hinge reinforcement | The reinforced hinge pillar carries front-door loads and continues into the cowl and windshield frame. |
 | Right A-pillar and hinge reinforcement | The reinforced hinge pillar carries front-door loads and continues into the cowl and windshield frame. |
-| Left rear underbody casting reinforcement | The rear load path joins the sill, rear suspension attachments and rear rail. Ribs and gussets illustrate the cast structural web, not a VIN-specific casting seam. |
-| Right rear underbody casting reinforcement | The rear load path joins the sill, rear suspension attachments and rear rail. Ribs and gussets illustrate the cast structural web, not a VIN-specific casting seam. |
+| Left rear underbody casting reinforcement | The rear load path joins the sill, rear suspension attachments and rear rail. The web is part of the continuous rear casting. |
+| Right rear underbody casting reinforcement | The rear load path joins the sill, rear suspension attachments and rear rail. The web is part of the continuous rear casting. |
 | Rear end panel | The rear closure links the rear quarter structures and the cargo floor behind the luggage compartment. |
 | Rear underbody and cargo floor | The raised rear underbody spans around the rear drive unit, supports the luggage well, and transfers loads to the rear body rails. |
 | Left rear door aperture and quarter reinforcement | The rear-side structure curves around the rear wheelhouse and joins the roof to the rear floor and sill. |
@@ -79,8 +82,8 @@ These are descriptive names for the educational model. They do not identify repl
 | Front right upright | The upright carries the wheel bearing and caliper. Its link attachments constrain the hub as the suspension moves. |
 | Front right lower links | The lateral and compliance links locate the wheel while allowing controlled movement under braking and bumps. |
 | Front right upper wishbone | A pair of inboard pivots and one outboard ball joint control the top of the steering knuckle. |
-| Front anti-roll bar | This torsion bar couples left and right suspension motion. It resists body roll during cornering. |
-| Rear anti-roll bar | This torsion bar couples left and right suspension motion. It resists body roll during cornering. |
+| Front anti-roll bar | The end links connect the torsion bar to the front damper brackets. Equal wheel travel rotates the bar in its bushes. Unequal travel twists it and resists body roll. |
+| Rear anti-roll bar | The end links connect the torsion bar to the rear uprights. Equal wheel travel rotates the bar in its bushes. Unequal travel twists it and resists body roll. |
 | Rear left damper | The shock absorber controls rebound and compression of the rear suspension, keeping the wheel in contact with the road. |
 | Rear left upright | The upright carries the wheel bearing and caliper. Its link attachments constrain the hub as the suspension moves. |
 | Rear left multi-link set | Upper fore and aft links, lower fore and aft links and a toe link guide the rear hub. The wide aft link supports the coil spring. |
@@ -140,7 +143,7 @@ These are descriptive names for the educational model. They do not identify repl
 | Right inner module | Groups of cells supply the voltage and current needed by both drive units. The four long modules shown here illustrate one possible pack layout. |
 | Left inner module | Groups of cells supply the voltage and current needed by both drive units. The four long modules shown here illustrate one possible pack layout. |
 | Left outer module | Groups of cells supply the voltage and current needed by both drive units. The four long modules shown here illustrate one possible pack layout. |
-| Module busbars | Wide conductors join module terminals with little resistance. Their covers help insulate nearby metal from the live connections. |
+| Module busbars | Wide copper bars carry current between modules. The amber dashes trace separate signal wires from each monitoring board to the battery controller. |
 | Module heat spreaders | These plates illustrate the thermal path between cell groups and coolant. Keeping temperatures even helps the battery sustain charging and discharge power. |
 | High-voltage controller | Battery electronics track voltage, current and temperature. Those measurements set limits on acceleration, fast charging and energy recovery. |
 | High-voltage battery lid | The lid closes the floor battery. Remove it in the cutaway to see an illustrative arrangement of modules and individual cells. |
@@ -199,11 +202,11 @@ These are descriptive names for the educational model. They do not identify repl
 | --- | --- |
 | Front left halfshaft | Constant velocity joints carry torque from the differential to the hub while accommodating suspension travel and steering. |
 | Front right halfshaft | Constant velocity joints carry torque from the differential to the hub while accommodating suspension travel and steering. |
-| Front drive unit casing | Ribbed castings locate the rotor and gear bearings. Coolant carries heat away from the stator and inverter. |
+| Front drive unit casing | The casting supports the shaft bearings and houses the oil pump cartridge. The ribbed pump cap sits beside a separate oil filter. |
 | Front intermediate shaft | A large gear drives a smaller pinion on the same shaft. Together the two meshes reduce motor speed by 9 to 1 and multiply axle torque. |
 | Front final drive and differential | The final drive turns a differential between the halfshafts. This lets the two wheels travel at different speeds while cornering. |
 | Front traction inverter | Semiconductor switches convert DC battery power into three-phase motor current. During regeneration the inverter routes generated power back to the DC bus. |
-| Front inverter cover | The sealed cover protects switching electronics and bus bars from moisture and debris. |
+| Front inverter cover | In this 3DU example, two bolts secure the orange plate. Its three plugs seal the openings above the motor phase terminals. The battery supplies DC through a separate connector. |
 | Front induction rotor | A moving magnetic field induces current in the cage bars. A small difference between field speed and shaft speed lets the rotor produce torque. |
 | Front laminated stator | The stationary steel core guides magnetic flux through the rotor. Insulated laminations reduce circulating currents and heat loss. |
 | Front stator windings | The inverter sequences current through three phases of copper windings. Their rotating magnetic field drives the rotor. |
@@ -214,11 +217,11 @@ These are descriptive names for the educational model. They do not identify repl
 
 | Assembly | Function |
 | --- | --- |
-| Rear drive unit casing | Ribbed castings locate the rotor and gear bearings. Coolant carries heat away from the stator and inverter. |
+| Rear drive unit casing | The casting supports the shaft bearings and houses the oil pump cartridge. The ribbed pump cap sits beside a separate oil filter. |
 | Rear intermediate shaft | A large gear drives a smaller pinion on the same shaft. Together the two meshes reduce motor speed by 9 to 1 and multiply axle torque. |
 | Rear final drive and differential | The final drive turns a differential between the halfshafts. This lets the two wheels travel at different speeds while cornering. |
 | Rear traction inverter | Semiconductor switches convert DC battery power into three-phase motor current. During regeneration the inverter routes generated power back to the DC bus. |
-| Rear inverter cover | The sealed cover protects switching electronics and bus bars from moisture and debris. |
+| Rear inverter cover | In this 3DU example, two bolts secure the orange plate. Its three plugs seal the openings above the motor phase terminals. The battery supplies DC through a separate connector. |
 | Rear permanent magnet rotor | Embedded magnets follow the rotating stator field at synchronous speed. The shaft feeds a fixed reduction gear and reverses power flow during regeneration. |
 | Rear laminated stator | The stationary steel core guides magnetic flux through the rotor. Insulated laminations reduce circulating currents and heat loss. |
 | Rear stator windings | The inverter sequences current through three phases of copper windings. Their rotating magnetic field drives the rotor. |
@@ -231,7 +234,7 @@ These are descriptive names for the educational model. They do not identify repl
 
 | Assembly | Function |
 | --- | --- |
-| Cabin camera | The interior camera above the mirror supports driver attention monitoring. |
+| Cabin camera | The interior camera above the mirror supports driver attention monitoring. The optical direction shown is illustrative. |
 | Left rear-facing side camera | The camera below the mirror looks back beside the car, covering the adjacent lane. |
 | Right rear-facing side camera | The camera below the mirror looks back beside the car, covering the adjacent lane. |
 | Front bumper camera | The low camera above the grille provides a view immediately ahead of the car. |
@@ -240,9 +243,9 @@ These are descriptive names for the educational model. They do not identify repl
 | Reversing camera | The rear camera above the plate covers the area immediately behind the car. |
 | Left fender repeater | A compact lamp signals a turn to road users alongside the car. It shares the housing with a camera. |
 | Right fender repeater | A compact lamp signals a turn to road users alongside the car. It shares the housing with a camera. |
-| Windscreen camera housing | The cowl shields the forward cameras from cabin reflections near the upper edge of the windshield. |
-| Left forward camera | A forward-facing camera looks through the windshield at the road and its surroundings. |
-| Right forward camera | A forward-facing camera looks through the windshield at the road and its surroundings. |
+| Windscreen camera housing | The vented lower trim fits around the mirror stem. The smaller recessed port leaves a clear path for the cabin camera above the mirror. |
+| Left forward camera | Two optical heads share one carrier behind the windshield. Their viewing directions are illustrative. |
+| Right forward camera | Two optical heads share one carrier behind the windshield. Their viewing directions are illustrative. |
 
 ## Interior
 
@@ -260,7 +263,7 @@ These are descriptive names for the educational model. They do not identify repl
 | Dashboard | A concealed vent runs across the cabin. The driver reads speed and driving information on the center display. |
 | Driver pedals | The accelerator requests motor torque electronically. The separate brake pedal adds stopping force through the brake system. |
 | Rear touchscreen | Rear passengers have a separate display for climate controls and entertainment. |
-| Interior mirror | The mirror gives the driver a direct rearward view through the cabin and rear glass. |
+| Interior mirror | The mirror gives a rearward view through the cabin. The windshield bracket also carries the antenna and a separate camera cooling fan. |
 | Left front seat | The front seat slides along floor rails. The shaped cushion, side bolsters and head restraint locate and support the occupant. |
 | Right front seat | The front seat slides along floor rails. The shaped cushion, side bolsters and head restraint locate and support the occupant. |
 | Rear bench | Three rear seating positions share the bench above the raised rear floor. The folding seat backs extend the cargo space. |

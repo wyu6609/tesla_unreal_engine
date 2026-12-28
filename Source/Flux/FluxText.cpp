@@ -47,7 +47,7 @@ FString Part(const FString& Key,const FString& Original,int32 Language,bool Deta
     return Original;
 }
 bool HasPart(const FString& Key){return Parts().Contains(Key);}
-bool Complete(){return Labels().Num()>=160&&Parts().Num()>=201;}
+bool Complete(){return Labels().Num()>=160&&Parts().Num()>=204;}
 
 static bool Indic(const FString& S)
 {

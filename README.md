@@ -4,11 +4,11 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 
 ![Model Y in the interactive Unreal viewer](Docs/Overview.jpg)
 
-[Compare Phase 3 with the original model](Docs/Phase3.md) in matched Unreal views and orthographic renders. The review includes the measured tail taper, glass fit and coolant routing.
+[Compare Phase 4 with Phase 3](Docs/Phase4.md) in matched Unreal views and orthographic renders. See the [pearl paint and panoramic glass close-ups](Docs/Phase4-Finish.png), the windshield profile measurements and the revised suspension and camera mounts.
 
 ## [Explore the Juniper research dashboard](https://wyu6609.github.io/tesla_unreal_engine/)
 
-Browse the engineering drawings, compare body measurements in the [fit checker](https://wyu6609.github.io/tesla_unreal_engine/FIT_CHECK.html), or open the [Unreal viewer guide](https://wyu6609.github.io/tesla_unreal_engine/VIEWER.html). The preview opens the published research dashboard. The newer Phase 3 reference pack stays outside the Windows app.
+Browse the engineering drawings, compare body measurements in the [fit checker](https://wyu6609.github.io/tesla_unreal_engine/FIT_CHECK.html), or open the [Unreal viewer guide](https://wyu6609.github.io/tesla_unreal_engine/VIEWER.html). The preview opens the published research dashboard. The Phase 3 and Phase 4 reference packs stay outside the Windows app.
 
 [![Animated tour of the Juniper research dashboard, drawings and measurement tools](Docs/ResearchDashboard.gif)](https://wyu6609.github.io/tesla_unreal_engine/)
 
@@ -17,7 +17,7 @@ Browse the engineering drawings, compare body measurements in the [fit checker](
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
 - **Source checkout**. Use Windows, Unreal 5.9 with Templates and Feature Packs, Visual Studio C++ build tools and a DirectX 12 SM6 GPU. Double-click `Preview.cmd` to provision the automotive materials, compile the project and launch in a window. The first shader compile can take several minutes.
-- **Film**. Select **Play walkthrough** or press Space. Press **M** or select Language to switch English, Cantonese, Mandarin, Bengali and Hindi narration, subtitles, and app labels. The English soundtrack retains its original music bed; translated recordings use voice-only audio. Mouse-wheel zoom does not pause playback. The introductory chapter and all subsequent captions share the 180-second timeline. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
+- **Film**. Select **Play walkthrough** or press Space. Press **M** or select Language to switch English, Cantonese, Mandarin, Bengali and Hindi narration, subtitles, and app labels. The new English opening follows the voice from the suspension chapter and retains the original music bed. The translated recordings use voice-only audio. Mouse-wheel zoom does not pause playback. The introductory chapter and all subsequent captions share the 180-second timeline. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
 
 ## Inside the film
 
@@ -42,7 +42,7 @@ During playback, open [Chapters](Docs/Chapters.jpg) with **K**. Click a title or
 
 ## Explore
 
-Select **Find part** or press **/** in the viewer. Search by function or name, use the arrow keys and press Enter. **Show system** returns to the surrounding assembly. You can also search the [component guide](Docs/Components.md) for any of the 201 selectable assemblies. Each entry explains what the part does and which view to open first.
+Select **Find part** or press **/** in the viewer. Search by function or name, use the arrow keys and press Enter. **Show system** returns to the surrounding assembly. You can also search the [component guide](Docs/Components.md) for any of the 204 selectable assemblies. Each entry explains what the part does and which view to open first.
 
 ![Searching for cameras across the Model Y](Docs/Finder.jpg)
 
@@ -68,12 +68,13 @@ Select **Find part** or press **/** in the viewer. Search by function or name, u
 
 ## Model and references
 
-All 201 selectable assemblies are generated from editable Three.js geometry in millimetres. Unreal renders the exported buffers in centimetres. The renderer adapts the Pearl studio, procedural materials and audio player. The vehicle, signal diagrams and film are new. There is no dependency on a Pearl checkout.
+All 204 selectable assemblies are generated from editable Three.js geometry in millimetres. Unreal renders the exported buffers in centimetres. The renderer adapts the Pearl studio, procedural materials and audio player. The vehicle, signal diagrams and film are new. There is no dependency on a Pearl checkout.
 
 - [Body, original surfaces and scale](Docs/Body.md)
 - [Chassis, motors, gears and brakes](Docs/Axles.md)
 - [Body-in-white, wheelhouses and column mounting](Docs/Structure.md)
 - [40-point Juniper structural audit](Docs/StructuralAudit.md)
+- [Phase 4 finishes, windshield profile, assemblies and verification](Docs/Phase4.md)
 - [Phase 3 silhouette, chassis, cooling and verification](Docs/Phase3.md)
 - [Phase 2A/2B glazing, rack index, pack and cabin audit](Docs/Phase2.md)
 - [Energy storage, charging and cooling](Docs/Energy.md)

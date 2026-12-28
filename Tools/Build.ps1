@@ -22,7 +22,7 @@ if (!$SkipBuild) {
     & "$EngineRoot\Engine\Build\BatchFiles\Build.bat" FluxEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE -MaxParallelActions=4
     if ($LASTEXITCODE) { throw "UnrealBuildTool failed with code $LASTEXITCODE" }
 }
-$finishes = @('M_FluxPhoto','M_StudioWindow','M_StudioSatin','M_StudioTire','M_StudioGrid','M_FluxMachined','M_FluxPulse')
+$finishes = @('M_FluxPearl','M_StudioWindow','M_StudioSatin','M_StudioTire','M_StudioGrid','M_FluxMachined','M_FluxPulse')
 if (!(Test-Path "$root\Content\Flux\Softboxes4K.uasset") -or @($finishes | Where-Object { !(Test-Path "$destination\$_.uasset") }).Count) {
     $studio = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     & $studio $project -run=pythonscript "-script=$PSScriptRoot\StudioFinishes.py" -AllowCommandletRendering -RenderOffscreen -unattended -nop4 -nosplash -nosound '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False' -stdout
