@@ -467,11 +467,44 @@ void AFluxHUD::DrawHUD()
         Button(22,H-62,88,TEXT("Back"),Previous);
         Button(120,H-62,104,C->Waiting()?TEXT("Resume"):TEXT("Pause"),PauseTour,true);
         Button(234,H-62,88,TEXT("Next"),Next);
-        Label(354,H-52,FString::Printf(TEXT("%d:%02d"),int(C->Time)/60,int(C->Time)%60),12,White,true);
-        Slider(419,H-42,W-751,C->Time/180.,Scrub);
+        Button(332,H-62,142,TEXT("Chapters    K"),ChapterMenu);
+        Label(492,H-52,FString::Printf(TEXT("%d:%02d"),int(C->Time)/60,int(C->Time)%60),12,White,true);
+        Slider(555,H-42,W-887,C->Time/180.,Scrub);
+        for(int32 I=1;I<C->ChapterCount();++I)
+        {
+            const float At=555+(W-887)*C->Cues[I*3].Start/180.;
+            Box(At-1,H-48,2,12,Sub);
+        }
         Label(W-303,H-52,TEXT("3:00"),12,Sub);
         Button(W-231,H-62,84,C->bText?TEXT("CC on"):TEXT("CC off"),ToggleText);
         Button(W-137,H-62,114,TEXT("Exit tour"),StopTour);
+        if(C->bChapters)
+        {
+            C->Controls.Reset();
+            Box(0,0,W,H,FLinearColor(.001f,.003f,.006f,.74f));
+            const float Width=630,Height=142+49*C->ChapterCount();
+            const float Left=(W-Width)*.5f,Top=(H-Height)*.5f;
+            Hit(Left,Top,Width,Height,100);
+            Box(Left,Top,Width,Height,Black,18);
+            Label(Left+29,Top+22,TEXT("Chapters"),20,White,true);
+            Button(Left+Width-152,Top+18,130,TEXT("Close   Esc"),ChapterMenu);
+            for(int32 I=0;I<C->ChapterCount();++I)
+            {
+                const auto& Section=C->Cues[3*I];
+                const int32 Start=int32(Section.Start);
+                const float Y=Top+80+49*I;
+                const bool Current=I==C->Chapter;
+                const bool Hovered=Hit(Left+18,Y,Width-36,45,JumpChapter+I);
+                const bool Highlight=Hovered||C->ChapterCursor==I;
+                Box(Left+18,Y,Width-36,45,Highlight?Hot:Tile,8);
+                if(Current)Box(Left+18,Y+8,4,29,Ice,2);
+                Label(Left+35,Y+12,FString::Printf(TEXT("%02d"),I+1),12,Current?Ice:Sub,true);
+                Label(Left+83,Y+11,Section.Title,13,White,Current||Highlight,false,369);
+                if(Current)Label(Left+462,Y+13,TEXT("Current"),11,Ice,true);
+                Label(Left+Width-78,Y+12,FString::Printf(TEXT("%d:%02d"),Start/60,Start%60),12,Sub);
+            }
+            Label(Left+30,Top+Height-40,TEXT("Up / Down to choose     Enter to jump     Esc to return"),11,Sub);
+        }
         return;
     }
     const float Rail=W/H>1.25?FMath::Min(W*.28f,H*.36f):0.f;

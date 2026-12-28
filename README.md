@@ -15,7 +15,7 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 
 ![The body opening, battery, motor, regeneration and final assembly in Unreal](Docs/Juniper.gif)
 
-The chapter markers in the MP4 match the left and right arrow keys in the app. The labels follow the moving assemblies. The camera chapter maps the sensors to the computer.
+During playback, open [Chapters](Docs/Chapters.jpg) with **K**. Click a title or use the up and down arrows and Enter. **Esc** closes the list without seeking. The viewer holds the frame while you choose and keeps a manual pause after a jump. Timeline ticks and the left and right arrows follow the same chapter starts as the MP4. The labels follow the moving assemblies. The camera chapter maps the sensors to the computer.
 
 | Start | Chapter | What to watch |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for 35 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for 36 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip

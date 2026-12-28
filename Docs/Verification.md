@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 35 views and runs 84 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 36 views and runs 92 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -120,3 +120,14 @@ Previously, lifting off in Cutaway always lit the battery return path. [The new 
 Use `Run.cmd` for the local windowed viewer. Package `20261228-061429-968` passed 13 Node tests and 84 Unreal checks with 35 captures at 1600 x 900. All 45 files matched after extraction and all runtime checks passed again at 1280 x 720. Both launches exited cleanly. The existing CSV profiler warning remains. No physical input, audio playback or performance benchmark was tested in these offscreen runs. The narrated MP4 is unchanged.
 
 Local archive `Saved/Packages/20261228-061429-968/Development/Model-Y-Juniper-20261228-061429-968.zip`. SHA256 `8D2A4D13BCC56ED6766704378BCFF40C2476B7092B29BE1C66108E892C86C450`. The steering package remains available.
+
+## Chapter navigation and final Windows check, December 28, 2026
+
+The original timeline offered only a scrubber and adjacent chapters. Press **K** during the walkthrough to open the [ten chapter choices](Chapters.jpg). The chapter list uses the same cue data as the captions. The tests check all ten hit targets, a jump from playback, jumps while manually paused, cancel, invalid targets and exit.
+
+Double-click `Run.cmd` in the checkout. The verified executable is `Saved/Packages/20261228-070244-668/Development/Windows/Flux.exe`. For a portable copy, extract `Saved/Packages/20261228-070244-668/Development/Model-Y-Juniper-20261228-070244-668.zip` in full and run `Windows/Windowed.cmd`. Archive SHA256 `087D759A5600717A0A81672A2582612605E4EDF74C1C6F68F7E1AE9F680E6947`. Previous build `20261228-061429-968` is retained.
+
+- 13 Node checks passed and the component index matched 177 assemblies.
+- 92 runtime checks and 36 captures passed on each of three launches. The packaged executable and project launcher ran at 1600 x 900. The extracted executable ran at 1280 x 720. All 45 files matched and all three launches exited cleanly. Reviewed both chapter layouts and the timeline.
+- The existing `Saved/Movies/Model-Y-Juniper-Charging-Brakes.mp4` decoded through 4,320 frames and audio over 180 seconds. The ten chapter names and times matched the script. Reviewed the 30 sampled frames. The new controls are exclusive to the interactive viewer.
+- The first header tool attempt failed inside an engine plugin. An unchanged retry compiled and packaged successfully. The CSV profiler registration warning remains. Offscreen testing does not verify physical inputs, audible playback, performance on other PCs or production vehicle accuracy.

@@ -20,6 +20,7 @@ int32 AFluxController::Hover() const
 void AFluxController::Tour(double Seconds)
 {
     const bool KeepPause=bTour&&bPaused;
+    bChapters=false;
     bHeld=false; Press=-1; Controls.Reset();
     bTour=true; bPaused=KeepPause; Chapter=-1; Time=FMath::Clamp(Seconds,0.,179.95);
     Hold=0.; Step=0.; Pan=FVector::ZeroVector; Zoom=1.;
@@ -95,6 +96,21 @@ void AFluxController::Direct(bool bSeek)
 void AFluxController::Action(int32 Index)
 {
     if(Index==Finder||bFinder){SearchAction(Index);return;}
+    if(Index==ChapterMenu)
+    {
+        if(!bTour||bFilm||bHeld)return;
+        bChapters=!bChapters;
+        ChapterCursor=Chapter;
+        Controls.Reset();
+        if(bSound)Audio.Pause(Waiting());
+        return;
+    }
+    if(bChapters&&Index!=StopTour)
+    {
+        const int32 Target=Index-JumpChapter;
+        if(Target>=0&&Target<ChapterCount())Tour(Cues[3*Target].Start);
+        return;
+    }
     if(Index>=300){if(!bTour&&Parts.IsValidIndex(Index-300))Selected=Index-300;return;}
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
@@ -134,7 +150,7 @@ void AFluxController::Action(int32 Index)
         case Play:Tour(0.);break;
         case PauseTour:bPaused=!bPaused;break;
         case StopTour:
-            Audio.Stop(); bTour=false; bPaused=false; Hold=0; Speed=Power=Angle=0;
+            Audio.Stop(); bChapters=false; bTour=false; bPaused=false; Hold=0; Speed=Power=Angle=0;
             bSound=false; ReleasePointer(); Controls.Reset();
             Choose(Vehicle);break;
         case Previous:Tour(FMath::Max(0,Chapter-1)*18.);break;
@@ -168,6 +184,20 @@ void AFluxController::Inputs(double Dt)
         {
             const int32 Control=Hover();
             Action(Control<0?DismissFinder:Control);
+        }
+        return;
+    }
+    if(bTour&&Key(EKeys::K)&&!bHeld){Action(ChapterMenu);return;}
+    if(bChapters)
+    {
+        if(Key(EKeys::Escape))Action(ChapterMenu);
+        else if(Key(EKeys::Up))ChapterCursor=FMath::Max(0,ChapterCursor-1);
+        else if(Key(EKeys::Down))ChapterCursor=FMath::Min(ChapterCount()-1,ChapterCursor+1);
+        else if(Key(EKeys::Enter))Action(JumpChapter+ChapterCursor);
+        else if(Mouse&&Key(EKeys::LeftMouseButton))
+        {
+            const int32 Click=Hover();
+            Action(Click<0?ChapterMenu:Click);
         }
         return;
     }
@@ -294,7 +324,7 @@ void AFluxController::Capture()
     if(Shot==33&&BrakePins==0&&Power<0.&&!MixedBraking())FlowProof|=1;
     if(Shot==34&&BrakePins==4&&Power==0.&&bFrictionOnly)FlowProof|=2;
     if(Shot==35&&BrakePins==4&&MixedBraking())FlowProof|=4;
-    if(Shot>34)
+    if(Shot>35)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -303,6 +333,33 @@ void AFluxController::Capture()
             Passed&=Result;
         };
         Press=-1;
+        Check(bTour&&bChapters&&Waiting()&&!bPaused&&ChapterCursor==8,TEXT("chapter picker holds playback"));
+        int32 RowsFound=0;
+        for(const auto& Control:Controls)
+        {
+            if(Control.Action<JumpChapter||Control.Action>=JumpChapter+ChapterCount())continue;
+            Pointer=Control.Box.GetCenter();
+            if(Hover()==Control.Action)RowsFound|=1<<(Control.Action-JumpChapter);
+        }
+        Check(RowsFound==1023&&Controls.Num()==12,TEXT("ten clickable chapters and no underlying controls"));
+        Action(JumpChapter+10);Action(Next);
+        Check(bChapters&&Time==150.,TEXT("menu blocks stale and out of range actions"));
+        Action(ChapterMenu);
+        Check(!Waiting()&&Time==150.&&Chapter==8,TEXT("dismiss without seeking"));
+        Action(ChapterMenu);Action(JumpChapter+3);
+        Check(!Waiting()&&Time==54.&&Chapter==3&&View==Charge&&CueIndex()==0,TEXT("jump and play charging"));
+        Action(PauseTour);
+        bool Aligned=true;
+        for(int32 I=0;I<ChapterCount();++I)
+        {
+            Action(ChapterMenu);Action(JumpChapter+I);
+            Aligned&=bPaused&&Waiting()&&!bChapters&&Time==18.*I&&Chapter==I&&CueIndex()==0;
+        }
+        Check(Aligned,TEXT("all chapter starts preserve manual pause"));
+        Action(ChapterMenu);Action(ChapterMenu);
+        Check(bPaused&&Waiting()&&Time==162.,TEXT("cancel maintains manual pause"));
+        Action(ChapterMenu);Action(StopTour);
+        Check(!bTour&&!bChapters&&!Waiting()&&View==Vehicle,TEXT("chapter menu clears on exit"));
         Check(FlowProof==7,TEXT("caliper overlays for recovery, friction and combined braking"));
         auto Trails=[this]()
         {
@@ -567,4 +624,5 @@ void AFluxController::Capture()
         if(Shot==33)Action(RegenLimit);
         if(Shot==34)Press=Brake;
     }
+    if(Shot==35){Tour(150.);Action(ChapterMenu);}
 }

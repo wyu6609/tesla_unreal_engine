@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, JumpChapter=160, InspectMatch=1200
 };
 
 UCLASS()
@@ -127,6 +127,9 @@ public:
     int32 SystemFor(const FAssembly& P) const;
     void Inspect(bool Enable);
     TArray<FTextCue> Cues;
+    bool bChapters=false;
+    int32 ChapterCursor=0;
+    int32 ChapterCount() const { return Cues.Num()/3; }
     FFluxAudio Audio;
     FString CaptureDir, Fault;
     FVector Pan=FVector::ZeroVector, Pivot=FVector::ZeroVector;
@@ -150,7 +153,7 @@ public:
     void Inputs(double Dt);
     void Capture();
     int32 Hover() const;
-    bool Waiting() const { return bPaused || bHeld || Hold>0; }
+    bool Waiting() const { return bPaused || bChapters || bHeld || Hold>0; }
     bool Seeing(const FAssembly& Part) const;
     void SetProgress();
 };

@@ -25,10 +25,11 @@ Use **Find part** or press **/** to search across all assemblies. Type a name or
 | G / O / R | Grid / slow orbit / reset view |
 | Left / right arrow | Previous / next system or film chapter |
 | Space | Start, pause or resume the film |
+| K during the film | Open Chapters. Click a title or use Up / Down and Enter. Esc closes the list. |
 | T during the film | Toggle captions |
 | Esc | Leave the film or dismiss the selection |
 | Alt + F4 | Quit |
 
-The first 18 seconds use music and title captions. Narration begins in the chassis chapter. Scrub along the timeline, or hold a camera drag to pause the film and release to continue.
+The first 18 seconds use music and title captions. Narration begins in the chassis chapter. The chapter list pauses playback while open. Choosing a chapter preserves a manual pause. Scrub along the timeline, or hold a camera drag to pause the film and release to continue.
 
 Views illustrate operating principles. Colors, signal paths, motion and service clearances are explanatory. Use the vehicle's own documentation for operation or maintenance.
