@@ -4,6 +4,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -11,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 #include "InputKeyEventArgs.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 int32 AFluxController::Hover() const
 {
@@ -358,6 +360,106 @@ void AFluxController::Capture()
 {
     if(!bProof&&!bFilm)return;
     if(++Warm<85)return;
+    // Exercise chapter entry, detail framing and full material restoration
+    // through the same controller used by interactive and film playback.
+    if(bProof&&FParse::Param(FCommandLine::Get(),TEXT("FluxContextProof")))
+    {
+        constexpr int32 Settle=28;
+        static const double Samples[]={2.,15.,18.5,27.,36.5,45.,54.5,63.,72.5,81.,
+            90.5,99.,108.5,117.,126.5,141.,144.5,153.,162.5,166.,171.,178.,-1.};
+        const int32 N=(Warm-85)/Settle, PhaseFrame=(Warm-85)%Settle;
+        if(N>=int32(UE_ARRAY_COUNT(Samples))){FPlatformMisc::RequestExit(false);return;}
+        if(PhaseFrame==0)
+        {
+            if(Samples[N]<0.)Action(StopTour);
+            else {Tour(Samples[N]);bPaused=true;}
+        }
+        if(PhaseFrame==Settle-1)
+        {
+            int32 Solid=0,Glass=0;
+            bool Good=true;
+            for(const auto& P:Parts)
+            {
+                const bool Focused=Seeing(P);
+                const bool Context=bTour&&View!=Vehicle&&!Focused;
+                const auto* Bound=P.Mesh->GetMaterial(0);
+                Good&=P.Mesh->IsVisible()==(Focused||Context)&&P.bGlassContext==Context;
+                Good&=Context?(Bound==ContextBody.Get()||Bound==ContextInner.Get()):Bound==P.OriginalFinish;
+                if(Context)
+                {
+                    Good&=P.Mesh->GetComponentLocation().Equals(P.Origin,.001);
+                    ++Glass;
+                }
+                if(Focused)++Solid;
+            }
+            Good&=Solid>0&&((View==Vehicle&&Glass==0)||(View!=Vehicle&&Glass>0));
+            UE_LOG(LogTemp,Display,TEXT("Flux Context %02d %.1f s solid %d glass %d %s"),
+                N,Samples[N],Solid,Glass,Good?TEXT("PASS"):TEXT("FAIL"));
+            FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("Context%02d.png"),N),false,false);
+        }
+        return;
+    }
+    // Locked studio cameras for comparisons. Only entered by -FluxProof
+    // -FluxExteriorProof. No changes to the interactive camera or UI.
+    if(bProof&&FParse::Param(FCommandLine::Get(),TEXT("FluxExteriorProof")))
+    {
+        struct FStudy { const TCHAR* Name; FVector Target; double Az,El,Range,EV=0.,Bloom=.17,Open=0.; };
+        static const FVector Nose(229,0,79), Tail(-239,0,104);
+        static const FStudy Views[]={
+            {TEXT("Front"),Nose,0,0,365},{TEXT("Rear"),Tail,180,0,365},
+            {TEXT("FrontLeft"),Nose,-45,3,375},{TEXT("FrontRight"),Nose,45,3,375},
+            {TEXT("RearLeft"),Tail,-135,3,375},{TEXT("RearRight"),Tail,135,3,375},
+            {TEXT("FrontJoinL"),{222,-51,78},-14,3,102},{TEXT("FrontJoinR"),{222,51,78},14,3,102},
+            {TEXT("RearJoinL"),{-236,-65,104},-155,0,106},{TEXT("RearJoinR"),{-236,65,104},155,0,106},
+            {TEXT("RearLetters"),Tail,180,0,138},
+            {TEXT("FrontLowEV"),Nose,0,0,365,-1},{TEXT("FrontHighEV"),Nose,0,0,365,1},
+            {TEXT("RearLowEV"),Tail,180,0,365,-1},{TEXT("RearHighEV"),Tail,180,0,365,1},
+            {TEXT("FrontNoBloom"),Nose,0,0,365,0,0},{TEXT("RearNoBloom"),Tail,180,0,365,0,0},
+            {TEXT("FrontWellL"),{144.5,-87,43},-90,0,275},{TEXT("FrontWellR"),{144.5,87,43},90,0,275},
+            {TEXT("RearWellL"),{-144.5,-87,43},-90,0,275},{TEXT("RearWellR"),{-144.5,87,43},90,0,275},
+            {TEXT("DoorL"),{-99,-85,77},-90,3,355},{TEXT("DoorR"),{-99,85,77},90,3,355},
+            {TEXT("ArchLowL"),{144,-83,51},-62,-12,230},{TEXT("ArchLowR"),{144,83,51},62,-12,230},
+            {TEXT("Glass"),{-180,0,131},-180,61,406},
+            {TEXT("BeforeShell"),{0,0,81},-75,8,975,0,.17,.179},
+            {TEXT("AfterShell"),{0,0,81},-75,8,975,0,.17,.181},
+            {TEXT("Mid"),{0,0,81},-75,8,1080,0,.17,.5},
+            {TEXT("Open"),{0,0,81},-75,8,1300,0,.17,1},
+            {TEXT("Return"),{0,0,81},-75,8,975},
+            {TEXT("UnderBrow"),Tail,180,-11,280}
+        };
+        // Keep the original exterior suite unchanged. Additional low views
+        // reveal the hood crown and the transition into each fender.
+        static const FStudy HoodViews[]={
+            {TEXT("HoodRight"),{0,0,81},-54,5.5,845},
+            {TEXT("HoodLeft"),{0,0,81},54,5.5,845},
+            {TEXT("HoodRightDetail"),{163,0,93},-54,6,417},
+            {TEXT("HoodLeftDetail"),{163,0,93},54,6,417},
+            {TEXT("HoodRaking"),{168,0,91},-72,14,390},
+            {TEXT("HoodAbove"),{168,0,91},-27,40,415}
+        };
+        const int32 StepIndex=Warm-85;
+        if(StepIndex==0)
+        {
+            Choose(Vehicle);
+            if(AHUD* Overlay=GetHUD())Overlay->bShowHUD=false;
+        }
+        constexpr int32 Settle=22;
+        const int32 N=StepIndex/Settle;
+        const bool bDark=FParse::Param(FCommandLine::Get(),TEXT("FluxLampsOff"));
+        const bool bHood=FParse::Param(FCommandLine::Get(),TEXT("FluxHoodProof"));
+        const int32 Total=bHood?int32(UE_ARRAY_COUNT(HoodViews)):bDark?17:int32(UE_ARRAY_COUNT(Views));
+        if(N>=Total){FPlatformMisc::RequestExit(false);return;}
+        const FStudy& S=bHood?HoodViews[N]:Views[N];
+        Goal=Spread=S.Open;
+        const FVector Sight=FRotator(S.El,S.Az,0.).Vector();
+        Camera->SetActorLocationAndRotation(S.Target+Sight*S.Range,(-Sight).Rotation());
+        auto& PP=Camera->GetCameraComponent()->PostProcessSettings;
+        PP.AutoExposureBias=float(S.EV);
+        PP.BloomIntensity=float(S.Bloom);
+        if(StepIndex%Settle==Settle-1)
+            FScreenshotRequest::RequestScreenshot(CaptureDir/(FString(S.Name)+TEXT(".png")),false,false);
+        return;
+    }
     // Optional inspection turntable. Use the real materials, view transforms
     // and renderer. Capture the settled profiles as well as a moving orbit.
     if(bProof && FParse::Param(FCommandLine::Get(),TEXT("FluxPaintProof")))
@@ -365,6 +467,9 @@ void AFluxController::Capture()
         const int32 Tick=Warm-85;
         constexpr int32 Hold=44, Views=10, Orbit=144;
         if(Tick==0) Choose(Vehicle);
+        // Capture-free wall-clock frame samples on the standard turntable.
+        if(Tick>0&&Tick<Views*Hold&&Tick%Hold>6&&Tick%Hold<Hold-2)
+            UE_LOG(LogTemp,Display,TEXT("Flux Frame %d %.4f"),Tick/Hold,FApp::GetDeltaTime()*1000.);
         if(Tick>=Views*Hold+Orbit){FPlatformMisc::RequestExit(false);return;}
         if(Tick<Views*Hold)
         {

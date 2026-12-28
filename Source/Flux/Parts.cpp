@@ -5,6 +5,56 @@
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+namespace
+{
+    // Keep both authored poses. Detour only during separation, between
+    // neighboring parts that would otherwise pass through one another.
+    struct FSeparationArc
+    {
+        const TCHAR* Key;
+        double X, Y, Z; // millimetres in the source model's axes
+        double Start, End;
+    };
+
+    static const FSeparationArc SeparationArcs[] = {
+        {TEXT("reservoir"), 0, 30, 0, 0, 1},
+        {TEXT("radHoses"), 0, 0, 160, 0, 1},
+        {TEXT("front_rail_r"), 0, 0, -20, 0.48, 0.83},
+        {TEXT("front_rail_l"), 0, 3, 15, 0.23, 0.62},
+        {TEXT("front_inverter_lid"), 0, -90, 0, 0.07, 0.90},
+        {TEXT("shell_hinge_l"), 0, 38, 0, 0.145, 0.63},
+        {TEXT("shell_hinge_r"), 0, 38, 0, 0.145, 0.63},
+        {TEXT("octovalve"), 0, 100, 0, 0.13, 0.76},
+        {TEXT("rear_inverter"), 65, 0, 35, 0.105, 0.63},
+        {TEXT("steering_rack"), -15, 0, 0, 0.48, 0.82},
+        {TEXT("compressor"), 60, 0, 0, 0, 1},
+        {TEXT("rocker_r"), 0, 0, -40, 0, 1},
+        {TEXT("packSeal"), 0, 0, 135, 0, 1},
+        {TEXT("cabinCam"), 0, 70, 0, 0.03, 0.54},
+        {TEXT("shell_dash_beam"), 0, 40, 0, 0.22, 0.87},
+        {TEXT("fl_caliper"), -10, -140, -210, 0.10, 0.80},
+        {TEXT("fr_caliper"), -10, -140, 210, 0.10, 0.80},
+        {TEXT("rl_caliper"), 10, -150, -190, 0.10, 0.80},
+        {TEXT("rr_caliper"), 10, -150, 190, 0.10, 0.80},
+    };
+
+    FVector SeparationOffset(const FString& Key, double Spread)
+    {
+        static const TMap<FString, const FSeparationArc*> ByKey = [] {
+            TMap<FString, const FSeparationArc*> Map;
+            for (const auto& Arc : SeparationArcs) Map.Add(Arc.Key, &Arc);
+            return Map;
+        }();
+        const auto* Arc = ByKey.FindRef(Key);
+        if (!Arc || Spread <= Arc->Start || Spread >= Arc->End)
+            return FVector::ZeroVector;
+
+        const double Q = (Spread - Arc->Start) / (Arc->End - Arc->Start);
+        const double U = Q * Q * (3. - 2. * Q);
+        return FVector(-Arc->X, -Arc->Z, Arc->Y) * (4. * U * (1. - U) / 10.);
+    }
+}
+
 // Return the callout number. Both steering arms share the fourth step.
 int32 AFluxController::ChassisPart(const FString& Key) const
 {
@@ -135,17 +185,49 @@ void AFluxController::UpdateScene(double Dt)
     }
     const double E=Spread*Spread*(3.-2.*Spread);
     double Lowest=10000.;
+    const bool WithContext=bTour&&!bFocus&&View!=Vehicle;
     for(auto& P:Parts)
     {
-        const bool Visible=Seeing(P);
+        const bool Featured=Seeing(P);
+        const bool Context=WithContext&&!Featured;
+        if(P.bGlassContext!=Context)
+        {
+            P.bGlassContext=Context;
+            const bool Outer=P.Id==TEXT("body")||P.Id==TEXT("wheels");
+            UMaterialInterface* Pane=Outer?ContextBody.Get():ContextInner.Get();
+            P.Mesh->SetMaterial(0,Context?Pane:P.OriginalFinish);
+            P.Mesh->SetCastShadow(!Context&&P.bCastsShadow);
+        }
+        const bool Visible=Featured||Context;
         if(P.Mesh->IsVisible()!=Visible)P.Mesh->SetVisibility(Visible);
         if(!Visible)continue;
         const double Ratio=ShaftRatio(P.Motion);
-        const FVector Where=P.Origin+E*P.Delta;
+        FVector Where=P.Origin+E*P.Delta;
+        if(Context)Where=P.Origin;
+        if(View==Vehicle && Spread>0. && Spread<1.)
+        {
+            Where+=SeparationOffset(P.Key, Spread);
+            // Start the wheel packages ahead of the brake calipers. All
+            // three layers share the same correction to the first 565 mm
+            // of lateral travel. Q is monotone with zero offset at rest
+            // and full separation, so reversing the slider retraces it.
+            static const TSet<FString> WheelParts = {
+                    TEXT("fl_rim"), TEXT("fl_tire"), TEXT("fl_cover"),
+                    TEXT("fr_rim"), TEXT("fr_tire"), TEXT("fr_cover"),
+                    TEXT("rl_rim"), TEXT("rl_tire"), TEXT("rl_cover"),
+                    TEXT("rr_rim"), TEXT("rr_tire"), TEXT("rr_cover"),
+            };
+            if(WheelParts.Contains(P.Key))
+            {
+                const double R=1.-Spread;
+                const double Q=Spread+2.*Spread*R*R*R;
+                Where.Y+=(P.Key[1]=='l'?-56.5:56.5)*(Q*Q*(3.-2.*Q)-E);
+            }
+        }
         const FQuat Rotation(FVector(0,-1,0),Ratio*Angle);
         if(!Where.Equals(P.Mesh->GetComponentLocation(),.0001)||!Rotation.Equals(P.Mesh->GetComponentQuat(),.00001))
             P.Mesh->SetWorldLocationAndRotation(Where,Rotation);
-        Lowest=FMath::Min(Lowest,Where.Z+P.Box.Min.Z);
+        if(!Context)Lowest=FMath::Min(Lowest,Where.Z+P.Box.Min.Z);
     }
     CabinFill->SetVisibility(View==Vehicle||View==Cabin);
     CabinFill->SetRelativeLocation(FVector(26.,-15.,119.+E*75.));
@@ -194,15 +276,21 @@ void AFluxController::UpdateCamera(double Dt)
     const double Top=bTour?.16:View==Chassis&&Selected<0?(Detail?.27:.19):Detail?.225:.12;
     const double Bottom=bTour?(bFilm?.16:.26):Detail&&!Rail?.26:.20;
     TArray<FBox> Visible;
-    FBox Whole(ForceInit);
+    FBox Whole(ForceInit),Envelope(ForceInit);
+    // Establish the vehicle at the start of each narrated system, then
+    // close in on its solid parts. Manual camera fitting stays unchanged.
+    const bool Guided=bTour&&!bFocus&&View!=Vehicle;
+    const double Establish=Guided?1.-FMath::SmoothStep(.9,4.7,Time-Chapter*18.):0.;
     for(const auto& P:Parts)if(P.Mesh->IsVisible())
     {
         const FBox Box=P.Box.ShiftBy(P.Mesh->GetComponentLocation());
-        Visible.Add(Box);Whole+=Box;
+        if(Establish>0.)Envelope+=Box;
+        if(!P.bGlassContext){Visible.Add(Box);Whole+=Box;}
     }
     if(!Whole.IsValid)return;
     if(View==Vision&&!bFocus&&Spread<.01){Whole+=FVector(-246.,-96.,0.);Whole+=FVector(234.,96.,162.);Visible.Add(Whole);}
-    const FVector Center=Whole.GetCenter();
+    const FVector Center=Establish>0.&&Envelope.IsValid?
+        FMath::Lerp(Whole.GetCenter(),Envelope.GetCenter(),Establish):Whole.GetCenter();
     constexpr double Tan=.324919696;
     const double Horizontal=Tan*(1.-Side-Card)*.935;
     const double Vertical=Tan/AR*(1.-Top-Bottom)*.95;
@@ -216,6 +304,21 @@ void AFluxController::UpdateCamera(double Dt)
         }
     }
     const double Fill=View==Vision?1.0:View==Vehicle&&!bFocus?(Spread>.1?.965:.91):View==Cut||View==Chassis?.94:.96;
+    if(Establish>0.&&Envelope.IsValid)
+    {
+        double ContextRange=Range;
+        for(const auto& P:Parts)
+        {
+            if(!P.bGlassContext)continue;
+            const FBox Box=P.Box.ShiftBy(P.Mesh->GetComponentLocation());
+            for(int32 I=0;I<8;++I)
+            {
+                const FVector Delta=FVector(I&1?Box.Max.X:Box.Min.X,I&2?Box.Max.Y:Box.Min.Y,I&4?Box.Max.Z:Box.Min.Z)-Center;
+                ContextRange=FMath::Max(ContextRange,(Delta|Out)+FMath::Max(FMath::Abs(Delta|Right)/Horizontal,FMath::Abs(Delta|Up)/Vertical));
+            }
+        }
+        Range=FMath::Lerp(Range,ContextRange,Establish);
+    }
     const double Wanted=Range*Fill/Zoom;
     const double Factor=Distance<1.?1.:1.-FMath::Exp(-12.*Dt);
     Distance=FMath::Lerp(Distance,Wanted,Factor);

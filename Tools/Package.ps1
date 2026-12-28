@@ -5,6 +5,9 @@ param(
     [ValidateSet('Development','Shipping','Both')][string]$Configuration = 'Both',
     [string]$ArchiveDirectory,
     [switch]$SkipBuild,
+    [switch]$LowDisk,
+    [switch]$LocalCache,
+    [switch]$ReuseCookedAssets,
     [switch]$NoZip
 )
 $ErrorActionPreference = 'Stop'
@@ -37,6 +40,29 @@ foreach ($variant in $variants) {
         '-stage', '-pak', '-iostore', '-package', '-archive', "-archivedirectory=$archive",
         '-prereqs', '-nodebuginfo'
     )
+    # Optional small-workspace Win64 build. Keep the same configuration,
+    # cooked assets, archive layout and verification workflow.
+    if ($LowDisk) { $options += '-ubtargs=-NoPCH -NoSharedPCH -NoDebugInfo' }
+    # UE 5.9 can cook without a local Zen service on a build worker.
+    $cookOptions = @()
+    if ($LowDisk) { $cookOptions += '-CoreLimit=7' }
+    if ($LocalCache) {
+        if (!${env:UE-LocalDataCachePath}) { ${env:UE-LocalDataCachePath} = Join-Path $root 'Saved\LocalDDC' }
+        [void][IO.Directory]::CreateDirectory(${env:UE-LocalDataCachePath})
+        $options += '-skipzenstore'
+        $cookOptions += '-DDC=(EnginePak=InstalledEnginePak,Local) -NoZenAutoLaunch -SkipZenStore'
+    }
+    if ($cookOptions.Count) { $options += '-AdditionalCookerOptions=' + ($cookOptions -join ' ') }
+    # Data files are staged as UFS on every run. Reuse an existing loose
+    # cook only for code and Flux/Data changes, never for material edits.
+    if ($ReuseCookedAssets) {
+        $cook = Join-Path $root 'Saved\Cooked\Windows'
+        if (!$LocalCache -or !(Test-Path -LiteralPath "$cook\Flux\Content\Flux\Softboxes4K.uasset") -or
+            !(Test-Path -LiteralPath "$cook\Engine\Content\Maps\Entry.umap")) {
+            throw 'Run a full -LocalCache package before reusing cooked assets.'
+        }
+        $options += '-skipcook'
+    }
     & $uat @options
     if ($LASTEXITCODE) { throw "Win64 $variant packaging failed with code $LASTEXITCODE" }
 

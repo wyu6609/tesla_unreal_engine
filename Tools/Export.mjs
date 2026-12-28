@@ -28,16 +28,27 @@ const sections=[], data=[], triangles=[];
 for(const {meshes,...section} of groups.values()){
   const start=triangles.length;
   const lookup=new Map();
+  // Pack optical coordinates separately so the six-float machining and
+  // measurement data stays byte compatible. Use the source grid before welding.
+  const rearFace=section.key==='rearBar'&&section.finish==='red';
+  const frontFace=section.key==='frontLightbar'&&section.finish==='white';
+  const light=rearFace||frontFace?[]:null;
   // Index each surface independently. The same position can have several
   // different normals along a machined edge or a stamped panel crease.
   for(const geometry of meshes){
     const {position:p,normal:n}=geometry.attributes;
     const mapped=new Uint32Array(p.count);
+    const rows=rearFace?33:17, columns=p.count/rows;
+    if(light)assert(Number.isInteger(columns)&&columns>1,'Expected a sampled light surface');
     for(let i=0;i<p.count;i++){
       const v=[p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i)];
       assert(v.every(Number.isFinite),section.key);
       const hash=v.map((x,k)=>Math.round(x*(k<3?1000:100000))).join(',');
-      if(!lookup.has(hash)){lookup.set(hash,data.length/6);data.push(...v);}
+      if(!lookup.has(hash)){
+        lookup.set(hash,data.length/6);
+        data.push(...v);
+        if(light)light.push(Math.round(255*(i%columns)/(columns-1)),Math.round(255*Math.floor(i/columns)/(rows-1)));
+      }
       mapped[i]=lookup.get(hash);
     }
     const idx=geometry.index?.array;
@@ -46,6 +57,10 @@ for(const {meshes,...section} of groups.values()){
       assert(a!==undefined&&b!==undefined&&c!==undefined,section.key);
       if(a!==b&&b!==c&&a!==c)triangles.push(a,b,c);
     }
+  }
+  if(light){
+    assert.equal(light.length,lookup.size*2);
+    section.light={first:data.length/6-lookup.size,uv:Buffer.from(light).toString('base64')};
   }
   sections.push({...section,start,count:triangles.length-start});
 }

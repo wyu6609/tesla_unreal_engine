@@ -27,6 +27,9 @@ struct FAssembly
     FVector OpticalAxis=FVector::ZeroVector;
     FBox Box;
     UProceduralMeshComponent* Mesh = nullptr;
+    UMaterialInterface* OriginalFinish = nullptr;
+    bool bGlassContext = false;
+    bool bCastsShadow = true;
 };
 struct FTracePath
 {
@@ -65,6 +68,10 @@ public:
     UMaterialInstanceDynamic* CoveMaterial=nullptr;
     UProceduralMeshComponent* Floor=nullptr;
     TArray<FAssembly> Parts;
+    // Hold the unique finishes even while every section using one is ghosted.
+    UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> FinishesInUse;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> ContextBody;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> ContextInner;
     TArray<FTracePath> Paths;
     TArray<FTracePath> ThermalPaths;
     TArray<FControl> Controls;

@@ -6,6 +6,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Base64.h"
 #include "Misc/Paths.h"
 
 namespace FluxCar
@@ -33,6 +34,41 @@ namespace FluxCar
         {TEXT("orange"),{{253,43,2},.06,.43,5}},
         {TEXT("copper"),{{210,71,21},.72,.24,4}}
     };
+    // Optical coordinates follow the formed surfaces when separated. UV2.x is
+    // the linear emission gain of M_FluxMachined. This approximates the studio
+    // appearance of the shielded projector, not calibrated lamp photometry.
+    void LightFace(FProcMeshVertex& V,bool bRear,bool bLit,double U,double T)
+    {
+        if(bRear)
+        {
+            const double Edge=FMath::Abs(2.*U-1.);
+            // A narrow caustic just under the brow disperses over the
+            // applique. The falloff follows the curved receiving surface.
+            const double Aperture=1.-FMath::SmoothStep(.895,.981,Edge);
+            const double D=(T-.79)/.295;
+            const double Core=(T-.805)/.093;
+            const double Wash=bLit?Aperture*(.64*FMath::Exp(-D*D)+.36*FMath::Exp(-Core*Core))
+                *FMath::SmoothStep(.06,.37,T):0.;
+            const double Driver=FMath::Sqrt(Wash);
+            const double Silver=FMath::Pow(1.-Driver,3.);
+            V.Color=FColor(uint8(33.+192.*Driver),uint8(35.*Silver),uint8(41.*Silver));
+            V.UV1=FVector2D(.09,.325);
+            V.UV2=FVector2D(1.86*Driver,0.);
+        }
+        else
+        {
+            // Opal over a recessed source. Roll off through the thickness,
+            // never across the centerline or either assembly's inner ends.
+            const double Fill=FMath::SmoothStep(0.,.18,T)*FMath::SmoothStep(0.,.18,1.-T);
+            const double Relief=(T-.485)/.13;
+            const double Groove=FMath::Exp(-Relief*Relief);
+            const double Band=bLit?.115+.885*Fill-.105*Groove:0.;
+            V.Color=bLit?FColor(uint8(164.-28.*Groove),190,213):FColor(uint8(39.-9.*Groove),56,74);
+            V.UV1=FVector2D(.055,.235);
+            V.UV2=FVector2D(5.77*Band,0.);
+        }
+    }
+
     FVector Point(const TArray<TSharedPtr<FJsonValue>>& P)
     {
         return FVector(-P[0]->AsNumber(),-P[2]->AsNumber(),P[1]->AsNumber())*.1;
@@ -113,11 +149,41 @@ bool AFluxController::LoadCar()
     // Keep the forward/side transmission and lamp lenses independent.
     Roof->SetScalarParameterValue(TEXT("Coverage"),.974f);
     Roof->SetScalarParameterValue(TEXT("Polish"),.061f);
+    // The liftgate has its own privacy pane. Keep roof, windshield and
+    // side-window transmission independent of the rear cargo area.
+    auto* Backlight=UMaterialInstanceDynamic::Create(Glass,Stage);
+    Backlight->SetScalarParameterValue(TEXT("GlassIOR"),1.52f);
+    Backlight->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.033f,.043f,.052f));
+    Backlight->SetScalarParameterValue(TEXT("Tint"),.955f);
+    Backlight->SetScalarParameterValue(TEXT("Coverage"),.993f);
+    Backlight->SetScalarParameterValue(TEXT("Polish"),.061f);
     auto* LampGlass=UMaterialInstanceDynamic::Create(Glass,Stage);
     LampGlass->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.31f,.385f,.415f));
     LampGlass->SetScalarParameterValue(TEXT("Tint"),.69f);
     LampGlass->SetScalarParameterValue(TEXT("Polish"),.038f);
     LampGlass->SetScalarParameterValue(TEXT("GlassIOR"),1.52f);
+    auto* OpticalLens=UMaterialInstanceDynamic::Create(Glass,Stage);
+    OpticalLens->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.94f,.966f,.98f));
+    OpticalLens->SetScalarParameterValue(TEXT("Coverage"),.79f);
+    OpticalLens->SetScalarParameterValue(TEXT("Tint"),.14f);
+    OpticalLens->SetScalarParameterValue(TEXT("GlassSpecular"),.52f);
+    OpticalLens->SetScalarParameterValue(TEXT("Polish"),.047f);
+    OpticalLens->SetScalarParameterValue(TEXT("GlassIOR"),1.49f);
+    // No refraction through overlapping context layers. Keep an ice-blue
+    // silhouette while preserving the contrast of the working assembly.
+    auto MakeContext=[Glass,this](float Coverage,float Specular)
+    {
+        auto* Pane=UMaterialInstanceDynamic::Create(Glass,Stage);
+        Pane->SetScalarParameterValue(TEXT("GlassIOR"),1.f);
+        Pane->SetScalarParameterValue(TEXT("Coverage"),Coverage);
+        Pane->SetScalarParameterValue(TEXT("Tint"),.085f);
+        Pane->SetVectorParameterValue(TEXT("Transmission"),FLinearColor(.47f,.82f,.99f));
+        Pane->SetScalarParameterValue(TEXT("GlassSpecular"),Specular);
+        Pane->SetScalarParameterValue(TEXT("Polish"),.195f);
+        return Pane;
+    };
+    ContextBody=MakeContext(.107f,.16f);
+    ContextInner=MakeContext(.029f,.06f);
     auto* Trim=UMaterialInstanceDynamic::Create(Satin,Stage);
     Trim->SetScalarParameterValue(TEXT("FinishRoughness"),.465f);
     Trim->SetScalarParameterValue(TEXT("GrainDensity"),1140.f);
@@ -128,12 +194,15 @@ bool AFluxController::LoadCar()
         {TEXT("roof"),Roof},{TEXT("satin"),Trim},{TEXT("rubber"),Rubber}};
     TMap<FString,FBox> Bounds;
     const auto& Sections=File->GetArrayField(TEXT("sections"));
+    const bool bLampsOn=!FParse::Param(FCommandLine::Get(),TEXT("FluxLampsOff"));
+    bool bRevisedLamps=false;
     // Shared pivots keep the faces and lower layers of a wheel concentric.
     for(const auto& Entry:Sections)
     {
         const auto& Row=Entry->AsObject();
         const int32 Start=Row->GetIntegerField(TEXT("start")), Count=Row->GetIntegerField(TEXT("count"));
         if(Start<0||Count<=0||Count%3||Start>NI-Count)return false;
+        bRevisedLamps|=Row->HasField(TEXT("light"));
         FBox& Box=Bounds.FindOrAdd(Row->GetStringField(TEXT("key")),FBox(ForceInit));
         for(int32 J=Start;J<Start+Count;++J)
         {
@@ -159,6 +228,22 @@ bool AFluxController::LoadCar()
         const auto* Surface=Finishes.Find(Finish);
         if(!Surface)return false;
         const int32 Start=Row->GetIntegerField(TEXT("start")), Count=Row->GetIntegerField(TEXT("count"));
+        const bool bRear=Part.Key==TEXT("rearBar");
+        const bool bFront=Part.Key==TEXT("frontLightbar");
+        const bool bSide=Part.Key==TEXT("rearLightL")||Part.Key==TEXT("rearLightR");
+        const bool bReflector=(bSide&&Finish==TEXT("tail"))||
+            ((bSide||Part.Key==TEXT("chargeDoor")||Part.Key==TEXT("bumperRear"))&&Finish==TEXT("red"));
+        const bool bSource=(bRear&&Finish==TEXT("tail"))||(bFront&&Finish==TEXT("led"));
+        TArray<uint8> LightUV;
+        int32 LightBase=0;
+        if(Row->HasField(TEXT("light")))
+        {
+            if(!(bRear&&Finish==TEXT("red"))&&!(bFront&&Finish==TEXT("white")))return false;
+            const auto& Profile=Row->GetObjectField(TEXT("light"));
+            LightBase=Profile->GetIntegerField(TEXT("first"));
+            if(LightBase<0||LightBase>=NV||!FBase64::Decode(Profile->GetStringField(TEXT("uv")),LightUV)||
+               LightUV.Num()<2||LightUV.Num()%2||LightUV.Num()/2>NV-LightBase)return false;
+        }
         TMap<uint32,uint32> Remap;
         FProcMeshSection Section;
         Section.ProcIndexBuffer.Reserve(Count);
@@ -181,6 +266,42 @@ bool AFluxController::LoadCar()
                 const double S=Surface->Process;
                 V.UV2=FVector2D(S==1||S==2||S==8?-2.-V.Normal.Z:Surface->Glow,S);
                 V.UV3=V.UV0*100.;
+                if(!LightUV.IsEmpty())
+                {
+                    const int32 At=int32(K)-LightBase;
+                    if(At<0||At>=LightUV.Num()/2)return false;
+                    LightFace(V,bRear,bLampsOn,LightUV[2*At]/255.,LightUV[2*At+1]/255.);
+                }
+                else if(bRevisedLamps&&bReflector)
+                {
+                    // Passive garnet reflectors do not form a second DRL.
+                    V.Color=FColor(55,3,4);
+                    V.UV1=FVector2D(.13,.18);
+                    V.UV2=FVector2D::ZeroVector;
+                }
+                else if((bFront||bRear)&&Finish==TEXT("chrome"))
+                {
+                    V.Color=bRear?FColor(48,55,63):FColor(110,131,153);
+                    V.UV1=FVector2D(.78,bRear?.24:.128);
+                    V.UV2=FVector2D::ZeroVector;
+                }
+                else if(bFront&&Finish==TEXT("steel"))
+                {
+                    // The outer guides have a shallow channel through the
+                    // optical stack. It receives light from both opal edges.
+                    V.Color=bLampsOn?FColor(110,151,183):FColor(32,43,56);
+                    V.UV1=FVector2D(.13,.195);
+                    V.UV2=FVector2D(bLampsOn?2.65:0.,0.);
+                }
+                else if(bSource)
+                {
+                    if(!bLampsOn)V.UV2.X=0.;
+                    if(bRevisedLamps)
+                    {
+                        V.Color=bRear?FColor(106,2,1):FColor(164,180,196);
+                        V.UV2.X=bLampsOn?(bRear?.8:1.65):0.;
+                    }
+                }
                 Section.SectionLocalBox+=V.Position;
             }
             Section.ProcIndexBuffer.Add(Remap[K]);
@@ -191,8 +312,16 @@ bool AFluxController::LoadCar()
         M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         M->SetCanEverAffectNavigation(false);
         const bool bLampGlass=Finish==TEXT("roof") && Part.Key!=TEXT("sunroof") && Part.Key!=TEXT("screenRear");
-        M->SetMaterial(0,bLampGlass ? LampGlass : (Special.Contains(Finish)?Special[Finish]:Metal));
-        M->SetCastShadow(Finish!=TEXT("glass"));
+        const bool bOpticalLens=(bFront||bRear)&&Finish==TEXT("glass");
+        UMaterialInterface* Bound=Special.Contains(Finish)?Special[Finish]:Metal;
+        if(Finish==TEXT("roof")&&Part.Key==TEXT("screenRear"))Bound=Backlight;
+        if(bLampGlass)Bound=LampGlass;
+        if(bOpticalLens)Bound=OpticalLens;
+        Part.OriginalFinish=Bound;
+        Part.bCastsShadow=Finish!=TEXT("glass");
+        FinishesInUse.AddUnique(Bound);
+        M->SetMaterial(0,Bound);
+        M->SetCastShadow(Part.bCastsShadow);
         M->SetProcMeshSection(0,Section);
         M->SetRelativeLocation(Part.Origin);
         M->RegisterComponent();
