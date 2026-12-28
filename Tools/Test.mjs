@@ -711,6 +711,74 @@ test('Phase 4 cabin aperture, rear upholstery and paired windshield sight lines'
     return cam.offset;
   });
   assert.deepEqual(lifts[0],lifts[1],'the two optical heads travel together');
+  const rear=opticalFrame('rearCam',[2413.39,1105.42,0],[1,-.42,0]);
+  for(const h of [-4,0,4])for(const w of [-4,0,4])
+    assert.equal(rear.first(h,w).key,undefined,'unobstructed liftgate lens');
+});
+
+// Project a two-sided triangle along axis k. Used for interior sightlines
+// and the local depth of the curved lamp receiver. All coordinates in mm.
+function outerDepth(rows,k,u,v,sign=1){
+  const m=(k+1)%3,n=(k+2)%3;
+  let depth=-Infinity;
+  for(const s of rows)for(let j=s.start;j<s.start+s.count;j+=3){
+    const a=6*words[j],b=6*words[j+1],c=6*words[j+2];
+    const bx=points[b+m]-points[a+m],by=points[b+n]-points[a+n];
+    const cx=points[c+m]-points[a+m],cy=points[c+n]-points[a+n];
+    const det=bx*cy-by*cx;
+    if(Math.abs(det)<1e-8)continue;
+    const x=u-points[a+m],y=v-points[a+n];
+    const l=(x*cy-y*cx)/det,r=(bx*y-by*x)/det;
+    if(Math.min(l,r,1-l-r)<-1e-7)continue;
+    depth=Math.max(depth,sign*((1-l-r)*points[a+k]+l*points[b+k]+r*points[c+k]));
+  }
+  return depth;
+}
+
+test('Phase 5 arch returns shield the cabin in assembled Vehicle',()=>{
+  for(const [side,s] of [['L',1],['R',-1]]){
+    for(const [panel,targets] of [
+      ['fender',[[-1763,528],[-1557,714],[-1305,706],[-1065,216]]],
+      ['quarter',[[1085,368],[1445,740],[1085,372],[1060,212]]]
+    ]){
+      const rows=sections.filter(r=>r.key===panel+side&&['black','rubber'].includes(r.finish));
+      for(const [x,y] of targets)assert(outerDepth(rows,2,x,y,s)>540,panel+side+' open at '+x+','+y);
+    }
+  }
+});
+
+test('Phase 5 door cut follows the arch and shares one seam with each adjacent panel',()=>{
+  for(const side of ['L','R']){
+    const painted=k=>new Set(fitVertices(k+side,'paint').map(p=>p.join(',')));
+    const front=painted('frontDoor'),quarter=painted('quarter'),door=fitVertices('rearDoor'+side,'paint');
+    assert.equal(door.filter(p=>front.has(p.join(','))).length,83);
+    assert.equal(door.filter(p=>quarter.has(p.join(','))).length,34);
+    const aft=y=>Math.max(...door.filter(p=>Math.abs(p[1]-y)<8).map(p=>p[0]));
+    assert(aft(350)<1040&&aft(650)>1140&&aft(750)>1280&&aft(1000)>1320&&aft(1159)<1300);
+    const faces=k=>{
+      const out=new Set();
+      for(const r of sections.filter(r=>r.key===k+side&&r.finish==='black'))
+        for(let j=r.start;j<r.start+r.count;j+=3)
+          out.add([0,1,2].map(i=>points.subarray(6*words[j+i],6*words[j+i]+3).join(',')).sort().join('|'));
+      return out;
+    };
+    const first=faces('frontDoor'),second=faces('rearDoor');
+    assert(first.size&&second.size&&![...first].some(f=>second.has(f)),'duplicate black seam triangles');
+  }
+});
+
+test('Phase 5 raised letters sit on the curved rear receiver below the luminous band',()=>{
+  const rows=sections.filter(r=>r.key==='rearBar'&&r.finish==='cast');
+  const light=Math.min(...fitVertices('rearBar','tail').map(p=>p[1]));
+  const letters=fitVertices('rearBar','satin').filter(p=>p[1]<light);
+  const centers=new Set();
+  for(const [x,y,z] of letters){
+    const relief=x-outerDepth(rows,0,y,z);
+    assert(relief>-.95&&relief<4.1,'stroke must meet the local receiver face');
+    centers.add(Math.round(z/112));
+  }
+  assert.deepEqual([...centers].sort((a,b)=>a-b),[-2,-1,0,1,2]);
+  assert(letters.length>500&&Math.max(...letters.map(p=>p[1]))<light-10);
 });
 
 test('3DU access: three fixed phases, two cover retainers and a clear extraction path',()=>{
