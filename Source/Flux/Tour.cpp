@@ -16,13 +16,29 @@ int32 AFluxController::Hover() const
 
 void AFluxController::Tour(double Seconds)
 {
-    bTour=true; bPaused=false; Chapter=-1; Time=FMath::Clamp(Seconds,0.,179.95);
+    const bool KeepPause=bTour&&bPaused;
+    bHeld=false; Press=-1; Controls.Reset();
+    bTour=true; bPaused=KeepPause; Chapter=-1; Time=FMath::Clamp(Seconds,0.,179.95);
     Hold=0.; Step=0.; Pan=FVector::ZeroVector; Zoom=1.;
-    bSound=Audio.Start(this,0,Time);
-    Direct();
+    SyncSound();
+    Direct(true);
 }
 
-void AFluxController::Direct()
+void AFluxController::SyncSound()
+{
+    bSound=Audio.Start(this,0,Time);
+    if(!bSound)Audio.Stop();
+    else Audio.Pause(Waiting());
+}
+
+void AFluxController::ReleasePointer()
+{
+    const bool Commit=bTour&&bHeld&&Press==Scrub;
+    bHeld=false; Press=-1;
+    if(Commit)SyncSound();
+}
+
+void AFluxController::Direct(bool bSeek)
 {
     const int32 Scene=FMath::Clamp(int32(Time/18.),0,9);
     const double T=Time-Scene*18.;
@@ -39,12 +55,12 @@ void AFluxController::Direct()
     switch(Scene)
     {
         case 0: Spread=.88*Ease(9.,17.5);B+=17.*Spread;break;
-        case 1: Spread=.28*Ease(2.,9.);break;
+        case 1: Spread=.28*Ease(5.8,10.);break;
         case 2: Spread=.90*Ease(.3,8.)-.48*Ease(12.,18.);break;
         case 4: Spread=.26*Ease(5.,15.);break;
         case 5: case 6:
             Spread=.82*Ease(.2,5.8)-.82*Ease(8.,11.7);
-            A=Scene==5?-130.+T*1.8:41.+T*2.1;
+            A=Scene==5?-130.+T*1.8:132.-T*2.1;
             B=22.-7.*Ease(7.,13.);
             Power=1.;Speed=5.;Angle=.06*5.*T/.35605;break;
         case 7:
@@ -59,12 +75,12 @@ void AFluxController::Direct()
         case 9:
             A=T<6.?-135.+3.*T:T<12.?-77.+T*2.:-36.-(T-12.)*3.;
             B=T<6.?22.:T<12.?30.:14.;
-            if(T>=12.)Spread=1.-Ease(12.,16.8);
+            if(T>=12.)Spread=1.-Ease(12.,14.95);
             break;
     }
     Phase=FMath::Frac(T*.66);
     if(Scene==7&&T>=5.8)Phase=FMath::Frac((T-5.8)*.66+1.-FMath::Frac(5.8*.66));
-    if(!Waiting())
+    if(bSeek||!Waiting())
     {
         Yaw=A+Step; Pitch=B;
         Angle=(Speed>0.?Angle:0.);
@@ -81,6 +97,7 @@ void AFluxController::Action(int32 Index)
         case PauseTour:bPaused=!bPaused;break;
         case StopTour:
             Audio.Stop(); bTour=false; bPaused=false; Hold=0; Speed=Power=Angle=0;
+            bSound=false; ReleasePointer(); Controls.Reset();
             Choose(Vehicle);break;
         case Previous:Tour(FMath::Max(0,Chapter-1)*18.);break;
         case Next:Tour(FMath::Min(9,Chapter+1)*18.);break;
@@ -97,7 +114,7 @@ void AFluxController::Action(int32 Index)
 void AFluxController::SetProgress()
 {
     double V=FMath::Clamp((Pointer.X-SlideX)/SlideWidth,0.,1.);
-    if(bTour){Time=V*179.94;Direct();}
+    if(bTour){Time=V*179.94;Direct(true);}
     else {Goal=Spread=V;bFocus=false;}
 }
 
@@ -133,6 +150,7 @@ void AFluxController::Inputs(double Dt)
     {
         Press=Hover();Down=Last=Pointer;bHeld=true;bMoved=false;
         bPanning=Right||IsInputKeyDown(EKeys::LeftShift);
+        if(Press==Scrub){Step=0.;Pan=FVector::ZeroVector;Zoom=1.;Distance=0.;}
         if(Press==Slide||Press==Scrub)SetProgress();
     }
     if(bHeld)
@@ -157,14 +175,13 @@ void AFluxController::Inputs(double Dt)
         }
         if(Released)
         {
-            bHeld=false;
-            if(Press==Scrub){bSound=Audio.Start(this,0,Time);}
-            else if(Mouse&&!bMoved&&Press==Hover())
+            const int32 Click=Press;
+            ReleasePointer();
+            if(Click!=Scrub&&Mouse&&!bMoved&&Click==Hover())
             {
-                if(Press>=0)Action(Press);
+                if(Click>=0)Action(Click);
                 else if(!bTour)Pick();
             }
-            Press=-1;
         }
     }
     if(bTour)
@@ -224,6 +241,21 @@ void AFluxController::Capture()
         Check(Spread==1.,TEXT("explode"));
         Action(Join);UpdateScene(2.);
         Check(Spread==0.,TEXT("assemble"));
+        auto InFrame=[this](const TCHAR* Key)
+        {
+            const auto* P=Parts.FindByPredicate([&](const auto& Part){return Part.Key==Key;});
+            return P&&Seeing(*P);
+        };
+        Tour(20.);Check(View==Chassis&&InFrame(TEXT("packTray")),TEXT("chassis battery cue"));
+        Tour(27.);Check(View==Chassis&&!InFrame(TEXT("packTray"))&&InFrame(TEXT("fl_upper")),TEXT("chassis wishbone cue"));
+        Tour(114.);
+        Check(View==FrontDrive&&!InFrame(TEXT("front_case"))&&!InFrame(TEXT("fl_cv")),TEXT("unobstructed motor view"));
+        Tour(121.);
+        Check(Spread<.001&&InFrame(TEXT("front_diff"))&&!InFrame(TEXT("front_inverter"))&&Yaw>90.,TEXT("reduction reassembled on cue"));
+        Tour(149.);
+        Check(View==Vision&&InFrame(TEXT("aiComputer"))&&InFrame(TEXT("cabinCam")),TEXT("vision focus"));
+        Tour(177.);
+        Check(View==Vehicle&&Spread<.001,TEXT("closing frame assembled"));
         Tour(129.);
         Check(View==Cut&&Power>0.&&Speed>0.,TEXT("documentary drive"));
         Time=134.;Direct();
@@ -232,7 +264,17 @@ void AFluxController::Capture()
         Check(Waiting(),TEXT("camera hold"));
         bHeld=false;
         Check(!Waiting(),TEXT("resume"));
+        Action(PauseTour);
+        Action(Previous);
+        Check(Chapter==6&&bPaused&&Yaw>90.,TEXT("paused chapter change"));
+        bHeld=true;Press=Scrub;SlideX=0;SlideWidth=179.94;Pointer.X=20.;
+        SetProgress();
+        Check(Chapter==1&&Yaw<0.&&Angle==0.&&bPaused,TEXT("paused scrub pose"));
+        ReleasePointer();
+        Check(!bHeld&&Press==-1&&Waiting(),TEXT("scrub release while paused"));
+        bHeld=true;Press=Scrub;
         Action(StopTour);
+        Check(!bHeld&&Press==-1&&!bSound&&!Waiting(),TEXT("exit mid scrub"));
         Check(View==Vehicle&&Selected==-1&&Speed==0.&&Spread==0.,TEXT("reset"));
         FFileHelper::SaveStringToFile(Passed?TEXT("PASS"):TEXT("FAIL"),*(CaptureDir/TEXT("Runtime.txt")));
         FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);

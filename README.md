@@ -9,9 +9,30 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
 - **Source checkout**. Use Windows, Unreal 5.9 with Templates and Feature Packs, Visual Studio C++ build tools and a DirectX 12 SM6 GPU. Double-click `Preview.cmd` to provision the automotive materials, compile the project and launch in a window. The first shader compile can take several minutes.
-- **Film**. Select **Play walkthrough** or press Space. The opening has music and title cards. English narration starts at 0:18. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions.
+- **Film**. Select **Play walkthrough** or press Space. The opening has music and title cards. English narration starts at 0:18. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
+
+## Inside the film
+
+![The body opening, battery, motor, regeneration and final assembly in Unreal](Docs/Juniper.gif)
+
+The chapter markers in the MP4 match the left and right arrow keys in the app. The labels follow the moving assemblies. The camera chapter maps the sensors to the computer.
+
+| Start | Chapter | What to watch |
+| --- | --- | --- |
+| 0:00 | Beneath the light bar | The roof and body lift away from the floor. |
+| 0:18 | Structure and suspension | Look for the battery between the axles, then compare the front wishbones with the rear links. |
+| 0:36 | Inside the battery | Follow cells, busbars and contactors from storage to distribution. |
+| 0:54 | Two ways to charge | Compare onboard AC conversion with DC fast charging. |
+| 1:12 | Moving heat | Trace the plates, pump and valve that move heat through the car. |
+| 1:30 | The rear drive unit | Watch the inverter, copper windings and magnetic rotor separate. |
+| 1:48 | The front drive unit | Watch the two gear meshes transmit motion to the differential. |
+| 2:06 | Driving and regeneration | Watch the arrows reverse during deceleration. |
+| 2:24 | How the car sees | Separate the road cameras from the inward-facing driver monitor. |
+| 2:42 | From vision to motion | Follow the controls back to the complete vehicle. |
 
 ## Explore
+
+Search the [component guide](Docs/Components.md) for any of the 177 selectable assemblies. Each entry explains what the part does and which view to open first.
 
 | System | What to try |
 | --- | --- |
@@ -65,4 +86,6 @@ Use `Tools\Capture.ps1` after building for sixteen offscreen views and runtime c
 .\Tools\Package.ps1 -Configuration Development -NoZip
 ```
 
-A standalone Windows build goes in a time-stamped directory under Saved/Packages. Run `.\Tools\VerifyPackage.ps1 -WindowsFolder <path-to-Development\Windows>` after packaging to capture the views and promote a build with a clean log. Remove `-NoZip` from the packaging command for a ZIP and checksum. Generated engine files and template assets stay local. The project has no public release.
+A standalone Windows build goes in a time-stamped directory under Saved/Packages. Run `.\Tools\VerifyPackage.ps1 -WindowsFolder <path-to-Development\Windows>` after packaging to capture the views and promote a build with a clean log. Run `.\Tools\ArchiveVerified.ps1` to create a ZIP and SHA256 checksum from that exact build. Generated engine files and template assets stay local. The project has no public release.
+
+See [verification and export](Docs/Verification.md) for the Windows checks, MP4 commands and accuracy limits.

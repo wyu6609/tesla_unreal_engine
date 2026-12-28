@@ -63,7 +63,7 @@ void AFluxController::BeginPlay()
 void AFluxController::FlushPressedKeys()
 {
     Super::FlushPressedKeys();
-    bHeld=false; Press=-1;
+    ReleasePointer();
 }
 void AFluxController::EndPlay(const EEndPlayReason::Type Reason)
 {

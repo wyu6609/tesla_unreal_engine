@@ -32,6 +32,8 @@ if (!$Film) {
 }
 if ((Get-ChildItem -LiteralPath $dir -Filter 'Film????.jpg').Count -ne 4320) { throw "Incomplete frames in $dir" }
 $movie = Join-Path $dir 'Model-Y-Juniper.mp4'
-& $FFmpeg -v error -framerate 24 -i "$dir\Film%04d.jpg" -i "$root\Content\Flux\Data\Tour.wav" -c:v libx264 -threads 4 -crf 18 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k $movie
+$meta = Join-Path $dir 'Chapters.ffmeta'
+& "$PSScriptRoot\Chapters.ps1" -OutputFile $meta
+& $FFmpeg -v error -nostdin -framerate 24 -i "$dir\Film%04d.jpg" -i "$root\Content\Flux\Data\Tour.wav" -f ffmetadata -i $meta -map 0:v:0 -map 1:a:0 -map_metadata 2 -map_chapters 2 -c:v libx264 -threads 4 -crf 18 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k $movie
 if ($LASTEXITCODE) { throw "Encoding failed, frames preserved in $dir" }
 Write-Host "Movie saved at $movie"

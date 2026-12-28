@@ -144,12 +144,48 @@ void AFluxHUD::DrawHUD()
             Label(X+33,Y+7,Flow,11.6f,White,true,false,188);
         }
     }
-    if(C->bTour&&(C->Chapter==5||C->Chapter==6))
+    // Each cue identifies one real mesh. Anchor the callout to the moving
+    // assembly so it follows the user's camera and the exploded coordinates.
+    if(C->bTour&&C->Chapter>0&&C->Chapter!=8)
     {
+        struct FPointerLabel { const TCHAR* Key; const TCHAR* Label; };
+        const FPointerLabel Targets[]={
+            {TEXT("packTray"),TEXT("Underfloor battery")},{TEXT("fl_upper"),TEXT("Front wishbone")},{TEXT("rl_links"),TEXT("Rear links")},
+            {TEXT("cells"),TEXT("Cell sample")},{TEXT("moduleBus"),TEXT("Module busbars")},{TEXT("mainContactors"),TEXT("Contactors")},
+            {TEXT("inlet"),TEXT("Charge port")},{TEXT("pcs"),TEXT("Onboard charger")},{TEXT("fastContactor"),TEXT("Fast-charge contactor")},
+            {TEXT("packCooling"),TEXT("Heat spreaders")},{TEXT("packPump"),TEXT("Coolant pump")},{TEXT("octovalve"),TEXT("Octovalve")},
+            {TEXT("rear_inverter"),TEXT("Traction inverter")},{TEXT("rear_windings"),TEXT("Stator windings")},{TEXT("rear_rotor"),TEXT("Rotor and shaft")},
+            {TEXT("front_rotor"),TEXT("Induction rotor")},{TEXT("front_windings"),TEXT("Stator windings")},{TEXT("front_diff"),TEXT("9:1 reduction")},
+            {TEXT("fl_cv"),TEXT("Half shaft")},{TEXT("rear_inverter"),TEXT("Return to DC")},{TEXT("rl_caliper"),TEXT("Friction brake")},
+            {nullptr,nullptr},{nullptr,nullptr},{nullptr,nullptr},
+            {TEXT("steerWheel"),TEXT("Steering input")},{TEXT("aiComputer"),TEXT("Car computer")},{nullptr,nullptr}
+        };
         const double T=C->Time-18.*C->Chapter;
-        const FString Tag=T<5.8?(C->Chapter==5?TEXT("Inverter"):TEXT("Induction rotor")):T<11.7?TEXT("Stator windings"):
-            (C->Chapter==5?TEXT("Rotor shaft"):TEXT("9:1 reduction"));
-        Label(W-169,48,Tag,14,Ice,true,true);
+        const auto Target=Targets[3*(C->Chapter-1)+(T<5.8?0:T<11.7?1:2)];
+        if(Target.Key)
+        {
+            const auto* Part=C->Parts.FindByPredicate([&](const auto& P){return P.Key==Target.Key&&P.Mesh->IsVisible();});
+            FVector2D P;
+            if(Part&&C->ProjectWorldLocationToScreen(Part->Mesh->GetComponentLocation(),P))
+            {
+                P/=S;
+                const float Bottom=H-(C->bFilm?128.f:194.f);
+                const float Width=Service->Measure(FString(Target.Label),Font(12.f,true)).X/S+32.f;
+                if(P.X>10&&P.X<W-10&&P.Y>105&&P.Y<Bottom)
+                {
+                    const bool Left=P.X<W*.5;
+                    const float A=FMath::Clamp(float(P.X)+(Left?(-Width-62.f):62.f),24.f,W-Width-24.f);
+                    const float B=FMath::Clamp(float(P.Y)-(P.Y<225?-92.f:109.f),118.f,Bottom-38.f);
+                    const float End=Left?A+Width:A;
+                    Line(P.X,P.Y,End,B+18,Black,4.f);
+                    Line(P.X,P.Y,End,B+18,Ice,1.8f);
+                    Box(P.X-7,P.Y-7,14,14,White,7);
+                    Box(P.X-5,P.Y-5,10,10,Blue,5);
+                    Box(A,B,Width,36,Black,8);
+                    Label(A+Width*.5f,B+8,Target.Label,12,White,true,true);
+                }
+            }
+        }
     }
     // Project the signal diagram from the same moving part pivots as the model.
     // Lines describe information flow only. They are not a harness diagram.

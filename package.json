@@ -2,6 +2,9 @@
   "name": "flux-model-y",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "export": "node Tools/Export.mjs", "test": "node --test Tools/Test.mjs" },
+  "scripts": {
+    "export": "node Tools/Export.mjs && node Tools/Index.mjs",
+    "test": "node --test Tools/Test.mjs && node Tools/Index.mjs --check"
+  },
   "devDependencies": { "three": "0.180.0" }
 }

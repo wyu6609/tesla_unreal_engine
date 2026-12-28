@@ -16,12 +16,15 @@ bool AFluxController::Seeing(const FAssembly& P) const
     {
         case Vehicle: return true;
         case Cut: return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
-        case Chassis: return G==TEXT("structure")||G==TEXT("suspension")||
+        case Chassis: return (bTour&&Chapter==1&&Time<23.8&&G==TEXT("pack")&&!Open)||G==TEXT("structure")||G==TEXT("suspension")||
             (G==TEXT("wheels")&&!K.EndsWith(TEXT("_tire"))&&!K.EndsWith(TEXT("_cover"))&&!K.EndsWith(TEXT("_rim")));
         case Pack: return G==TEXT("pack")&&!Open;
         case Charge: return G==TEXT("charging")||(G==TEXT("pack")&&!Open);
         case Cooling: return G==TEXT("thermal")||K==TEXT("packCooling")||K==TEXT("compressorHV");
         case BackDrive: case FrontDrive:
+            // The front inverter sits between the camera and both gear planes.
+            // Keep it on the interactive assembly and cut it away for the film.
+            if(bTour&&K==TEXT("front_inverter"))return false;
             return G==(View==BackDrive?TEXT("rear"):TEXT("front"))&&(!Open||(!bTour&&Spread>.08))&&(!bTour||!K.EndsWith(TEXT("_cv")));
         case Vision: return (G==TEXT("sensors")&&K!=TEXT("windCamCover")&&!K.StartsWith(TEXT("repeater")))||
             K==TEXT("aiComputer")||(K==TEXT("aiCover")&&Spread>.03)||K==TEXT("computerCooling");

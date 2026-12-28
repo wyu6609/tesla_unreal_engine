@@ -88,3 +88,17 @@ test('Documentary timing and audio format',()=>{
     assert(peak>1000&&peak<32767);
   }
 });
+
+test('Every moving documentary label resolves to the exported geometry',()=>{
+  const hud=readFileSync(new URL('../Source/Flux/HUD.cpp',import.meta.url),'utf8');
+  const table=hud.split('const FPointerLabel Targets[]={')[1].split('};')[0];
+  const targets=[...table.matchAll(/\{(?:TEXT\("([^"]+)"\),TEXT\("([^"]+)"\)|nullptr,nullptr)\}/g)];
+  const tour=JSON.parse(read('Tour.json'));
+  assert.equal(targets.length,(tour.length-1)*3);
+  for(const [i,[,key,name]] of targets.entries()){
+    const scene=Math.floor(i/3)+1;
+    if(scene===8||i===26){assert.equal(key,undefined);continue;}
+    assert(key && Object.hasOwn(boxes,key),tour[scene][0]+': '+key);
+    assert(name?.trim().length>2,key);
+  }
+});

@@ -82,7 +82,9 @@ public:
     void Action(int32 Index);
     void Pick();
     void Tour(double Seconds);
-    void Direct();
+    void Direct(bool bSeek=false);
+    void SyncSound();
+    void ReleasePointer();
     void Inputs(double Dt);
     void Capture();
     int32 Hover() const;
