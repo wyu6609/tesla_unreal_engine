@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "export": "node Tools/Export.mjs && node Tools/Index.mjs",
-    "test": "node --test Tools/Test.mjs && node Tools/Index.mjs --check"
+    "test": "node --test Tools/Test.mjs Tools/DatumCheck.mjs && node Tools/Index.mjs --check"
   },
-  "devDependencies": { "three": "0.180.0" }
+  "devDependencies": {
+    "three": "0.180.0"
+  }
 }

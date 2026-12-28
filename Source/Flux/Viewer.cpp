@@ -40,16 +40,17 @@ void AFluxController::BeginPlay()
     Choose(Vehicle);
     bProof=FParse::Param(FCommandLine::Get(),TEXT("FluxProof"));
     bFilm=FParse::Param(FCommandLine::Get(),TEXT("FluxFilm"));
+    bAudioCheck=FParse::Param(FCommandLine::Get(),TEXT("FluxAudioCheck"));
     FString Locale;
-    if(!bProof&&!bFilm&&GConfig)GConfig->GetString(TEXT("Flux.Viewer"),TEXT("Language"),Locale,GGameUserSettingsIni);
+    if(!bProof&&!bFilm&&!bAudioCheck&&GConfig)GConfig->GetString(TEXT("Flux.Viewer"),TEXT("Language"),Locale,GGameUserSettingsIni);
     FParse::Value(FCommandLine::Get(),TEXT("FluxLocale="),Locale);
     for(int32 I=0;I<FluxLanguageCount;++I)
         if(Locale==FluxLanguages[I].Code){SetLanguage(I,false);break;}
-    if(bProof||bFilm)
+    if(bProof||bFilm||bAudioCheck)
     {
         bShowMouseCursor=false;
         if(!FParse::Value(FCommandLine::Get(),TEXT("FluxCaptureDir="),CaptureDir))
-            CaptureDir=FPaths::ProjectSavedDir()/(bFilm?TEXT("Film"):TEXT("Proof"));
+            CaptureDir=FPaths::ProjectSavedDir()/(bFilm?TEXT("Film"):bAudioCheck?TEXT("AudioProof"):TEXT("Proof"));
         IFileManager::Get().MakeDirectory(*CaptureDir,true);
     }
     if(bFilm)
@@ -81,8 +82,66 @@ void AFluxController::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if(!bReady) return;
     if(bFilm){Dt=1.f/24.f;Time=Frame/24.;Direct();}
+    else if(bAudioCheck)VerifyLiveAudio(Dt);
     else if(!bProof)Inputs(Dt);
     UpdateScene(Dt);
     UpdateCamera(Dt);
     Capture();
+}
+
+void AFluxController::VerifyLiveAudio(float Dt)
+{
+    if(bTour)AdvanceTour(Dt);
+    if((AudioCheckAge+=Dt)<1.1)return;
+    AudioCheckAge=0.;
+    auto Check=[this](bool Passed,const TCHAR* What){
+        bAudioCheckPassed&=Passed;
+        UE_LOG(LogTemp,Display,TEXT("Flux Audio QA %s: %s"),What,Passed?TEXT("PASS"):TEXT("FAIL"));
+    };
+    auto SelectAtTime=[&](int32 L){
+        const double Before=Time;
+        Check(SetLanguage(L,false)&&Language==L&&Time==Before,TEXT("language switch preserves tour position"));
+    };
+    if(AudioCheckStep==0)
+    {
+        SetLanguage(FluxEnglish,false);
+        Tour(1.);
+    }
+    else if(AudioCheckStep<=FluxLanguageCount)
+    {
+        Check(bSound&&Audio.IsPlaying()&&!Waiting(),FluxLanguages[Language].Code);
+        const auto* Stream=Audio.Stream();
+        const double Before=Time;
+        ZoomHold=.48;Zoom=1.14;AdvanceTour(.10);
+        Check(Audio.Stream()==Stream&&Audio.IsPlaying()&&!Waiting()&&FMath::IsNearlyEqual(Time,Before+.10),TEXT("zoom in leaves active audio stream uninterrupted"));
+        ZoomHold=.48;Zoom=1./1.14;AdvanceTour(.10);
+        Check(Audio.Stream()==Stream&&Audio.IsPlaying()&&!Waiting()&&FMath::IsNearlyEqual(Time,Before+.20),TEXT("zoom out leaves active audio stream uninterrupted"));
+        ZoomHold=0.;
+        if(AudioCheckStep<FluxLanguageCount)
+        {
+            SelectAtTime(AudioCheckStep);
+        }
+        else Action(PauseTour);
+    }
+    else if(AudioCheckStep==FluxLanguageCount+1)
+    {
+        Check(bPaused&&Audio.IsPaused(),TEXT("manual pause reaches active audio component"));
+        const double Before=Time;
+        ZoomHold=.48;Zoom=1.4;AdvanceTour(.10);
+        Check(Time==Before&&Audio.IsPaused(),TEXT("zoom preserves deliberate audio pause"));
+        SelectAtTime(FluxEnglish);
+    }
+    else if(AudioCheckStep==FluxLanguageCount+2)
+    {
+        Check(bPaused&&Audio.IsPaused(),TEXT("language switch retains deliberate pause"));
+        Action(PauseTour);
+    }
+    else
+    {
+        Check(!Waiting()&&Audio.IsPlaying(),TEXT("resume after paused language switch"));
+        Action(StopTour);
+        FFileHelper::SaveStringToFile(bAudioCheckPassed?TEXT("PASS"):TEXT("FAIL"),*(CaptureDir/TEXT("AudioRuntime.txt")));
+        FPlatformMisc::RequestExitWithStatus(false,bAudioCheckPassed?0:1);
+    }
+    ++AudioCheckStep;
 }

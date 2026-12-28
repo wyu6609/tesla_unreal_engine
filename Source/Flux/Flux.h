@@ -155,6 +155,10 @@ public:
     void ReleasePointer();
     void Inputs(double Dt);
     void AdvanceTour(double Dt);
+    void VerifyLiveAudio(float Dt);
+    bool bAudioCheck=false, bAudioCheckPassed=true;
+    int32 AudioCheckStep=0;
+    double AudioCheckAge=0.;
     void Capture();
     int32 Hover() const;
     // Camera zoom never stalls the narration or film clock.

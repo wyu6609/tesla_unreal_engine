@@ -61,7 +61,7 @@ These are descriptive names for the educational model. They do not identify repl
 | Right rear inner wheelhouse | The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure. |
 | Windshield header | The front roof crossmember ties both windshield pillars together and supports the edge of the glass. |
 | Left roof longitudinal | The shaped roof rail follows the cabin roofline. It joins the hinge, center and rear quarter pillars, supporting the panoramic glass opening. |
-| Roof center bow | A transverse roof reinforcement connects the left and right roof rails near the center pillars. |
+| Roof center bow | A transverse roof reinforcement connects the left and right roof rails at the aft edge of the panoramic opening. |
 | Right roof longitudinal | The shaped roof rail follows the cabin roofline. It joins the hinge, center and rear quarter pillars, supporting the panoramic glass opening. |
 | Rear roof header | A crossmember joins the rear roof rails and supports the upper liftgate opening. |
 

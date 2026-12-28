@@ -261,8 +261,10 @@ export function axles(T, add) {
           arm('satin',u,v,111,34);
           for(const i of [-1,1]) rod('satin',P(115+i*42,238,361),P(55+i*29,238,662),9);
           const seat=P(97,246,493);
+          // Formed spring pocket with a raised annular rubber isolator.
           rod('satin',seat,[seat[0],seat[1]-24,seat[2]],71,44,64);
-          rod('rubber',seat,[seat[0],seat[1]+10,seat[2]],63,44);
+          put('satin',new T.TorusGeometry(60,9,10,48).rotateX(Math.PI/2),seat);
+          put('rubber',new T.TorusGeometry(54,7,10,48).rotateX(Math.PI/2),[seat[0],seat[1]+10,seat[2]]);
         } else rod('cast',u,v,20,16,15);
         joint(u,25);joint(v,18);
       }
@@ -663,13 +665,19 @@ export function axles(T, add) {
     block('cast',[6,262,s*809],[2114,135,114],11);
     for(const h of [215,257,299]) block('steel',[6,h,s*866],[2040,15,11],3);
     for(let i=-9;i<=9;i++) disc('satin',[i*104,279,s*867],5,6,12);
+    // Eight illustrative pack mounting bosses on the inner side of each sill.
+    for(let i=0;i<8;i++){
+      const x=-875+i*250;
+      block('cast',[x,253,s*775],[68,43,48],6);
+      disc('steel',[x,231,s*775],15,8,24);
+    }
     for(const k of [-1,1]) {
       block('steel',[980*k,262,s*809],[80,149,119],7);
       disc('rubber',[980*k,257,s*871],18,8,24);
     }
   }
-  for(const [u,label] of [[-591,'Front'],[325,'Rear']]) {
-    part('structure','seatbeam_'+label.toLowerCase(),label+' seat crossmember','This crossmember connects the rockers above the battery pack and distributes seat and body loads.',[u*.15,142,0]);
+  for(const [u,label] of [[-175,'Front'],[245,'Rear']]) {
+    part('structure','seatbeam_'+label.toLowerCase(),label+' seat crossmember','This crossmember connects the rockers above the battery pack and distributes seat and body loads.',[(label==='Front'?-591:325)*.15,142,0]);
     block('cast',[u,329,0],[102,42,1594],6);
     for(const s of [-1,1]) block('steel',[u+45*s,330,0],[8,45,1544],2);
   }

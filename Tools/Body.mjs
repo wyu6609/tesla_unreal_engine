@@ -258,8 +258,8 @@ export function body(T, add) {
   for(const [x1,x2,key,title,desc,offset,material] of [
     [nose,-944,'hood','Front trunk lid','The hood closes the storage compartment above the front drive and thermal hardware.',[-470,620,0],'paint'],
     [-944,-140,'screenFront','Windshield','The raked windshield shelters the cabin. Two outward-facing cameras look through the top of the glass.',[-322,775,0],'glass'],
-    [-140,1130,'sunroof','Panoramic glass roof','The fixed glass panel brings daylight into the cabin between the roof rails.',[0,940,0],'roof'],
-    [1130,1890,'screenRear','Rear roof glass','The curved backlight carries the roof line over the rear seat to the trunk.',[299,768,0],'roof'],
+    [-140,1400,'sunroof','Panoramic glass roof','The fixed glass panel brings daylight into the cabin between the roof rails.',[0,940,0],'roof'],
+    [1400,1890,'screenRear','Rear roof glass','The curved backlight carries the roof line over the rear seat to the trunk.',[299,768,0],'roof'],
     [1890,tail,'deck','Rear liftgate','The powered liftgate closes the luggage compartment. A raised trailing edge shapes the air leaving the car.',[486,564,0],'paint']
   ]){
     part(key,title,desc,offset);
@@ -560,7 +560,13 @@ export function body(T, add) {
   }
   interior('carpet','Cabin floor','The flat floor covers the battery enclosure and provides mounting space for the seat rails.',[0,209,0]);
   box('fabric',[-187,295,0],[1494,30,1580],14);
-  for(const s of [-1,1])box('black',[34,356,s*395],[456,68,389],23);
+    for(const s of [-1,1]){
+      box('black',[34,356,s*395],[456,68,389],23);
+      // Riser feet connect the seat rail platforms to the steel crossmembers.
+      for(const x of [-175,245])for(const z of [245,545]){
+        box('cast',[x,342,s*z],[55,40,48],4);
+      }
+    }
   box('black',[782,478,0],[411,47,1280],22);
   box('fabric',[-754,466,0],[27,374,1540],12,.22);
   box('fabric',[809,436,0],[514,38,1495],18);
@@ -584,7 +590,13 @@ export function body(T, add) {
     }
     interior('seatFront'+L,loc+'front seat','The front seat slides along floor rails. The shaped cushion, side bolsters and head restraint locate and support the occupant.',[0,484,s*292]);
     const z=395*s;
-    for(const q of [-1,1])box('satin',[30,356,z+q*150],[440,42,34],8);
+      for(const q of [-1,1]){
+        box('satin',[30,356,z+q*150],[440,42,34],8);
+        for(const x of [-175,235]){
+          box('cast',[x,333,z+q*150],[58,25,46],5);
+          output(new T.CylinderGeometry(10,10,5,18).translate(x,380,z+q*150),'chrome');
+        }
+      }
     box('black',[35,388,z],[422,80,452],35);
     box('leather',[2,462,z],[480,119,468],55,-.073);
     box('fabric',[-22,508,z],[390,39,300],18,-.07);

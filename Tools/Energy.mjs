@@ -39,7 +39,7 @@ export function energy(T, add) {
   function part(...args) { flush(); tag=args; }
   function put(m,g,p=[0,0,0]) {
     if(!bucket.has(m)) bucket.set(m,[]);
-    const y = tag[0]==='pack' ? p[1]+27 : p[1]; // tray bottom at 167 mm unladen
+    const y = tag[0]==='pack' ? p[1]+27 : p[1]; // illustrative pack datum, not measured factory mounting height
     bucket.get(m).push(g.translate(p[0],y,p[2]));
   }
   function box(m,p,size,r=0) {
@@ -85,15 +85,31 @@ export function energy(T, add) {
 
   // The seal and lid lift independently. The tray descends to uncover the module undersides.
   part('pack','packTray','Battery enclosure','The liquid-cooled lithium-ion pack supplies a nominal 345 V DC. Its low, sealed tray protects the cells from road debris and lowers the center of mass.',[0,-670,0]);
-  shell('cast',147,14,4);
+  shell('cast',155,14,4);
+  // Local underbody protection reaches the published 167 mm clearance;
+  // the main battery floor is higher. Service ride-height pads differ.
+  for(const s of both){
+    box('steel',[0,148,s*624],[1740,16,36],4);
+    for(const [x,y] of [[-825,161],[825,159]]){
+      box('cast',[x,y,s*650],[58,8,48],4);
+    }
+  }
   for(const s of both) {
     box('steel',[s*985,204,0],[26,106,1308],7);
     box('cast',[0,204,s*705],[1866,106,36],7);
     box('steel',[0,249,s*725],[1864,16,20],4);
     for(const t of both) put('steel',new T.BoxGeometry(109,106,23).rotateY(.88*t*s),[956*s,204,683*t]);
     for(let k=-8;k<=8;k++) box('steel',[110*k,192,721*s],[12,78,10],3);
+    // Vehicle-side mounting flange and eight independently visible bolt heads.
+    // These positions are illustrative; do not equate them to collision datums.
+    for(let i=0;i<8;i++){
+      const x=-875+i*250;
+      box('cast',[x,199,s*750],[76,10,78],5);
+      cyl('steel',[x,191,s*775],17,5,'y',24);
+      cyl('chrome',[x,186,s*775],9,8,'y',6);
+    }
   }
-  for(let k=-5;k<=5;k++) box('steel',[k*172,155,0],[45,4,1370]);
+  for(let k=-5;k<=5;k++) box('steel',[k*172,159,0],[45,4,1240]);
   part('pack','packSeal','Perimeter seal','A continuous gasket separates the cell compartment from moisture and dirt at the lid joint.',[0,-530,0]);
   for(const s of both) {
     box('rubber',[s*985,259,0],[17,4,1300]);
