@@ -18,6 +18,10 @@ if (!$EngineRoot) {
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'Flux.uproject'
 $guide = Join-Path $root 'Docs\Windows.md'
+$master = Join-Path $root 'Docs\Model-Y-Juniper.mp4'
+if (!(Test-Path -LiteralPath $master -PathType Leaf) -or (Get-Item -LiteralPath $master).Length -lt 1024) {
+    throw 'Missing offline MP4. Restore Docs/Model-Y-Juniper.mp4 or run Tools/Capture.ps1 -DownloadMaster.'
+}
 $uat = Join-Path $EngineRoot 'Engine\Build\BatchFiles\RunUAT.bat'
 $redist = 'Engine\Extras\Redist\en-us\vc_redist.x64.exe'
 if (!(Test-Path -LiteralPath $uat -PathType Leaf)) { throw 'Supply -EngineRoot with the path to UE_5.9.' }
@@ -84,6 +88,15 @@ foreach ($variant in $variants) {
     if (!(Test-Path -LiteralPath $installer -PathType Leaf)) {
         [void][IO.Directory]::CreateDirectory((Split-Path $installer -Parent))
         Copy-Item -LiteralPath (Join-Path $EngineRoot $redist) -Destination $installer
+    }
+    # An incremental build can reuse a receipt from before the master existed.
+    $offline = Join-Path $windows 'Flux\Docs\Model-Y-Juniper.mp4'
+    if (!(Test-Path -LiteralPath $offline -PathType Leaf)) {
+        [void][IO.Directory]::CreateDirectory((Split-Path $offline -Parent))
+        Copy-Item -LiteralPath $master -Destination $offline
+    }
+    if ((Get-FileHash -LiteralPath $master).Hash -ne (Get-FileHash -LiteralPath $offline).Hash) {
+        throw 'Packaged MP4 differs from the approved master.'
     }
     Copy-Item -LiteralPath $guide -Destination $windows
     @(

@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "FluxAudio.h"
+#include "Async/Future.h"
 #include "Flux.generated.h"
 
 class UProceduralMeshComponent;
@@ -46,7 +47,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, BodyFrame, ToggleLanguage, JumpChapter=160, ChooseLanguage=200, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, BodyFrame, ToggleLanguage, DownloadMovie, RevealMovie, JumpChapter=160, ChooseLanguage=200, InspectMatch=1200
 };
 
 UCLASS()
@@ -143,6 +144,13 @@ public:
     int32 ChapterCursor=0;
     int32 ChapterCount() const { return Cues.Num()/3; }
     FFluxAudio Audio;
+    TFuture<FString> MovieCopy;
+    FString SavedMovie;
+    double MovieNoticeUntil=0.;
+    bool bMovieCheck=false;
+    void DownloadFilm();
+    void PollDownload();
+    void RevealFilm();
     FString CaptureDir, Fault;
     FVector Pan=FVector::ZeroVector, Pivot=FVector::ZeroVector;
     FVector2D Pointer, Down, Last;
@@ -171,7 +179,10 @@ public:
     void Capture();
     int32 Hover() const;
     // Camera zoom never stalls the narration or film clock.
-    bool Waiting() const { return bPaused || bChapters || bHeld; }
+    bool Waiting() const
+    {
+        return bPaused || bChapters || (bHeld && Press!=DownloadMovie && Press!=RevealMovie);
+    }
     bool Seeing(const FAssembly& Part) const;
     void SetProgress();
 };

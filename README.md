@@ -12,6 +12,12 @@ Browse the engineering drawings, compare body measurements in the [fit checker](
 
 [![Animated tour of the Juniper research dashboard, drawings and measurement tools](Docs/ResearchDashboard.gif)](https://wyu6609.github.io/tesla_unreal_engine/)
 
+## Save the walkthrough
+
+Choose **Download MP4** in the top toolbar or during the walkthrough. The app saves the full three-minute [Model Y film](Docs/Model-Y-Juniper.mp4) to Windows Downloads, even offline. Select **Show in folder** to find the file. Repeated downloads keep the earlier copies.
+
+The film follows the original camera path in 1080p at 24 fps. It includes ten chapters and the music mix under all five narrations. Choose English, Cantonese, Hindi, Bengali or Mandarin and a separate subtitle track in a compatible video player. The labels in the picture are in English.
+
 ## Run the viewer
 
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
@@ -23,7 +29,7 @@ Browse the engineering drawings, compare body measurements in the [fit checker](
 
 ![The body opening, battery, motor, regeneration and final assembly in Unreal](Docs/Juniper.gif)
 
-The GIF and previously exported MP4 show the earlier viewer; the latest structure, interface and opening narration are in the verified interactive build.
+The GIF shows an earlier viewer. The included MP4 uses the current glass walkthrough and opening narration.
 
 During playback, open [Chapters](Docs/Chapters.jpg) with **K**. Click a title or use the up and down arrows and Enter. **Esc** closes the list without seeking. The viewer holds the frame while you choose and keeps a manual pause after a jump. Timeline ticks and the left and right arrows follow the same chapter starts as the MP4. The labels follow the moving assemblies. The camera chapter maps the sensors to the computer.
 
@@ -97,7 +103,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for 39 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for 39 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files. To rebuild the multilingual download, use `-DownloadMaster` with a current executable, then package again. See [the offline master workflow](Docs/Verification.md#offline-mp4).
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip

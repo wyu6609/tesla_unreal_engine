@@ -3,12 +3,21 @@ param(
     [string]$EngineRoot = $env:UE_ROOT,
     [string]$Executable,
     [switch]$Film,
+    [switch]$DownloadMaster,
     [string]$FFmpeg = 'ffmpeg',
     [int]$Width = 1600,
     [int]$Height = 900
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+if ($DownloadMaster) {
+    $Film = $true
+    $Width = 1920
+    $Height = 1080
+    if (!(Get-Command $FFmpeg -CommandType Application -ErrorAction SilentlyContinue)) {
+        throw 'Pass -FFmpeg with the encoder path.'
+    }
+}
 $mode = if ($Film) { 'Film' } else { 'Proof' }
 $dir = Join-Path $root ("Saved\"+$mode+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 [void][IO.Directory]::CreateDirectory($dir)
@@ -22,6 +31,7 @@ if (!$Executable) {
     $arguments += @('"' + (Join-Path $root 'Flux.uproject') + '" -game')
 }
 $arguments += @('-windowed','-ForceRes',"-ResX=$Width","-ResY=$Height",'-unattended','-NoLiveCoding','-nop4','-nosplash','-nosound','-RenderOffscreen','-NoScreenMessages',"-Flux$mode",('-FluxCaptureDir="' + $dir + '"'),'-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False')
+if ($DownloadMaster) { $arguments += '-FluxSoftCaptions' }
 $process = & "$PSScriptRoot\Invoke-FluxQA.ps1" -Executable $Executable -GameArguments $arguments
 if ($process.ExitCode) { throw "$mode exited with $($process.ExitCode)" }
 if (!$Film) {
@@ -31,6 +41,10 @@ if (!$Film) {
     return
 }
 if ((Get-ChildItem -LiteralPath $dir -Filter 'Film????.jpg').Count -ne 4320) { throw "Incomplete frames in $dir" }
+if ($DownloadMaster) {
+    & "$PSScriptRoot\MuxFilm.ps1" -Frames $dir -OutputFile "$root\Docs\Model-Y-Juniper.mp4" -FFmpeg $FFmpeg
+    return
+}
 $movie = Join-Path $dir 'Model-Y-Juniper.mp4'
 $meta = Join-Path $dir 'Chapters.ffmeta'
 & "$PSScriptRoot\Chapters.ps1" -OutputFile $meta

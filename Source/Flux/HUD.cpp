@@ -1,5 +1,6 @@
 #include "Flux.h"
 #include "FluxText.h"
+#include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
@@ -82,6 +83,31 @@ void AFluxHUD::DrawHUD()
         Box(X,Y-2,DX,4,Hot);
         Box(X,Y-2,DX*Alpha,4,Ice);
         Box(X+DX*Alpha-7,Y-7,14,14,White,7);
+    };
+    // Keep the film control off captured frames and out of modal input layers.
+    auto MovieButton=[&](float X)
+    {
+        if(C->bFilm||C->bChapters||C->bFinder||C->bLanguageMenu)return;
+        constexpr float Y=31.f, Width=170.f;
+        const bool Busy=C->MovieCopy.IsValid();
+        const bool Over=Hit(X,Y,Width,42,DownloadMovie);
+        Box(X,Y,Width,42,Over&&!Busy?Hot:Tile,12);
+        const FLinearColor Ink=Busy?Mute:Ice;
+        const float A=X+22,B=Y+20;
+        Line(A,B-8,A,B+3,Ink,2);
+        Line(A-5,B-2,A,B+3,Ink,2);
+        Line(A+5,B-2,A,B+3,Ink,2);
+        Line(A-7,B+7,A+7,B+7,Ink,2);
+        Label(X+Width*.5f+12,Y+11,Busy?TEXT("Saving MP4"):TEXT("Download MP4"),12,Busy?Sub:White,true,true,Width-45);
+        if(Busy||C->MovieNoticeUntil<=FPlatformTime::Seconds())return;
+        const bool OK=!C->SavedMovie.IsEmpty();
+        const float Left=FMath::Clamp(X+Width-370.f,25.f,W-395.f);
+        const bool Hover=Hit(Left,82,370,68,OK?RevealMovie:DownloadMovie);
+        Box(Left,82,370,68,Hover?Tile:Black,12);
+        Box(Left+14,99,3,34,OK?Green:Ice,1);
+        Label(Left+29,90,OK?TEXT("Saved to Downloads"):TEXT("Could not save MP4"),13,White,true,false,203);
+        Label(Left+29,116,OK?FPaths::GetCleanFilename(C->SavedMovie):TEXT("Check disk space and the included film"),10,Sub,false,false,210);
+        Label(Left+301,106,OK?TEXT("Show in folder"):TEXT("Retry"),11,Ice,true,true,114);
     };
     auto LanguageMenu=[&]()
     {
@@ -298,16 +324,18 @@ void AFluxHUD::DrawHUD()
         }
         const FString Flow=Port?TEXT("Inlet to pack"):C->bFrictionOnly?TEXT("Friction brakes only"):!Active?TEXT("Hold W for power flow"):Mixed?TEXT("Regen + friction brakes"):
             Recover?TEXT("Motors to battery"):TEXT("Battery to motors");
+        // Keep the interactive save button clear of the power and charge badges.
+        const float StatusRight=W-(C->bTour&&!C->bFilm?220.f:44.f);
         if(Port&&StagePart&&C->bTour)
         {
-            const float X=W-396;
+            const float X=StatusRight-352;
             Box(X,34,352,48,Black,10);
             Box(X+15,52,12,12,Ink,6);
             Label(X+38,47,Home?TEXT("AC   /   Converted in the car"):TEXT("DC   /   Converted at the station"),13,White,true,false,300);
         }
         else if((Port&&C->bTour)||(!Port&&(!C->bTour||C->Chapter==7)))
         {
-            const float X=C->bTour?W-275:Edge+24,Y=C->bTour?40:103;
+            const float X=C->bTour?StatusRight-231:Edge+24,Y=C->bTour?40:103;
             Box(X,Y,231,33,Black,8);Box(X+13,Y+12,9,9,C->bFrictionOnly?Amber:Active?Ink:Sub,4);
             Label(X+33,Y+7,Flow,11.6f,White,true,false,188);
         }
@@ -569,6 +597,7 @@ void AFluxHUD::DrawHUD()
         Button(W-383,H-62,142,FluxLanguages[C->Language].Name,ToggleLanguage);
         Button(W-231,H-62,84,C->bText?TEXT("CC on"):TEXT("CC off"),ToggleText);
         Button(W-137,H-62,114,TEXT("Exit tour"),StopTour);
+        MovieButton(W-204);
         if(C->bChapters)
         {
             C->Controls.Reset();
@@ -821,6 +850,7 @@ void AFluxHUD::DrawHUD()
         Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
     }
     else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);
+    MovieButton(W-(Rail>0?718.f:1082.f));
     if(C->bFinder)
     {
         C->Controls.Reset();

@@ -40,6 +40,7 @@ void AFluxController::BeginPlay()
     Choose(Vehicle);
     bProof=FParse::Param(FCommandLine::Get(),TEXT("FluxProof"));
     bFilm=FParse::Param(FCommandLine::Get(),TEXT("FluxFilm"));
+    bMovieCheck=bProof&&FParse::Param(FCommandLine::Get(),TEXT("FluxMovieCheck"));
     bAudioCheck=FParse::Param(FCommandLine::Get(),TEXT("FluxAudioCheck"));
     FString Locale;
     if(!bProof&&!bFilm&&!bAudioCheck&&GConfig)GConfig->GetString(TEXT("Flux.Viewer"),TEXT("Language"),Locale,GGameUserSettingsIni);
@@ -55,6 +56,8 @@ void AFluxController::BeginPlay()
     }
     if(bFilm)
     {
+        // The offline multilingual master has selectable subtitle streams.
+        bText=!FParse::Param(FCommandLine::Get(),TEXT("FluxSoftCaptions"));
         UGameViewportClient::OnScreenshotCaptured().AddWeakLambda(this,
             [this](int32 W,int32 H,const TArray<FColor>& Pixels)
             {
@@ -81,6 +84,7 @@ void AFluxController::PlayerTick(float Dt)
 {
     Super::PlayerTick(Dt);
     if(!bReady) return;
+    PollDownload();
     if(bFilm){Dt=1.f/24.f;Time=Frame/24.;Direct();}
     else if(bAudioCheck)VerifyLiveAudio(Dt);
     else if(!bProof)Inputs(Dt);

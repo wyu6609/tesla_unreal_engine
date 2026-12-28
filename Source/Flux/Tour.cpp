@@ -199,6 +199,8 @@ void AFluxController::Action(int32 Index)
         case Spin:bSpin=!bSpin;break;
         case Grid:bGrid=!bGrid;break;
         case ToggleText:bText=!bText;break;
+        case DownloadMovie: DownloadFilm();break;
+        case RevealMovie: RevealFilm();break;
         case Clear:if(bFocus)Inspect(false);Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
         case Focus:Inspect(!bFocus);break;
         case Explode:case Join: Goal=Index==Explode?1.:0.;if(bFocus)Inspect(false);break;
@@ -360,6 +362,67 @@ void AFluxController::Capture()
 {
     if(!bProof&&!bFilm)return;
     if(++Warm<85)return;
+    if(bMovieCheck)
+    {
+        auto Fail=[&]()
+        {
+            UE_LOG(LogTemp,Error,TEXT("Flux MP4 proof failed at step %d"),Shot);
+            FPlatformMisc::RequestExitWithStatus(false,1);
+        };
+        auto CaptureStill=[&](int32 N)
+        {
+            FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("Download%02d.png"),N),false,false);
+        };
+        auto HasButton=[&](int32 Target)
+        {
+            for(const auto& Control:Controls)
+            {
+                if(Control.Action!=Target)continue;
+                Pointer=Control.Box.GetCenter();
+                return Hover()==Target;
+            }
+            return false;
+        };
+        if(Warm>2400){Fail();return;}
+        if(Shot==-1||Shot==3)
+        {
+            if(!HasButton(DownloadMovie)){Fail();return;}
+            CaptureStill(Shot==-1?0:2);
+            ++Shot;
+        }
+        else if(Shot==0||Shot==4)
+        {
+            if(!HasButton(DownloadMovie)){Fail();return;}
+            Action(Hover());
+            if(!MovieCopy.IsValid()){Fail();return;}
+            Action(DownloadMovie); // A second click in the same tick must be ignored.
+            ++Shot;
+        }
+        else if(Shot==1||Shot==5)
+        {
+            if(MovieCopy.IsValid())return;
+            const auto Expected=Shot==1?TEXT("Model-Y-Juniper.mp4"):TEXT("Model-Y-Juniper (1).mp4");
+            if(FPaths::GetCleanFilename(SavedMovie)!=Expected){Fail();return;}
+            // Wait until the completion notice was drawn by the HUD.
+            if(!HasButton(RevealMovie))return;
+            if(Shot==5&&(!bTour||!bPaused||Time!=63.)){Fail();return;}
+            CaptureStill(Shot==1?1:3);
+            ++Shot;
+        }
+        else if(Shot==2)
+        {
+            MovieNoticeUntil=0.;
+            Tour(63.); // AC badge shares the toolbar with the save button.
+            bPaused=true;
+            ++Shot;
+        }
+        else
+        {
+            if(!FFileHelper::SaveStringToFile(TEXT("PASS"),*(CaptureDir/TEXT("Download.txt")))){Fail();return;}
+            FPlatformMisc::RequestExit(false);
+        }
+        return;
+    }
     // Exercise chapter entry, detail framing and full material restoration
     // through the same controller used by interactive and film playback.
     if(bProof&&FParse::Param(FCommandLine::Get(),TEXT("FluxContextProof")))

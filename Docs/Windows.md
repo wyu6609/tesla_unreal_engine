@@ -2,6 +2,14 @@
 
 Use **Windowed.cmd** in the extracted Windows folder for a 1280 × 720 window. Keep Flux.exe, Engine and Flux together. The packaged build includes its own Unreal runtime. The editor is needed only for development. If Windows reports a missing Visual C++ runtime, use the bundled Microsoft redistributable in Engine/Extras/Redist/en-us.
 
+## Download MP4
+
+Choose **Download MP4** in the toolbar or in the upper right of the walkthrough. You can save the whole animation from any chapter, including while paused. The app works offline. It copies the finished three-minute movie to Windows Downloads and offers **Show in folder**. Later saves add a number, so each copy is preserved.
+
+The MP4 contains 1080p video, ten chapters and five narration mixes with background music. English is the default. Choose English, Cantonese, Hindi, Bengali or Mandarin audio and captions separately in a player with track selection. The component labels in the picture stay in English. The movie follows the planned camera path regardless of your current zoom or view.
+
+If saving fails, check free space and make sure the extracted folder still contains `Flux\Docs\Model-Y-Juniper.mp4`. Choose **Retry**.
+
 ## Explore the vehicle
 
 Choose an assembly in the left panel. Click a part to open its description, then use **Inspect part** to isolate it. Click **Show system** to go back. In Cameras & AI this restores the angle you used before inspecting the lens.

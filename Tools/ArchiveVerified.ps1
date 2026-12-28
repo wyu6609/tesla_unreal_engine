@@ -29,7 +29,7 @@ try {
 $reader=[IO.Compression.ZipFile]::OpenRead($zip)
 try{
     if($reader.Entries.Count -ne $source.Count){throw 'Incomplete archive'}
-    foreach($name in @('Windows/Flux.exe','Windows/Flux/Binaries/Win64/Flux.exe','Windows/Windowed.cmd','Windows/Windows.md','Windows/Engine/Extras/Redist/en-us/vc_redist.x64.exe')){
+    foreach($name in @('Windows/Flux.exe','Windows/Flux/Binaries/Win64/Flux.exe','Windows/Windowed.cmd','Windows/Windows.md','Windows/Flux/Docs/Model-Y-Juniper.mp4','Windows/Engine/Extras/Redist/en-us/vc_redist.x64.exe')){
         if(!$reader.GetEntry($name)){throw "Missing $name"}
     }
     foreach($ext in @('pak','utoc','ucas')){

@@ -1,11 +1,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Movie,
-    [string]$FFmpeg='ffmpeg'
+    [string]$FFmpeg='ffmpeg',
+    [string]$OutputDirectory
 )
 $ErrorActionPreference='Stop'
 $moviePath=(Resolve-Path -LiteralPath $Movie).Path
 $folder=Split-Path $moviePath -Parent
+if($OutputDirectory){$folder=[IO.Directory]::CreateDirectory($OutputDirectory).FullName}
 $probe=Join-Path $folder 'Decode.log'
 $meta=Join-Path $folder 'Readback.ffmeta'
 & $FFmpeg -nostdin -y -loglevel error -i $moviePath -f ffmetadata $meta

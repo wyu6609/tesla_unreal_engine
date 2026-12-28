@@ -335,8 +335,11 @@ test('Opening PCM contains energy in each of the three caption windows',()=>{
 test('Five-language catalog, stable component keys and localized PCM',()=>{
   const keys=new Set(sections.map(s=>s.key));
   const ui=JSON.parse(read('Interface.json')),parts=JSON.parse(read('PartText.json'));
-  assert.equal(ui.length,166);assert.equal(new Set(ui.map(r=>r[0])).size,ui.length);
+  assert.equal(ui.length,173);assert.equal(new Set(ui.map(r=>r[0])).size,ui.length);
   assert(ui.every(r=>r.length===5&&r.every(s=>typeof s==='string'&&s.trim())));
+  for(const key of ['Download MP4','Saving MP4','Saved to Downloads','Could not save MP4',
+    'Check disk space and the included film','Show in folder','Retry'])
+    assert(ui.some(r=>r[0]===key),key);
   assert.equal(parts.length,keys.size);
   assert.deepEqual(new Set(parts.map(r=>r[0])),keys);
   assert(parts.every(r=>r.length===9&&r.every(s=>typeof s==='string'&&s.trim())));

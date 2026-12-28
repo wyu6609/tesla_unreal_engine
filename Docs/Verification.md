@@ -1,5 +1,29 @@
 # Windows verification and film export
 
+## Offline MP4
+
+Run these commands from the repository root. For a new master use an Unreal build containing the latest walkthrough. The capture takes the scripted camera path from frame zero with English component labels. It suppresses the caption panel and playback controls. The original single-language `-Film` workflow below still draws captions into the picture.
+
+```powershell
+# Rebuild only when the animation, audio or captions change.
+.\Tools\Capture.ps1 -Executable $exe -DownloadMaster -FFmpeg ffmpeg
+# To reuse all 4,320 clean JPEGs after an interrupted encode
+.\Tools\MuxFilm.ps1 -Frames $frames -OutputFile .\Docs\Model-Y-Juniper.mp4 -FFmpeg ffmpeg
+# Validate the checked-in master without re-encoding
+.\Tools\MuxFilm.ps1 -OutputFile .\Docs\Model-Y-Juniper.mp4 -VerifyOnly -FFmpeg ffmpeg
+```
+
+Use one of the first two commands to generate the master. The encoder writes a temporary file, checks the full decode, duration, chapter names, five audio tracks and all 150 timed subtitle cues, then publishes the verified movie. Review the sample sheet in the printed film check directory. Verify that the glass context is present and that no burned caption overlaps the selectable subtitles.
+
+Package after updating the master. The Windows build carries a loose film in `Flux\Docs` and needs no local encoder. Run the checks below with the new package path. They use fresh QA directories and leave Windows Downloads untouched.
+
+```powershell
+.\Tools\VerifyDownload.ps1 -Executable $exe
+.\Tools\VerifyDownload.ps1 -Executable $exe -Locale hi-IN -Width 1280 -Height 720
+```
+
+Check the four screenshots for each language. The proof exercises both buttons, a duplicate click during a save, the completed notice, and a tour paused at 63 seconds with the AC badge visible. Both copies must have the same SHA-256 as the packaged master, and the second must use the numbered filename.
+
 ## Reproduce the checks
 
 Use the same Unreal 5.9 installation for compiling the editor and cooking the game. Use an FFmpeg build with libx264 and AAC encoding. Run from the repository root in PowerShell.
