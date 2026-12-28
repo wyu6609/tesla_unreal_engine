@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 20 views and runs 34 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 21 views and runs 38 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -64,3 +64,13 @@ Development package `20261228-030352-483` passed 34 runtime checks with 20 captu
 The default poses were reviewed on one machine. With extreme orbit or zoom, markers can converge or leave the frame and labels may shift to find space. The map shows teaching cues, not measured sensor coverage or Tesla's signal routing.
 
 The local export `Saved/Movies/Model-Y-Juniper-Vision.mp4` preserves the earlier film alongside it. Video and audio decoded end to end with 4,320 frames at 24 fps, 180 seconds and ten chapter markers. Adjacent source frames 3736 and 3737 show the change from exterior routes to the green attention cue on the same frame as the caption change.
+
+## Thermal system check, December 28 at 03:22 Eastern
+
+[Compare the two packaged captures](Energy.md#follow-the-coolant-lines). The original filter hid the drive and computer ports. Showing only the casings still left an unsupported mounting point. The revised view includes both inverters and covers, both cases, the computer and housing, and the battery tray. The film keeps those connections assembled through the heat chapter.
+
+The first test attempted manual explosion with the tour still active. It failed and the launcher kept the prior build. The revised test exits the tour before checking manual explosion, then samples the assembled chapter at 72, 78, 84 and 89.9 seconds. All 11 Node tests passed. Package `20261228-031844-995` passed all 38 runtime checks with 21 views at 1600 x 900 and again at 1280 x 720 after extraction. The ZIP contained 45 files matching the build by SHA256. Both launches exited cleanly. Unreal logged a CSV profiler tool registration warning. These checks do not measure frame rate.
+
+The matching local film is `Saved/Movies/Model-Y-Juniper-Thermal.mp4`. Audio and video decoded through 180 seconds, with 4,320 frames and ten chapter markers. The visual review covered the coolant pump at 1:21, the valve at 1:27, the driver monitor at 2:35.7 and the fully assembled closing shot. The heat pump partially obscures the battery pump from above. Valve states and the simplified hose routing remain illustrative.
+
+Launch the verified windowed build with `Run.cmd` from the project root. Its archive is `Saved/Packages/20261228-031844-995/Development/Model-Y-Juniper-20261228-031844-995.zip`. SHA256 `F04F737A1BE326F5F3EA14AE7CEC35D735754E25C91C48FA0C42C73D5C0D3548`. Earlier builds and films remain separate.

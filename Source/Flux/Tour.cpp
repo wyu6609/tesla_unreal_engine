@@ -58,7 +58,9 @@ void AFluxController::Direct(bool bSeek)
         case 0: Spread=.88*Ease(9.,17.5);B+=17.*Spread;break;
         case 1: Spread=.28*Ease(5.8,10.);break;
         case 2: Spread=.90*Ease(.3,8.)-.48*Ease(12.,18.);break;
-        case 4: Spread=.26*Ease(5.,15.);break;
+        // Keep hose ends seated while tracing the loop. Orbit toward the
+        // manifold instead of exploding the ports away from their fittings.
+        case 4: A=-72.-T*2.3;B=35.+14.*Ease(3.,12.);break;
         case 5: case 6:
             Spread=.82*Ease(.2,5.8)-.82*Ease(8.,11.7);
             A=Scene==5?-130.+T*1.8:132.-T*2.1;
@@ -230,7 +232,8 @@ void AFluxController::Capture()
     if(Shot==8)MapOverview=MapTags==10&&MapSignals==9&&MapDriver;
     if(Shot==15)MapRoad=MapTags==10&&MapSignals==8&&!MapDriver;
     if(Shot==19)MapRoute=MapTags==10&&MapSignals==1&&!MapDriver;
-    if(Shot>19)
+    if(Shot==20)MapCabin=MapTags==10&&MapSignals==1&&MapDriver;
+    if(Shot>20)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -241,7 +244,7 @@ void AFluxController::Capture()
         Check(MapOverview,TEXT("nine camera feeds and ten labels"));
         Check(MapRoad,TEXT("road perception excludes cabin camera"));
         Check(MapRoute,TEXT("single selected signal"));
-        Check(MapTags==10&&MapSignals==1&&MapDriver,TEXT("driver attention cue"));
+        Check(MapCabin,TEXT("driver attention cue"));
         Action(StopTour);
         Choose(Vision);
         Action(Finder);Query=TEXT("cabin camera");FindParts();Action(InspectMatch);
@@ -297,6 +300,24 @@ void AFluxController::Capture()
         };
         Tour(20.);Check(View==Chassis&&InFrame(TEXT("packTray")),TEXT("chassis battery cue"));
         Tour(27.);Check(View==Chassis&&!InFrame(TEXT("packTray"))&&InFrame(TEXT("fl_upper")),TEXT("chassis wishbone cue"));
+        Action(StopTour);
+        Choose(Cooling);
+        Check(InFrame(TEXT("frontLoop"))&&InFrame(TEXT("front_case"))&&
+            InFrame(TEXT("rearLoop"))&&InFrame(TEXT("rear_case"))&&
+            InFrame(TEXT("front_inverter"))&&InFrame(TEXT("rear_inverter"))&&
+            InFrame(TEXT("front_inverter_lid"))&&InFrame(TEXT("rear_inverter_lid")),TEXT("drive cooler endpoints"));
+        Check(InFrame(TEXT("computerCooling"))&&InFrame(TEXT("aiComputer"))&&InFrame(TEXT("aiCover"))&&
+            InFrame(TEXT("packLoop"))&&InFrame(TEXT("packTray"))&&InFrame(TEXT("packCooling")),TEXT("computer and battery endpoints"));
+        Action(Explode);UpdateScene(2.);
+        Check(Spread==1.&&InFrame(TEXT("rear_case")),TEXT("interactive thermal explosion"));
+        bool Connected=true;
+        for(double At:{72.,78.,84.,89.9})
+        {
+            Tour(At);
+            Connected&=View==Cooling&&Spread==0.&&InFrame(TEXT("octovalve"))&&InFrame(TEXT("packPump"))&&
+                InFrame(TEXT("front_case"))&&InFrame(TEXT("rear_case"))&&InFrame(TEXT("aiCover"));
+        }
+        Check(Connected,TEXT("thermal chapter stays assembled"));
         Tour(114.);
         Check(View==FrontDrive&&!InFrame(TEXT("front_case"))&&!InFrame(TEXT("fl_cv")),TEXT("unobstructed motor view"));
         Tour(121.);
@@ -351,4 +372,5 @@ void AFluxController::Capture()
         if(Side!=INDEX_NONE)Action(300+Side);
     }
     if(Shot==19){Tour(158.);bPaused=true;}
+    if(Shot==20){Tour(86.);bPaused=true;}
 }

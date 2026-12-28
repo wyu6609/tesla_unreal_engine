@@ -140,6 +140,34 @@ test('Each HUD camera label points to a distinct optical assembly on the correct
   }
 });
 
+test('Thermal hoses meet the modeled sockets on the drive units and car computer',()=>{
+  // Millimetres, schematic positions only. Find a matching end ring on each
+  // mesh independently, including the small overlap at the computer ports.
+  function ring(key,x,y,z,radius){
+    const samples=new Set();
+    for(const part of sections.filter(s=>s.key===key)){
+      for(let j=part.start;j<part.start+part.count;j++){
+        const i=words[j]*6;
+        const dy=points[i+1]-y,dz=points[i+2]-z;
+        if(Math.abs(points[i]-x)<.6&&Math.abs(Math.hypot(dy,dz)-radius)<.3){
+          samples.add(Math.round(100*Math.atan2(dy,dz)));
+        }
+      }
+    }
+    assert(samples.size>=8,key+' end ring at '+[x,y,z]+' found '+samples.size+' points');
+  }
+  for(const [end,side] of [[-1,'front'],[1,'rear']]){
+    for(const z of [185,225]){
+      ring(side+'_case',end*1467.5,441.7,z,10);
+      ring(side+'Loop',end*1467.5,441.7,z,end<0?10:8);
+    }
+  }
+  for(const z of [-498,-282]){
+    ring('aiCover',-1009.5,748,z,10);
+    ring('computerCooling',-1006,748,z,8);
+  }
+});
+
 test('Documentary timing and audio format',()=>{
   const tour=JSON.parse(read('Tour.json'));
   assert.equal(tour.length,10);

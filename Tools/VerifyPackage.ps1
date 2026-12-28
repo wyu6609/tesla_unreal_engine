@@ -21,7 +21,7 @@ if (!(Test-Path -LiteralPath $log -PathType Leaf) -or (Get-Item -LiteralPath $lo
 }
 $lines=Get-Content -LiteralPath $log
 $errors=@($lines | Where-Object {$_ -match '(: Error:|Fatal error|Failed to create compute pipeline|Flux QA .*FAIL)'})
-if ($errors.Count -or !($lines -match 'LogExit: Exiting') -or @($lines -match 'Flux QA .*PASS').Count -lt 34) {
+if ($errors.Count -or !($lines -match 'LogExit: Exiting') -or @($lines -match 'Flux QA .*PASS').Count -lt 38) {
     throw "Runtime log check failed. Review $log"
 }
 $thePath=Join-Path $archive 'Verified.txt'

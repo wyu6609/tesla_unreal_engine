@@ -72,7 +72,7 @@ public:
     FString Query;
     int32 Cursor=0;
     int32 MapTags=0, MapSignals=0;
-    bool MapDriver=false, MapOverview=false, MapRoad=false, MapRoute=false;
+    bool MapDriver=false, MapOverview=false, MapRoad=false, MapRoute=false, MapCabin=false;
     bool bFinder=false, bSkipShortcuts=false;
     void FindParts();
     void SearchAction(int32 Index);

@@ -10,6 +10,18 @@ This model follows the five-seat, left-hand-drive, North American 2026 Model Y P
 4. **Heat.** Pumps circulate liquid coolant through the battery and powertrain. The Octovalve can reconfigure the loops. A radiator transfers heat to air. The electric compressor drives a separate refrigerant circuit in the heat pump. The two fluids exchange heat through metal surfaces and remain separate.
 5. **Controls.** The low-voltage battery powers wake-up and control electronics. The power conversion system replenishes that supply. The liquid-cooled HW4 car computer interprets camera inputs for supervised driver assistance. The driver remains responsible.
 
+## Follow the coolant lines
+
+Choose **Thermal system** and press **A** to assemble the model. The blue pairs run to the drive units and the battery enclosure. The two dark hoses above the pack run to the computer housing. The heat spreaders remain visible inside the tray. During **Moving heat** (1:12 to 1:30), the camera orbits the assembled connections. Press **E** outside the film to separate the parts for inspection.
+
+| Earlier thermal view | Connected assemblies |
+| --- | --- |
+| ![Hoses with hidden endpoints](CoolingBefore.jpg) | ![Drive cases, inverters, battery tray and car computer visible](Cooling.jpg) |
+
+[Sections 1830 and 1840](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/index.html) list the powertrain lines, inverter-to-oil-cooler connections, battery plumbing, pumps and manifold. The [front heat exchanger](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-731C3614-8326-474B-809A-CB98A8EFB0CC.html) and [computer connections](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-12ACDC91-F022-4AAF-972E-B56BED8C989E.html) informed the receiving hardware. Reviewed December 28, 2026.
+
+The schematic groups the drive-side connections on each cooler to show which units exchange heat. It simplifies the inverter plumbing and omits internal channels and individual valve states. The geometry tests use millimetres to check six modeled hose ends against their mating parts. The positions and radii are design estimates.
+
 ## Tesla references
 
 | Source | What it establishes |

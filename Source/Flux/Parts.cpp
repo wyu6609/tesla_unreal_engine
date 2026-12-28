@@ -22,7 +22,14 @@ bool AFluxController::Seeing(const FAssembly& P) const
             (G==TEXT("wheels")&&!K.EndsWith(TEXT("_tire"))&&!K.EndsWith(TEXT("_cover"))&&!K.EndsWith(TEXT("_rim")));
         case Pack: return G==TEXT("pack")&&!Open;
         case Charge: return G==TEXT("charging")||(G==TEXT("pack")&&!Open);
-        case Cooling: return G==TEXT("thermal")||K==TEXT("packCooling")||K==TEXT("compressorHV");
+        case Cooling:
+            // Expose the receiving hardware, including the ports machined into
+            // the computer cover and the coolers built into both drive cases.
+            return G==TEXT("thermal")||K==TEXT("compressorHV")||K==TEXT("packCooling")||
+                K==TEXT("packTray")||K==TEXT("front_case")||K==TEXT("rear_case")||
+                K==TEXT("front_inverter")||K==TEXT("rear_inverter")||
+                K==TEXT("front_inverter_lid")||K==TEXT("rear_inverter_lid")||
+                K==TEXT("aiComputer")||K==TEXT("aiCover");
         case BackDrive: case FrontDrive:
             // The front inverter sits between the camera and both gear planes.
             // Keep it on the interactive assembly and cut it away for the film.
