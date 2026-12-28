@@ -132,13 +132,52 @@ export function body(T, add) {
   const roofEdge=x=>rim(x)-rise(x)*.365-23-18*clamp((x-1100)/650)-inset(x);
   const edgeY=x=>Math.max(belt(x)+8,top(x)-Math.min(55,Math.max(10,rise(x)*.195)));
   const side=(s,x,t,d=0)=>[x,mix(belt(x),edgeY(x),t),s*(mix(rim(x),roofEdge(x),t)+Math.min(16,3+rise(x)*.031)*sin(t*PI)+d)];
+  // The hood shut lines feed the optical joints without reversing
+  // direction at the hood-to-fascia transition (22/07,09).
+  const hoodCut=x=>{
+    const u=clamp((x-nose)/1008);
+    return mix(529,.86*roofEdge(-1082),u*(1.2-.2*u))/roofEdge(x);
+  };
+  // 02/03,06,07 and 22/05,11,25: the hood has one broad crown and
+  // a smooth rolled shoulder. The front edge sweeps down into the lamp.
+  // Cowl, fender belt, wheel openings and lamp seats remain fixed.
+  const hoodCrown=curve([[nose,842],[-1900,917],[-1700,976],[-1500,1022],
+    [-1300,1067],[-1082,1135]]);
   const upper=(x,t,d=0)=>{
-    // Paired hood character lines fade into the cowl. The outer shoulder rolls toward the arch.
-    const q=abs(t), hood=clamp((-x-1082)/195);
-    const line=.635+.14*clamp((x-nose)/1008);
-    const channel=hood*(8*exp(-(((q-line+.058)/.084)**2))-6*exp(-(((q-line)/.036)**2))
-      +12*exp(-(((q-.887)/.115)**2))-6*q*q*(1-q));
-    return [x,mix(top(x),edgeY(x),.64*t*t+.36*t**4)+d+channel,t*roofEdge(x)];
+    const crown=x< -1082?hoodCrown(x):top(x);
+    const shoulder=46*t**6*(1-t*t)*smooth((-1082-x)/385);
+    return [x,mix(crown,edgeY(x),.64*t*t+.36*t**4)+d+shoulder,t*roofEdge(x)];
+  };
+  // Model the shut line as a recessed channel between two stamped
+  // sheets. The same 2.8 mm visual gap follows both portions of the lid.
+  // Its vertices coincide with the painted edges, including the nose join.
+  const lightJoin=.693;
+  const hoodSheets=(n,shape,cut,span)=>{
+    const edge=(u,k)=>cut(u)+1.4*k/span(u);
+    for(const inside of [true,false]){
+      const m=inside?46:22;
+      const at=(u,v)=>inside?v*edge(u,-1):mix(edge(u,1),1,v);
+      surface('paint',n,m,(u,v)=>shape(u,at(u,v)),[0,1,0],g=>{
+        // Use surface tangents across the die line and center joint so
+        // the white paint reflects the same light on either side.
+        const normals=g.attributes.normal;
+        const vec=(u,t)=>new T.Vector3(...shape(u,t));
+        for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+          const u=i/n,t=at(u,j/m),h=.0001;
+          const along=vec(clamp(u+h),t).sub(vec(clamp(u-h),t));
+          const across=vec(u,clamp(t+h)).sub(vec(u,clamp(t-h)));
+          const normal=across.cross(along);
+          if(t===0)normal.z=0;
+          normal.normalize().multiplyScalar(normal.y<0?-1:1);
+          normals.setXYZ(j*(n+1)+i,...normal.toArray());
+        }
+      });
+    }
+    surface('black',n,4,(u,v)=>{
+      const p=shape(u,edge(u,2*v-1));
+      p[1]-=1.15*sin(PI*v);
+      return p;
+    },[0,1,0]);
   };
   // Phase 2: E014, E013 and E328 are local section measurements, not
   // global offsets. Derive orthogonal tangent/normal frames from the original
@@ -167,6 +206,15 @@ export function body(T, add) {
   const roofRailEdge=(x,s)=>{
     const {point,normal,seamCross}=localFrame(x,s*glassWidth);
     return point.addScaledVector(seamCross,s*3.125).addScaledVector(normal,3.4).toArray();
+  };
+  // 22/05-06: the glass narrows inside a widening painted surround.
+  // Trace a bowed lower edge on the existing crown. Preserve the E328
+  // normal section at 1400 and the shoulder and spoiler locations.
+  const backEnd=t=>2242-116*t*t;
+  const backWidth=x=>glassWidth*mix(1,(roofEdge(1400)-55*clamp((x-1400)/726))/roofEdge(x),smooth((x-1400)/175));
+  const backPoint=(u,t,depth=0)=>{
+    const x=mix(1400,backEnd(t),u);
+    return glassPoint(x,t*backWidth(x),'screenRear',depth);
   };
   const floorY=x=>x<-1850?mix(237,215,smooth((x-nose)/240)):x>1850?mix(215,255,smooth((x-1850)/410)):215;
   // Evaluate the same normal on adjacent painted patches. One-sided
@@ -207,6 +255,7 @@ export function body(T, add) {
   };
   for(const s of [1,-1]){
     const L=s>0?'L':'R', loc=s>0?'Left ':'Right ';
+    let rearCladding;
     for(const e of [-1,1]){
       const x0=e*1445;
       part((e<0?'fender':'quarter')+L,loc+(e<0?'front fender':'rear quarter panel'),
@@ -233,8 +282,55 @@ export function body(T, add) {
         return [x,y-12*sin(v*PI/2),s*mix(outer(x,y)+3,630,v)];
       },[0,-1,0]);
       const archPt=(u,r,d)=>{const [x,y]=arch(u,r);return [x,y,s*(outer(x,y)+d)]};
-      surface('black',128,9,(u,v)=>archPt(u,409+(34+5*sin(PI*u))*v,1+5.7*(1-v)**2+1.2*sin(v*PI)),[0,0,s]);
-      sweep('rubber',1.7,seq(72,u=>archPt(u,443+5*sin(PI*u),1.3)));
+      // The forward piece of the rear arch moulding clips onto the
+      // moving leaf (04/04). Split both its rolled face and weatherstrip
+      // on the actual shoulder curve, including the flared outer edge.
+      const crossing=depth=>{
+        let lo=arcEnd,hi=arcEnd+.0625;
+        for(let j=0;j<20;j++){
+          const t=(lo+hi)/2,[x,y]=arch(t,409+(34+5*sin(PI*t))*depth);
+          if(x<quarterX((y-joinY)/(belt(x)-joinY)))lo=t;
+          else hi=t;
+        }
+        return (lo+hi)/2;
+      };
+      const cladding=leaf=>{
+        const station=(u,v)=>e<0?u:leaf?u*(crossing(v)-.0015):mix(crossing(v)+.0015,1,u);
+        const n=e<0?128:leaf?48:80;
+        surface('black',n,9,(u,v)=>{
+          const t=station(u,v);
+          return archPt(t,409+(34+5*sin(PI*t))*v,1+5.7*(1-v)**2+1.2*sin(v*PI));
+        },[0,0,s]);
+        sweep('rubber',1.7,seq(n/2,u=>{
+          const t=station(u,1)+(e<0?0:leaf?-.001*u:.001*(1-u));
+          return archPt(t,443+5*sin(PI*t),2.2);
+        }));
+        // Wrap the inner moulding over the splash return. At the door
+        // end the flexible seal laps the stationary tub while the leaf
+        // carries the entire bright-side flange away on separation.
+        surface('black',n,4,(u,v)=>{
+          const t=station(u,0)+(e<0?0:leaf?.0025*u:-.0025*(1-u))*v;
+          return archPt(t,409-(e>0?8:1.5)*v,6.7-.8*v);
+        },[0,-1,0]);
+        const j=leaf?-1:e;
+        for(const end of e<0?[-1,1]:[j])surface('black',5,6,(u,v)=>{
+          const x=x0+end*(409+38*u),y=mix(floorY(x),356,v);
+          return [x,y,s*(outer(x,y)+6*(1-u)**2+1)];
+        },[0,0,s]);
+        if(leaf){
+          surface('black',4,6,(u,v)=>{
+            const x=x0-409+5*u,y=mix(174,356,v);
+            return [x,y,s*(outer(x,y)+6.7-.8*u)];
+          },[0,0,s]);
+          surface('rubber',4,9,(u,v)=>{
+            const t=crossing(v)+mix(-.002,.002,u);
+            return archPt(t,409+(34+5*sin(PI*t))*v,2.7+4.8*(1-v)**2);
+          },[0,0,s]);
+          surface('rubber',5,4,(u,v)=>archPt(arcEnd+mix(-.004,.004,u),409-8*v,7.5),[0,0,s]);
+        }
+      };
+      cladding(false);
+      if(e>0)rearCladding=()=>cladding(true);
       // Reverse the roll above the wishbone so the removable splash panel
       // clears the outboard knuckle and damper cap during separation.
       const pocket=u=>e<0?smooth((231-abs(-385*cos(PI*u)-36))/70):0;
@@ -243,8 +339,9 @@ export function body(T, add) {
       // flange down to the bottom of the rocker, below the painted skin.
       const rocker=u=>smooth((e*cos(PI*u)-.961)/.039);
       const returnRadius=(u,v)=>mix(409+8*v*v,409-(e<0?39:46)*smooth(v/.18),rocker(u));
-      surface('black',104,12,(u,v)=>{
-        const [x,y]=arch(u,returnRadius(u,v));
+      const relief=u=>e>0?3*(1-smooth((u-arcEnd)/.05)):0;
+      surface('rubber',104,12,(u,v)=>{
+        const [x,y]=arch(u,returnRadius(u,v)-relief(u)*(1-v));
         return [x,y,s*mix(outer(x,y)+5,linerInner(u),v)];
       },[0,-1,0]);
       // 18/10 and 23/11: a formed splash liner returns behind the spring
@@ -272,13 +369,48 @@ export function body(T, add) {
         // The central service slot leaves the upright and wishbone visible.
         for(const k of [-1,1]){
           const guard=(u,v)=>{
-            const dx=35+k*mix(k<0?133-29*v:78,234,u);
-            const edge=k<0?708.3+12*smooth((-dx-86)/30):708+11*smooth((dx-163)/39);
-            const y=mix(660-50*u*u,edge,v);
+            const dx=35+k*mix(k<0?133-29*v:78,k<0?257:245-35*v**4,u);
+            const edge=k<0?709.5+37*smooth((-dx-92)/29):710+15*smooth((dx-151)/40);
+            const y=mix(655-62*smooth(u/.73),edge,v);
             const z=mix(k<0?606:625,608,smooth((u-.55)/.45));
             return [x0+dx,y,s*(z+5*sin(PI*v)+3*sin(PI*u))];
           };
           surface('rubber',21,8,guard,[0,0,s]);
+          // Fold the leading edge inward behind the control-arm cutout.
+          // At grazing angles the radiused cheek shields the storage
+          // tub and coolant manifold, leaving the spring pocket open.
+          surface('rubber',8,10,(u,v)=>{
+            const [x,y,z]=guard(0,mix(k<0?.62:.46,1,v));
+            return [x+(k<0?-34:-22*v)*u,y+(k<0?-2:1)*u,z-s*(k<0?60:35)*u];
+          },[-k,0,s*.4]);
+          // Turn in a pair of stiffened lips. The notch between them
+          // clears the knuckle as it swings out past the upper joint.
+          const lipEnd=(u,v)=>{
+            const [x,y,z]=guard(0,mix(.30,1,v));
+            const tip=x0+(k<0?-64:61)+k*4*(1-v)**2;
+            const rise=k<0?0:7*smooth(u/.6)*v*v;
+            return [mix(x,tip,u),y-3*u+rise,mix(z,s*(614+3*sin(PI*v)),u)+s*4*sin(PI*u)];
+          };
+          surface('rubber',14,8,lipEnd,[0,0,s]);
+          if(k>0){
+            const mountingLip=(u,v)=>{
+              const [x,y,z]=lipEnd(1,v);
+              return [x+5*u,y,z+s*39*u];
+            };
+            surface('rubber',8,8,mountingLip,[-1,0,s*.3]);
+            // A folded tab passes outboard of the knuckle, just below
+            // the upper ball, to support the opposite side of the slot.
+            const tongue=(u,v)=>[x0+mix(-46+15*v,16,u),669+42*v,s*(612+5*sin(u*PI))];
+            surface('rubber',12,8,tongue,[0,0,s]);
+            surface('rubber',4,6,(u,v)=>{
+              const a=tongue(1,mix(.82,.90,u));
+              return [a[0],a[1],s*mix(612,653,v)];
+            },[-1,0,0]);
+            surface('rubber',4,8,(u,v)=>{
+              const a=tongue(1,mix(.82,.90,u)),b=mountingLip(1,mix(.80,.90,u));
+              return [mix(a[0],b[0],v),mix(a[1],b[1],v),mix(s*653,b[2],v)+s*22*(1-(2*v-1)**6)];
+            },[0,1,0]);
+          }
           // Fold a mounting tab from the outboard edge into the liner.
           surface('rubber',4,3,(u,v)=>{
             const a=guard(1,mix(.25,.75,u)),b=liner((k<0?31:77)/104,mix(8,4,u)/18);
@@ -288,11 +420,15 @@ export function body(T, add) {
       }
       // Fold the forward/rear splash flanges back to the floor bulkhead,
       // around the lower link openings, leaving the center pocket open.
-      surface('rubber',27,10,(u,v)=>{
-        const t=e>0?u*27/104:1-u*27/104;
+      for(const end of e<0?[-1,1]:[-1])surface('rubber',27,10,(u,v)=>{
+        const t=end<0?u*27/104:1-u*27/104;
         const [x,y,z]=liner(t,1),flare=1-smooth((u-.8)/.2);
-        return [x+e*35*v,y-16*v,s*mix(s*z,308+113*(1-flare),v)];
-      },[e,0,s*.3]);
+        if(e<0&&end<0){
+          const r=Math.hypot(x-x0,y-356),k=mix(1,252/r,v);
+          return [x0+(x-x0)*k,356+(y-356)*k,s*mix(s*z,486,v)];
+        }
+        return [x-end*35*v,y-16*v,s*mix(s*z,308+(e<0?135*(1-flare):258*smooth((u-.42)/.34)),v)];
+      },[-end,0,s*.3]);
       for(const j of [-1,1]){
         const x=x0+409*j;
         const base=px=>j===-e?174:floorY(px);
@@ -304,14 +440,10 @@ export function body(T, add) {
             return [px,mix(base(px),356,v),z];
           },normal);
         }
-        surface('black',12,8,(u,v)=>{
-          const px=x0+j*returnRadius(j<0?0:1,u),py=mix(base(px),356,v);
+        surface('rubber',12,8,(u,v)=>{
+          const t=j<0?0:1,px=x0+j*(returnRadius(t,u)-relief(t)*(1-u)),py=mix(base(px),356,v);
           return [px,py,s*mix(outer(px,py)+5,linerInner(j<0?0:1),u)];
         },[-j,0,0]);
-        surface('black',5,6,(u,v)=>{
-          const y=mix(floorY(x),356,v),px=x+j*38*u;
-          return [px,y,s*(outer(px,y)+6*(1-u)**2+1)];
-        },[0,0,s]);
       }
     }
     for(const [a,b,front] of [[-894,215,true],[215,1036,false]]){
@@ -320,14 +452,17 @@ export function body(T, add) {
       const doorX=(x,v)=>x+(x===215?14:0)*(1-v)**1.6;
       // A single visible waist seam belongs to the front door.
       if(front)for(const x of [a,b]){
-        sweep('black',2.8,seq(28,v=>{
-          const px=doorX(x,v),y=mix(215,belt(px),v);return [px,y,s*(outer(px,y)+1.3)];
-        }));
+        surface('black',5,56,(u,v)=>{
+          const px=doorX(x,v)+5.6*(u-.5),y=mix(215,belt(px),v);
+          return [px,y,s*(outer(px,y)+.8+1.4*sin(PI*u))];
+        },[0,0,s]);
       }
       if(!front){
-        sweep('black',2.5,seq(rows-shoulderRow,t=>{
-          const [x,y]=shoulder(t);return [x,y,s*(outer(x,y)+1.2)];
-        }));
+        rearCladding();
+        surface('black',5,rows-shoulderRow,(u,v)=>{
+          const [base,y]=shoulder(mix(.120,1,v)),x=base+4.8*(u-.5);
+          return [x,y,s*(outer(x,y)+.9+1.2*sin(PI*u))];
+        },[0,0,s]);
         // A hem under the arch trim folds inward at the jamb. It travels
         // with the painted leaf when the stationary quarter is isolated.
         surface('satin',rows,5,(v,d)=>{
@@ -392,7 +527,8 @@ export function body(T, add) {
       surface('black',28,4,(u,v)=>handle(u,v,2),[0,0,s]);
       sweep('satin',2.8,seq(18,u=>handle(u,.1,3)));
       sweep('black',2,seq(18,u=>{
-        const x=mix(a,b,u);return [x,274,s*(outer(x,274)+.5)];
+        const x=mix(doorX(a,.07)+4,front?doorX(b,.07)-4:995,u);
+        return [x,274,s*(outer(x,274)+.5)];
       }));
     }
     part('sill'+L,loc+'rocker cover','A low side cover shapes airflow along the edge of the floor and shields the sill from road spray.',[0,-125,s*580]);
@@ -435,7 +571,7 @@ export function body(T, add) {
     },[0,1,s*.35]);
     surface('black',54,3,(u,v)=>{
       const x=mix(-140,1400,u),f=localFrame(x,s*glassWidth);
-      return f.point.addScaledVector(f.seamCross,s*mix(-4,4,v)).addScaledVector(f.normal,-4.5).toArray();
+      return f.point.addScaledVector(f.seamCross,s*mix(-4,4,v)).addScaledVector(f.normal,-6).toArray();
     },[0,1,0]);
     // The fixed quarter surround has a hooked tip and a turned inner
     // lip. Keep this trim on the body when the pane separates for inspection.
@@ -458,8 +594,8 @@ export function body(T, add) {
     surface('fabric',40,6,(u,v)=>quarterJamb(u,1,mix(2,mix(44,16,u),v)),[0,-1,0]);
     surface('satin',35,8,(u,v)=>quarterJamb(1,u,mix(2,mix(46,16,u),v)),[-1,0,0]);
     surface('fabric',30,12,(u,v)=>{
-      const x=mix(qEdge(0),1720,u),h=glazing(x,0,-61);
-      return [x,mix(944,h[1]-2,v),mix(746*s,h[2],v)];
+      const x=mix(qEdge(0),aft(0)+36,u),h=glazing(x,0,-61);
+      return [x,mix(944,h[1]-2,v),mix(832*s,h[2]+s*60*u*u,v)];
     },[0,0,-s]);
     sweep('fabric',17,seq(30,t=>glazing(qEdge(t),t,-37)));
     sweep('black',2.5,seq(8,u=>side(s,mix(quarterX(1),qEdge(0),u),u*t0(qEdge(0)),1.2)));
@@ -486,12 +622,26 @@ export function body(T, add) {
     surface('glass',52,14,(u,v)=>blendEdge(glazing(mix(qEdge(v),aft(v),u),v),glazing(qEdge(v),v),quarterStart(v),smooth(1-u/.15)).toArray(),[0,0,s]);
     // Recessed weatherstrips leave the measured glass edges visible.
     for(const [a,b] of [[v=>new T.Vector3(...glazing(bEdge(v),v,6)),rearStart],[rearEnd,quarterStart]]){
-      surface('black',3,28,(u,v)=>a(v).lerp(b(v),u).add(new T.Vector3(0,0,-s*4)).toArray(),[0,0,s]);
+      surface('black',3,28,(u,v)=>{
+        const t=mix(.045,.955,v);
+        return a(t).lerp(b(t),u).add(new T.Vector3(0,0,-s*4)).toArray();
+      },[0,0,s]);
     }
-    for(const t of [0,1]) sweep('black',10,seq(92,u=>glazing(mix(fore(t),aft(t),u),t,5)));
-    for(const t of [0,1])sweep('satin',3,seq(48,u=>quarterJamb(u,t,-13)));
-    for(const bound of [fore,aft])sweep('black',9,seq(30,v=>glazing(bound(v),v,5)));
-    for(const bound of [fore,aft])for(const v of [0,1])oval('black',glazing(bound(v),v,5),[10,10,10]);
+    // Fit the surround to the actual inclined glazing. A round sweep
+    // cuts through the belt flange and the steeply raked sail panel.
+    // The narrow crowned band laps the pane and the raised outer rim.
+    for(const t of [0,1]){
+      surface('black',132,6,(u,v)=>{
+        const x=mix(fore(t),aft(t),u);
+        const f=mix(t0(x),t1(x),t)+(v-.5)*18/Math.hypot(edgeY(x)-belt(x),roofEdge(x)-rim(x));
+        return side(s,x,f,7+3*sin(PI*v));
+      },[0,0,s]);
+      sweep('satin',2,seq(48,u=>quarterJamb(u,t,-12)));
+    }
+    for(const bound of [fore,aft])surface('black',6,48,(u,v)=>{
+      const x=bound(v)+18*(u-.5);
+      return glazing(x,v,7+3*sin(PI*u));
+    },[0,0,s]);
     surface('black',8,20,(u,v)=>glazing(139+u*133+v*115,v,6),[0,0,s]);
     const [px,py,pz]=glazing(226,.2,8);
     camera('pillarCam'+L,loc+'pillar camera','The side camera looks outward from the pillar between the doors to monitor nearby traffic.',[px,py,pz],[-.41,.2,s],[0,400,s*1080]);
@@ -527,7 +677,7 @@ export function body(T, add) {
     [nose,-1082,'hood','Front trunk lid','The hood closes the storage compartment above the front drive and thermal hardware.',[-470,620,0],'paint'],
     [-1082,-140,'screenFront','Windshield','The raked windshield shelters the cabin. Two outward-facing cameras look through the top of the glass.',[-322,775,0],'glass'],
     [-140,1400,'sunroof','Panoramic glass roof','The fixed glass panel brings daylight into the cabin between the roof rails.',[0,940,0],'roof'],
-    [1400,1890,'screenRear','Rear roof glass','The curved backlight carries the roof line over the rear seat to the trunk.',[299,768,0],'roof'],
+    [1400,backEnd(0),'screenRear','Rear roof glass','The curved backlight carries the roof line over the rear seat to the trunk.',[299,768,0],'roof'],
     [1890,tail,'deck','Rear liftgate','The powered liftgate closes the luggage compartment. A raised trailing edge shapes the air leaving the car.',[486,564,0],'paint']
   ]){
     part(key,title,desc,offset);
@@ -556,24 +706,62 @@ export function body(T, add) {
         pin('steel',head,inner,9);
         box('cast',inner,[44,10,25],3);
         if(front){
-          const a=upper(-2014,s*.70,-4);
-          pin('rubber',a,p(a,0,-27,0),16);
-          pin('black',p(a,0,-23,0),p(a,0,-32,0),18);
+          const a=upper(-2014,s*.70,-14);
+          pin('rubber',a,p(a,0,-17,0),16);
+          pin('black',p(a,0,-13,0),p(a,0,-22,0),18);
         }else{
           const a=lid(1876,s*.79,-14);
           pin('rubber',a,p(a,0,-31,0),12);
           box('black',p(a,0,-32,0),[36,21,27],4);
         }
         const cuts=54;
-        surface(material,cuts,48,(u,v)=>upper(mix(x1,x2,u),s*v),[0,1,0]);
+        if(front){
+          const station=u=>mix(x1,x2,u);
+          hoodSheets(cuts,(u,t)=>upper(station(u),s*t),u=>hoodCut(station(u)),u=>roofEdge(station(u)));
+        }
+        else{
+          // Follow the backlight die line, including the two trailing
+          // corners. A paint band fills the shoulder outside the seal.
+          const edge=backEnd(1),split=backWidth(edge);
+          surface('paint',14,48,(u,v)=>{
+            const x=mix(backEnd(v),tail,u);
+            return upper(x,s*v*backWidth(backEnd(v)));
+          },[0,1,0]);
+          surface('paint',14,16,(u,v)=>upper(mix(edge,tail,u),s*mix(split,1,v)),[0,1,0]);
+          surface('paint',96,16,(u,v)=>{
+            const x=mix(1400,edge,u);
+            return upper(x,s*mix(backWidth(x),1,v));
+          },[0,1,0]);
+        }
         surface('paint',cuts,6,(u,v)=>side(s,mix(x1,x2,u),v),[0,.6,s]);
-        sweep('black',2.3,seq(46,u=>upper(mix(x1,x2,u),s*mix(key==='hood'?.63:.79,.86,u),.8)));
+        if(!front)sweep('black',2.3,seq(46,u=>{
+          const x=mix(backEnd(1),x2,u);
+          return upper(x,s*mix(backWidth(backEnd(1))+.006,.86,u),.8);
+        }));
       }
       if(key==='hood'){
-        const y=top(-2026)-4;
+        const y=hoodCrown(-2026)-4;
         sweep('steel',5,[[-2026,y,-24],[-2026,y-32,-20],[-2026,y-32,20],[-2026,y,24]],12);
       }
       if(x2!==tail)sweep('black',3,seq(52,u=>upper(x2,2*u-1,.5)));
+    }else if(key==='screenRear'){
+      surface('roof',96,96,(u,v)=>backPoint(u,2*v-1),[0,1,0]);
+      for(const end of [0,1])surface('black',96,1,(u,v)=>backPoint(end,2*u-1,glassThickness*v),[end?1:-1,0,0]);
+      surface('black',96,4,(u,v)=>{
+        const t=2*u-1,p=backPoint(1,t);
+        return [p[0]-5*v,p[1]+2.1+1.4*v,p[2]];
+      },[0,1,0]);
+      for(const s of [-1,1]){
+        surface('black',96,4,(u,v)=>{
+          const p=backPoint(u,s);
+          return [p[0],p[1]+1.3+.6*sin(PI*v),p[2]-s*5*v];
+        },[0,1,0]);
+        surface('black',96,1,(u,v)=>backPoint(u,s,glassThickness*v),[0,0,s]);
+        surface('black',96,4,(u,v)=>{
+          const x=mix(1400,backEnd(1),u),a=backPoint(u,s,.8),b=upper(x,s*backWidth(x),-.8);
+          return a.map((p,i)=>mix(p,b[i],v));
+        },[0,1,0]);
+      }
     }else{
       // Independently trimmed glass surfaces with real edge separation.
       // Use a continuous transverse grid rather than duplicate center seams.
@@ -638,10 +826,11 @@ export function body(T, add) {
     const a=cap(e,t,1),b=lid(e<0?nose:tail,t);
     // Match the panel slope at the hood and liftgate joins. The cap rolls more
     // sharply at its outer lip, above the light bar.
-    const seam=lid((e<0?nose:tail)-e,t);
-    const tangent=(seam[1]-b[1])*abs(b[0]-a[0]);
+    const dx=abs(b[0]-a[0]);
+    const seam=e<0?lid(nose+1,(b[2]+(b[2]-a[2])/Math.max(dx,1))/rim(nose+1)):lid(tail-1,t);
+    const tangent=(seam[1]-b[1])*dx;
     const slope=b[1]-a[1];
-    const lip=e<0?slope*.81:1.67*slope;
+    const lip=e<0?slope*1.12:1.67*slope;
     const dy=v*(1-v)*((lip-slope)*(1-v)-(tangent-slope)*v);
     return [mix(a[0],b[0],v),mix(a[1],b[1],v)+d+dy,mix(a[2],b[2],v)];
   };
@@ -669,7 +858,8 @@ export function body(T, add) {
       const atEdge=roofEdge(front?nose:tail)/rim(front?nose:tail);
       // One skin per section. Form the overhanging return in the cap
       // instead of placing a second, nearly coplanar skin on the deck.
-      if(front)surface('paint',86,17,(u,v)=>capTop(e,s*atEdge*u,v),[0,1,0]);
+      if(front)hoodSheets(20,(v,t)=>capTop(e,s*atEdge*t,v),
+        v=>mix(lightJoin,529/rim(nose),v)/atEdge,()=>roofEdge(nose));
       else {
         const bumper=output;
         part('deck','Rear liftgate','The powered liftgate closes the luggage compartment. A raised trailing edge shapes the air leaving the car.',[486,564,0]);
@@ -717,15 +907,15 @@ export function body(T, add) {
     surface('black',106,14,(u,v)=>valance(u,v),[e,0,0]);
     sweep('satin',7,seq(84,u=>valance(u,1,7)));
     if(front){
+      const join=lightJoin;
       for(const s of [-1,1]){
-        sweep('black',2.3,seq(26,v=>capTop(-1,s*mix(.625,.635*roofEdge(nose)/rim(nose),v),v,1.3)));
-        sweep('black',2.1,seq(22,v=>capTop(-1,s*.625*v,0,1.4)));
+        sweep('black',2.1,seq(22,v=>capTop(-1,s*join*v,0,1.4)));
 
       }
-      const latchY=top(-2026)-39;
+      const latchY=hoodCrown(-2026)-49;
       box('satin',[-2026,latchY-14,0],[54,32,105],6);
       for(const s of [-1,1]){
-        const stop=upper(-2014,s*.70,-36);
+        const stop=upper(-2014,s*.70,-45);
         box('satin',stop,[47,9,49],4);
         sweep('steel',9,[stop,[-2054,stop[1]-37,s*422],[-2026,latchY-20,s*36]]);
         pin('chrome',[-2026,latchY+2,s*38],[-2026,latchY+7,s*38],6,6);
@@ -738,29 +928,64 @@ export function body(T, add) {
       for(let j=-17;j<=17;j++)sweep('satin',2.9,seq(10,v=>valance(.5+j*.027,v,7)));
       sweep('black',5,seq(68,u=>valance(u,.03,8)));
       part('frontLightbar','Front light bar','Three light sections span the nose above the headlamps. The slim upper assembly provides the daylight signature.',[-829,380,0]);
-      for(const s of [1,-1]){
-        const light=(u,v,d=3)=>{
-          const t=u*.994;
-          const width=.037+.029*smooth((u-.612)/.32);
-          const base=cap(-1,t*s,1-width*(1-v),d);
-          const lift=clamp((u-.65)/.35)**2;
-          base[0]-=lift*6*v;
-          base[1]+=lift*10*v;
-          base[2]+=s*(d+2)*lift;
-          return base;
-        };
-        surface('black',95,9,(u,v)=>light(u,v),[-1,.25,s*.15]);
-        for(const [a,b] of [[0,.625],[.633,1]]){
-          surface('led',66,4,(u,v)=>light(mix(a,b,u),mix(.25,.82,v),6),[-1,.25,s*.15]);
-          sweep('white',2.3,seq(46,u=>light(mix(a,b,u),.18,7)));
+      // 04/11-13, 22/07,09,25. A single central guide, a sealed join
+      // on each hood cut, then swept outboard guides. Work in arc angle
+      // to carry the lens tangent continuously around the fascia corner.
+      const joinAngle=Math.asin(join),tip=PI/2+.31;
+      const lampPoint=(angle,v,d)=>{
+        const a=abs(angle),s=sign(angle),turn=smooth((a-.76)/.81);
+        const h=.063+.031*smooth((a-.804)/.638);
+        if(a<=PI/2){
+          const p=cap(-1,s*sin(a),1-h*(1-v),d*(1-turn));
+          p[2]+=s*d*turn;
+          return p;
         }
-        // Continue the daytime lamp around the side before it tapers into the fender.
-        const wrap=(u,v,d=4)=>{
-          const a=light(1,v,d),x=mix(a[0],-1976+v*31,u),y=mix(a[1],861+v*19,u);
-          return [x,y,s*mix(abs(a[2]),outer(x,y)+d,clamp(u*3))];
-        };
-        surface('black',20,6,(u,v)=>wrap(u,v),[0,0,s]);
-        surface('led',24,6,(u,v)=>wrap(u*.89,mix(.25,.82,v),6),[0,0,s]);
+        const r=(a-PI/2)/.31;
+        const x=nose+r*(108+9*v*r),y=mix(824-.094*587*(1-v),841+29*v,r*(.41+.59*r));
+        return [x,y,s*(outer(x,y)+d)];
+      };
+      for(const side of [0,-1,1]){
+        const n=side===0?112:76,face=[-1,.1,side*.8];
+        const angle=(u,margin=0)=>side?side*mix(joinAngle+margin,tip-2.4*margin,u):mix(-joinAngle+margin,joinAngle-margin,u);
+        // 02/07: a clear rolled edge with a second refracting ridge
+        // inside the swept tips. Leave the middle guide uninterrupted.
+        const lensDepth=v=>17+2.2*sin(PI*v)+1.25*(1-(2*v-1)**10);
+        const lens=(u,v)=>lampPoint(angle(u,.0025),v,lensDepth(v));
+        surface('black',n,10,(u,v)=>lampPoint(angle(u),v,5),face);
+        // Source, opal guide and convex outer lens use separate depths.
+        // Row v=0 is the bottom of each guide, v=1 the top.
+        surface('led',n,4,(u,v)=>lampPoint(angle(u,.012),mix(.36,.66,v),8),face);
+        surface('white',n,16,(u,v)=>{
+          const shoulder=sin(2*PI*v)**2;
+          return lampPoint(angle(u,.006),mix(.177,.855,v),12.5+1.3*sin(PI*v)+.68*shoulder);
+        },face);
+        surface('glass',n,28,lens,face);
+        if(side){
+          // The center bevel emerges within the lens toward its outer
+          // end. Keep the opal carrier intact behind this prism.
+          const rib=(u,v,d)=>{
+            const w=.07+.93*smooth(u/.72);
+            return lampPoint(angle(.25+.748*u,.008),.535-.055*u+.044*(v-.5)*w,d);
+          };
+          surface('steel',56,4,(u,v)=>rib(u,v,14.4+.72*sin(PI*v)),face);
+          surface('glass',56,6,(u,v)=>rib(u,v,15.7+1.36*(1-abs(2*v-1))),face);
+        }
+        for(const j of [0,1]){
+          const up=[0,j?1:-1,0],end=side&&j?[1,0,0]:[0,0,(j?1:-1)*(side||1)];
+          // A flared optical channel blocks grazing views of the recessed
+          // strip from across the nose while leaving the guide unobscured.
+          surface('black',n,4,(u,v)=>lampPoint(angle(u,.008),j?mix(.71,.806,v):mix(.31,.227,v),mix(5,12.2,v)),up);
+          // Closed perimeter walls and raised dark compression seals.
+          surface('black',n,3,(u,v)=>lampPoint(angle(u),j,mix(5,15,v)),up);
+          if(!side||j)surface('black',5,10,(u,v)=>lampPoint(angle(j),v,mix(5,16,u)),end);
+          surface('black',n,3,(u,v)=>lampPoint(angle(u),mix(j,j?.90:.12,v),15+.6*sin(PI*v)),face);
+          surface('black',4,10,(u,v)=>lampPoint(angle(j,.005*u),v,16.1+sin(PI*u)),face);
+          const edge=(u,v,d)=>lampPoint(angle(u,.006),j?.879-.046*v:.145+.048*v,d);
+          surface('chrome',n,4,(u,v)=>edge(u,v,14.1+.9*sin(PI*v)),face);
+          surface('glass',n,6,(u,v)=>edge(u,v,15.8+1.4*(1-abs(2*v-1))),face);
+          surface('glass',n,3,(u,v)=>lampPoint(angle(u,.0025),j,mix(15,17,v)),up);
+          surface('glass',3,28,(u,v)=>lampPoint(angle(j,.0025),v,lensDepth(v)-2*(1-u)),end);
+        }
       }
       for(const s of [1,-1]){
         part('headlight'+(s===1?'L':'R'),(s===1?'Left':'Right')+' LED headlamp',
@@ -828,38 +1053,83 @@ export function body(T, add) {
       // CA-37 and 22/14 put the lens in the upper trim, above the letters.
       camera('rearCam','Reversing camera','The rear camera above the plate covers the area immediately behind the car.',cap(1,0,.934,22),[1,-.42,0],[1130,45,0]);
       part('rearBar','Indirect rear light bar','The cross-car lamp directs light onto a rear panel below the dark trim. Its broad reflected glow helps other drivers see the car.',[910,309,0]);
-      // 23/27-36, 02/08 and 11. Form the dark applique, curved reflector
-      // and shaded recess in the same local coordinates. The band rolls
-      // off at the corners. This is an appearance model, not optical data.
-      const strip=(t,v,d)=>cap(1,.935*t,mix(.811-.012*t**4,.951,v),d);
-      const receiver=(t,v,d=0)=>strip(t,v,9+6*(1-v)**2+d);
-      const shade=t=>smooth((abs(t)-.78)/.185);
+      // 23/27-36, 02/08,11 and 22/08,14. The carrier ends at the
+      // liftgate joints. Keep the fixed corner lamps separate from the
+      // receiver. Tesla's five-foot description does not specify endpoints.
+      // Project the exposed face between the folded side returns and
+      // the carrier between its hatch joints (02/08,11 and 22/08,14).
+      // Widen only the two rolled ends, keeping the badge pitch and
+      // camera cutout fixed. The separate side reflectors wrap at .985.
+      const strip=(t,v,d)=>{
+        const lateral=t*(.935+.049*smooth((abs(t)-.48)/.52));
+        return cap(1,lateral,mix(.811-.012*t**4,.951,v),d);
+      };
+      // Curl the central flange into the liftgate. The sides keep their
+      // deeper land to support the separate smoked return blades.
+      const center=t=>1-smooth((abs(t)-.60)/.11);
+      const receiver=(t,v,d=0)=>{
+        const roll=7.4*center(t)*(1-smooth((v-.032)/.13));
+        return strip(t,v,9+6*(1-v)**2-roll+d);
+      };
+      // One continuous satin receiver, from lower return (v=0) up to
+      // the overhang (v=1). Flux shades this surface in optical UVs:
+      // maximum below the lip, fading toward v=0 and at |2*u-1| near 1.
+      surface('red',192,32,(u,v)=>{
+        const t=.983*(2*u-1);
+        const notch=1-smooth((abs(t)-.04)/.028);
+        return receiver(t,mix(.065-.033*center(t),.74,v)-.056*notch*smooth((v-.83)/.17));
+      },[1,0,0]);
+      // The LEDs look down and slightly into the receiver. The rolled
+      // mask sits aft of the slot and drops below the actual emitters.
+      const emitter=(t,v)=>strip(t,.685-.009*v,mix(12.7,17.2,v));
+      surface('tail',160,4,(u,v)=>emitter(.967*(2*u-1),v),[0,-1,0]);
+      surface('black',168,4,(u,v)=>strip(.978*(2*u-1),.70,mix(9.6,21,v)),[0,-1,0]);
+      surface('black',168,6,(u,v)=>{
+        const t=.978*(2*u-1),sill=.712-.006*smooth((.031-abs(t))/.02);
+        return strip(t,mix(.618,sill,v),20+1.5*sin(PI*v));
+      },[1,0,0]);
+      surface('black',168,5,(u,v)=>{
+        // Widen the internal ledge around the turn, where an oblique
+        // sightline can otherwise pass between the mask and the guide.
+        const t=.978*(2*u-1),turn=smooth((abs(t)-.72)/.14);
+        return strip(t,.618,mix(20,18.5-6.3*turn,v));
+      },[0,-1,0]);
       for(const s of [1,-1]){
-        surface('black',72,12,(u,v)=>strip(s*u,v,5),[1,0,s*.4]);
-        surface('cast',72,16,(u,v)=>receiver(s*.965*u,mix(.065,.75,v)),[1,0,s*.4]);
-        // The downward-facing source sits behind the rolled upper brow.
-        // The reflected face narrows and recedes toward both lens returns.
+        surface('black',72,12,(u,v)=>strip(s*u,mix(.019*center(u),1,v),5),[1,0,s*.4]);
+        surface('black',3,8,(u,v)=>strip(s*.974,mix(.614,.712,v),mix(9.6,21,u)),[0,0,s]);
         // Leave a clear aperture and rolled reveals on the center boss.
         const brow=u=>s*mix(.032,1,u);
-        surface('black',72,7,(u,v)=>strip(brow(u),mix(.742,.987,v),16+4*sin(PI*v)),[1,0,s*.4]);
-        surface('roof',72,7,(u,v)=>strip(brow(u),mix(.743,.981,v),17+4*sin(PI*v)),[1,0,s*.4]);
-        surface('black',72,4,(u,v)=>strip(brow(u),.742,16-10*v),[0,-1,0]);
-        surface('black',7,4,(u,v)=>strip(brow(0),mix(.742,.987,u),mix(16+4*sin(PI*u),5,v)),[0,0,-s]);
-        surface('red',72,12,(u,v)=>{
-          const t=.956*u,fall=shade(t);
-          return receiver(s*t,mix(.388+.236*fall,.731-.087*fall,v),1+2*sin(PI*v));
+        const browDepth=v=>20-4*v+2.3*sin(PI*v);
+        surface('black',72,8,(u,v)=>strip(brow(u),mix(.712,.987,v),browDepth(v)),[1,0,s*.4]);
+        surface('roof',72,8,(u,v)=>strip(brow(u),mix(.708,.981,v),browDepth(v)+1.2),[1,0,s*.4]);
+        surface('black',72,4,(u,v)=>strip(brow(u),.987,mix(16,5,v)),[0,1,0]);
+        surface('black',8,4,(u,v)=>strip(brow(0),mix(.712,.987,u),mix(browDepth(u),5,v)),[0,0,-s]);
+        surface('black',72,4,(u,v)=>{
+          const taper=center(u);
+          return strip(s*u,mix(.012+.007*taper,.071-.035*taper,v),mix(10+6*v,5+2.7*v,taper));
         },[1,0,s*.4]);
-        surface('tail',72,5,(u,v)=>{
-          const t=.926*u,fall=shade(t);
-          return receiver(s*t,.635+(v-.5)*(.077-.066*fall),3.4+.8*sin(PI*v));
-        },[1,0,s*.4]);
-        // Smoked outer lens spans the receiver. Leave the raised letters
-        // outside the lens face so they retain their dark silhouette.
-        surface('roof',72,8,(u,v)=>receiver(s*.965*u,mix(.389,.738,v),4.55),[1,0,s*.4]);
-        surface('black',72,4,(u,v)=>strip(s*u,mix(.012,.071,v),10+6*v),[1,0,s*.4]);
-        surface('black',7,16,(u,v)=>strip(s*mix(.956-.047*v**5,1,u),mix(.052,.751,v),16+3*sin(PI*u)),[1,0,s*.45]);
-        sweep('satin',2,seq(72,u=>strip(brow(u),.965,15)));
+        // A molded elbow rolls below the satin receiver. The narrow
+        // metal lands and clear facets continue around the lower corner.
+        const elbow=(u,v,d)=>strip(s*mix(.968-.034*v**5,1,u),mix(-.008,.712,v),d+4*v**7);
+        surface('black',10,24,(u,v)=>elbow(u,v,16+3*sin(PI*u)),[1,0,s*.6]);
+        surface('chrome',6,24,(u,v)=>elbow(.10+.69*u,v,19.3+.8*sin(PI*u)),[1,0,s*.6]);
+        surface('glass',10,24,(u,v)=>elbow(u,v,18.6+2.7*sin(PI*u)),[1,0,s*.6]);
+        const blade=(u,v,d)=>{
+          const t=.648+.352*u;
+          const bend=smooth((u-.848)/.152);
+          const rise=(1-smooth(u/.245))*.116+.116*bend;
+          return strip(s*t,mix(-.119+rise,.047,v),d+4.6*bend);
+        };
+        surface('black',42,6,(u,v)=>blade(u,v,7.5+5.6*sin(PI*v)),[1,0,s*.4]);
+        surface('chrome',42,5,(u,v)=>blade(u,mix(.11,.84,v),13.9+1.1*sin(PI*v)),[1,0,s*.4]);
+        surface('glass',42,8,(u,v)=>blade(u,v,12.1+4.3*sin(PI*v)),[1,0,s*.4]);
+        sweep('satin',2,seq(72,u=>strip(brow(.994*u),.965,15)));
       }
+      // A beveled clear exit edge lies below the opaque mask. The red
+      // emitter remains recessed, facing down into the reflecting face.
+      const prism=(u,v,d)=>strip(.962*(2*u-1),.582+.045*v,d);
+      surface('glass',192,10,(u,v)=>prism(u,v,19+2.9*(1-abs(2*v-1))),[1,-.25,0]);
+      surface('glass',192,4,(u,v)=>prism(u,0,mix(14,19,v)),[0,-1,0]);
       // Spaced raised rear lettering, drawn as original single strokes.
       const letters=[
         [[[-1,1],[1,1]],[[0,1],[0,-1]]],
@@ -872,43 +1142,44 @@ export function body(T, add) {
         for(const stroke of glyph)for(let j=1;j<stroke.length;j++){
           const [[a,b],[c,d]]=stroke.slice(j-1,j+1);
           // Each stroke follows its local surface tangent, with its root
-          // embedded by half a millimetre and the face 3.5 mm proud.
-          sweep('satin',2,seq(5,u=>receiver((2-i)*.165-mix(a,c,u)*.018,.257+.085*mix(b,d,u),1.5)),10);
+          // seated in the curved panel and the face just over 3 mm proud.
+          sweep('satin',1.8,seq(5,u=>receiver((2-i)*.165-mix(a,c,u)*.018,.281+.069*mix(b,d,u),1.42)),10);
         }
       });
+      // 22/02,13 and 31/03. The triangular left return is a separate
+      // charge-port flap. Keep the red side reflector inside the dark
+      // surround, ending before the smoked vertical lens on each side.
+      const sideLens=s=>{
+        const flap=(u,v,d=6)=>{
+          const x=mix(tail-3,tail-18-183*(1-(1-v)**1.82)-6*v,u);
+          const y=mix(floorY(tail),belt(tail),mix(.799,.951,v))+u*(3+13*v);
+          return [x,y,s*(outer(x,y)+d)];
+        };
+        surface('black',30,24,(u,v)=>flap(u,v),[0,0,s]);
+        surface('roof',30,24,(u,v)=>flap(.018+.963*u,.022+.956*v,8),[0,0,s]);
+        surface('red',20,6,(u,v)=>flap(mix(.161,.735,u),mix(.419,.676,v)-.093*u,9),[0,0,s]);
+        sweep('satin',1.8,seq(32,v=>flap(.994,v,6.5)));
+        sweep('black',1.8,seq(12,v=>flap(0,v,7)));
+      };
       for(const s of [1,-1]){
         part('rearLight'+(s>0?'L':'R'),(s>0?'Left':'Right')+' tail lamp',
           'The lamp wraps around the rear corner, combining signal and brake lighting.',[720,240,s*397]);
         const lamp=(u,v,d=4)=>{
-          if(u<.66){
-            const t=mix(.933,1,sin(u/.66*PI/2)), h=mix(.799,.951,v);
-            const p=cap(1,t*s,h,d);
-            p[2]+=s*d*clamp((u-.39)/.27);
-            return p;
-          }
-          const k=(u-.66)/.34,x=mix(tail+d,1975,k);
-          const y=mix(mix(floorY(tail),belt(tail),mix(.799,.951,v)),1115-21*(1-v),k);
-          return [x,y,s*(outer(x,y)+d)];
+          const t=mix(.985,1,sin(u*PI/2)), h=mix(.799,.951,v);
+          const p=cap(1,t*s,h,d*(1-u)+13*(1-smooth(u)));
+          p[2]+=s*d*smooth(u);
+          return p;
         };
         surface('black',80,16,(u,v)=>lamp(u,v),[1,0,s]);
-        surface('satin',22,6,(u,v)=>lamp(mix(.026,.373,u),mix(.087,.167,v),8),[1,0,s]);
-        sweep('satin',4,seq(45,u=>lamp(mix(.039,.376,u),.03,8)));
-        surface('red',44,5,(u,v)=>lamp(mix(.002,s<0?.952:.676,u),mix(.338+.09*u,.61,v),12),[1,0,s]);
-        sweep('satin',3,seq(29,u=>lamp(mix(.012,.452,u),.12+.16*sin(PI*u),10)));
-        surface('satin',28,7,(u,v)=>{
-          const k=mix(.018,.449,u);
-          return lamp(k,mix(.08,.14+.14*sin(PI*u),v),11);
-        },[1,0,s]);
-        sweep('tail',6,seq(26,u=>cap(1,mix(.54,.736,u)*s,.316,10)));
+        surface('satin',21,14,(u,v)=>lamp(mix(.045,.393,u)+.13*(1-v)**2,mix(.096,.92,v),8+2*sin(PI*u)),[1,0,s]);
+        surface('roof',42,16,(u,v)=>lamp(mix(.042,.979,u),mix(.04,.967,v),11),[1,0,s]);
+        sweep('satin',2.5,seq(36,u=>lamp(mix(.08,.895,u),.04,8)));
+        // Independent low reflectors nest within the bumper aperture.
+        surface('tail',32,6,(u,v)=>cap(1,s*mix(.575,.795,u),.299+.017*v-.018*u**3,15+1.3*sin(PI*v)),[1,0,s*.38]);
+        if(s<0)sideLens(s);
       }
       part('chargeDoor','Charge port door','This flap keeps road spray out of the charging inlet at the driver-side rear corner.',[502,216,775]);
-      const flap=(u,v,d=8)=>{
-        const x=2155+mix(-51-100*v,98,u),y=971+mix(-64+16*(1-u)**1.6,143,v);
-        return [x,y,outer(x,y)+d+1.5];
-      };
-      surface('black',22,12,(u,v)=>flap(u,v),[0,0,1]);
-      sweep('satin',2,seq(24,t=>flap(t,.03,10)));
-      surface('red',22,3,(u,v)=>flap(u,mix(.57,.704,v),15),[0,0,1]);
+      sideLens(1);
     }
   }
 

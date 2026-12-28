@@ -839,6 +839,35 @@ export function axles(T, add) {
           rod('steel',mount,[base[0],base[1]+119,base[2]],13,12);
         }
       }
+      // The pressed tower cheeks close the gap to the load floor and
+      // storage tub. Keep these inboard of the moving suspension, with
+      // separate outer splash liners mounted to the fender and quarter.
+      const cheek=new T.PlaneGeometry(1,1,32,16),pos=cheek.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const u=.5+k*pos.getX(i),v=.5+pos.getY(i),a=2*u-1;
+        const x=f?-1568+(232-32*v**3)*a:1426+(234-24*v**3)*a;
+        const b=f?480+28*a*a:496+48*Math.exp(-(((x-1297)/59)**2));
+        const y=b+v*((f?759:674)-b-28*a*a);
+        const roll=sin(Math.PI*v)*(8+2*cos(6*Math.PI*u));
+        const edge=1-sin(Math.PI*u)*sin(Math.PI*v);
+        const depth=f?403+roll+21*edge**4:529+roll-16*edge**3-23*(1-u)**6;
+        pos.setXYZ(i,x,y,k*depth);
+      }
+      cheek.computeVertexNormals();
+      put('rubber',cheek,[0,0,0]);
+      if(!f){
+        // Leave an open slot around the knuckle speed sensor loom.
+        const tab=new T.PlaneGeometry(1,1,14,12),fp=tab.attributes.position;
+        for(let i=0;i<fp.count;i++){
+          const u=.5+k*fp.getX(i),v=.5-fp.getY(i);
+          const j=16*33+Math.round((k>0?14*u:32-14*u));
+          const x=pos.getX(j),z=k*pos.getZ(j);
+          const fall=v**4*(28+24*sin(Math.PI*u));
+          fp.setXYZ(i,x-112*v*(1-u)**2,pos.getY(j)-fall,k*(z-(z-295)*v));
+        }
+        tab.computeVertexNormals();
+        put('rubber',tab,[0,0,0]);
+      }
       const A=([x,y,z],d)=>[x,y+d,z];
       rod('cast',A(top,-7),A(top,6),f?89:75,48);
       rod('satin',A(top,5),A(top,10),f?51:37,40);

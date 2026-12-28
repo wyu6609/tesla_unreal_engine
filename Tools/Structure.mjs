@@ -172,7 +172,7 @@ export function structure(T,add){
     for(const x of [-1940,-1720,-1470,-1240])bolt(p(x,733,683),[0,0,s]);
     for(const e of [-1,1]){
       const front=e<0,x0=e*1445;
-      part((front?'front':'rear')+'_wheelhouse_'+id,label+(front?'front':'rear')+' inner wheelhouse','The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure.',[e*140,225,s*371]);
+      part((front?'front':'rear')+'_wheelhouse_'+id,label+(front?'front':'rear')+' inner wheelhouse','The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure.',[e*35,225,s*371]);
       // Figures 17/10,12,14: pressed wheel tub, crowned bands and
       // scalloped joining flange. Keep the static tire datum independent
       // from the 461/428 mm simulated-service-pose measurements.
@@ -183,12 +183,21 @@ export function structure(T,add){
         return p(x0-r*c,356.05+r*Math.sin(PI*u),z-tuck*Math.max(0,(z-660)/235));
       };
       const ribs=v=>[.21,.72].reduce((h,t)=>h+8*Math.exp(-(((v-t)/.05)**2)),0);
-      const skin=(u,v)=>arc(u,418+24*Math.sin(PI*v)+ribs(v)*Math.sin(PI*u),mix(660,895,v));
+      // Seat the splash guard inside a crowned double-wall tub, with a
+      // separate inboard return. Rise before peeling away from the sill.
+      const tub=u=>428+18*Math.sin(PI*u)**2;
+      const pocket=u=>{
+        const d=Math.abs(427*Math.cos(PI*u)+(front?48:77));
+        const t=Math.max(0,Math.min(1,((front?269:185)-d)/61));
+        return t*t*(3-2*t);
+      };
+      const inside=u=>mix(front?557:620,front?685:689,pocket(u));
+      const skin=(u,v)=>arc(u,tub(u)+24*Math.sin(PI*v)+ribs(v)*Math.sin(PI*u),mix(inside(u),895,v));
       layered(64,24,skin,[0,1,0],'cast',4);
       const edge=u=>479-13*Math.pow(Math.cos(PI*u*12),14);
-      layered(96,9,(u,v)=>arc(u,mix(418,edge(u),v),895-24*v),[0,0,s],'steel',3);
+      layered(96,9,(u,v)=>arc(u,mix(tub(u),edge(u),v),895-24*v),[0,0,s],'steel',3);
       tube(Array.from({length:97},(_,i)=>arc(i/96,edge(i/96),871)),3,'cast');
-      layered(48,8,(u,v)=>arc(u,mix(418,330,v),mix(660,625,v)),[0,0,s],'cast',4);
+      layered(64,8,(u,v)=>arc(u,mix(tub(u),mix(front?385:330,438,pocket(u)),v),inside(u)-v*mix(35,8,pocket(u))),[0,0,s],'cast',4);
       for(const t of [.13,.25,.4,.6,.75,.87])bolt(arc(t,448,883),[0,0,s],5);
       if(front){
         // 30/02: protective grommet at the left forward wheelhouse.
@@ -204,7 +213,8 @@ export function structure(T,add){
         }
         // Front and rear faces of the stamped front tower supports, 16/09-12.
         for(const e of [-1,1]){
-          const cheek=(u,v)=>p(-1390+e*mix(205-35*u,83,v),mix(495+46*u,791-15*u,v),mix(443,580+60*(1-v),u));
+          const cheek=(u,v)=>p(-1390+e*mix(e<0?205-35*u:282-18*u,e<0?249:289,v),
+            mix((e<0?495:574)+46*u,791-15*u,v),mix(443,580+60*(1-v),u));
           layered(10,12,cheek,[e,0,0],'cast',4);
           for(const u of [.08,.76])tube([0,.28,.56,.8,1].map(v=>cheek(u,v)),6,'steel');
         }

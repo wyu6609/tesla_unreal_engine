@@ -738,11 +738,29 @@ function outerDepth(rows,k,u,v,sign=1){
 test('Phase 5 arch returns shield the cabin in assembled Vehicle',()=>{
   for(const [side,s] of [['L',1],['R',-1]]){
     for(const [panel,targets] of [
-      ['fender',[[-1763,528],[-1557,714],[-1305,706],[-1065,216]]],
+      ['fender',[[-1763,528],[-1557,714],[-1537,710],[-1305,706],[-1065,216]]],
       ['quarter',[[1085,368],[1445,740],[1085,372],[1060,212]]]
     ]){
       const rows=sections.filter(r=>r.key===panel+side&&['black','rubber'].includes(r.finish));
       for(const [x,y] of targets)assert(outerDepth(rows,2,x,y,s)>540,panel+side+' open at '+x+','+y);
+    }
+  }
+});
+
+test('Formed inner splash guards close the tower behind each upper spoke opening',()=>{
+  for(const [side,s] of [['l',1],['r',-1]]){
+    for(const [axle,targets,min,max] of [
+      ['front',[[-1570,610],[-1485,630],[-1425,570]],390,440],
+      ['rear',[[1290,591],[1445,582],[1500,560]],480,560]
+    ]){
+      const key=axle+'_rail_'+side;
+      const rows=sections.filter(r=>r.key===key&&r.finish==='rubber');
+      for(const [x,y] of targets){
+        const depth=outerDepth(rows,2,x,y,s);
+        assert(depth>min&&depth<max,key+' inner return at '+x+','+y);
+      }
+      const panel=fitVertices(key,'rubber').map(p=>s*p[2]);
+      assert(Math.max(...panel)-Math.min(...panel)>12,key+' formed edges');
     }
   }
 });
@@ -767,8 +785,8 @@ test('Phase 5 door cut follows the arch and shares one seam with each adjacent p
   }
 });
 
-test('Phase 5 raised letters sit on the curved rear receiver below the luminous band',()=>{
-  const rows=sections.filter(r=>r.key==='rearBar'&&r.finish==='cast');
+test('Raised letters sit on the illuminated receiver below the concealed emitter',()=>{
+  const rows=sections.filter(r=>r.key==='rearBar'&&r.finish==='red');
   const light=Math.min(...fitVertices('rearBar','tail').map(p=>p[1]));
   const letters=fitVertices('rearBar','satin').filter(p=>p[1]<light);
   const centers=new Set();
@@ -779,6 +797,140 @@ test('Phase 5 raised letters sit on the curved rear receiver below the luminous 
   }
   assert.deepEqual([...centers].sort((a,b)=>a-b),[-2,-1,0,1,2]);
   assert(letters.length>500&&Math.max(...letters.map(p=>p[1]))<light-10);
+});
+
+test('Rear lamp source faces into the reflector and sits behind the brow',()=>{
+  const brow=sections.filter(s=>s.key==='rearBar'&&s.finish==='black');
+  const led=sections.find(s=>s.key==='rearBar'&&s.finish==='tail');
+  const ids=new Set(words.subarray(led.start,led.start+led.count));
+  assert(ids.size>=600);
+  // These are component projections, excluding the separate corner
+  // modules. Do not treat the five-foot marketing figure as a datum.
+  const width=finish=>{
+    const z=fitVertices('rearBar',finish).map(p=>p[2]);
+    return Math.max(...z)-Math.min(...z);
+  };
+  // Project the source, reflecting panel and independent liftgate
+  // carrier separately. The curved wing housings are excluded here.
+  assert(width('tail')>1381&&width('tail')<1386);
+  assert(width('red')>1435&&width('red')<1440);
+  assert(width('black')>1472&&width('black')<1477);
+  assert(width('glass')>1471&&width('glass')<1476);
+  const receiver=sections.filter(s=>s.key==='rearBar'&&s.finish==='red');
+  for(const z of [-20,-10,0,10,20])for(let y=1075;y<1092;y++){
+    const face=outerDepth(receiver,0,y,z);
+    if(Number.isFinite(face))assert(outerDepth(brow,0,y,z)>face,'camera sill leak');
+  }
+  for(const id of ids){
+    const [x,y,z,nx,ny]=points.subarray(6*id,6*id+5);
+    assert(ny<-.83&&nx<0,'source emission axis');
+    assert(outerDepth(brow,0,y,z)>x+1,'no exposed emitter at '+[y,z]);
+  }
+});
+
+test('Liftgate optics meet the independent smoked returns on both sides',()=>{
+  // Cut each triangulated surface at the same four world heights.
+  const edge=(key,finish,y,side,outer=true)=>{
+    let result;
+    for(const r of sections.filter(s=>s.key===key&&s.finish===finish))
+      for(let j=r.start;j<r.start+r.count;j+=3)for(let i=0;i<3;i++){
+        const a=6*words[j+i],b=6*words[j+(i+1)%3];
+        const t=(y-points[a+1])/(points[b+1]-points[a+1]);
+        if(!(t>=0&&t<=1))continue;
+        const x=points[a]+t*(points[b]-points[a]);
+        const z=(points[a+2]+t*(points[b+2]-points[a+2]))*side;
+        if(z>0&&(!result||(outer?z>result.z:z<result.z)))result={x,z};
+      }
+    assert(result,key+' '+finish+' missing at '+y);
+    return result;
+  };
+  for(const [lamp,side] of [['rearLightL',1],['rearLightR',-1]]){
+    for(const y of [992,1010,1055,1090]){
+      const a=edge('rearBar','black',y,side),b=edge(lamp,'black',y,side,false);
+      assert(b.z-a.z>.4&&b.z-a.z<3,'independent hatch seam at '+y);
+      assert(Math.abs(b.x-a.x)<6,'longitudinal carrier/wing step at '+y);
+      if(y<1060){
+        const face=edge('rearBar','red',y,side);
+        assert(a.z-face.z>10&&a.z-face.z<26,'curved end radius at '+y);
+      }
+    }
+    const shelf=fitVertices('rearBar','chrome').filter(p=>side*p[2]>410&&p[1]<980);
+    const z=shelf.map(p=>side*p[2]);
+    assert(Math.max(...z)-Math.min(...z)>180,'continuous lower return');
+  }
+});
+
+test('Three independent front guides light through a diffuser and an outer lens',()=>{
+  const layers=['black','led','white','glass'].map(f=>sections.filter(s=>s.key==='frontLightbar'&&s.finish===f));
+  const groove=fitVertices('frontLightbar','steel');
+  assert(groove.length>500&&groove.every(p=>Math.abs(p[2])>600),
+    'two tip prisms with an uninterrupted center');
+  const ridge=fitVertices('frontLightbar','chrome');
+  for(const sign of [-1,1]){
+    const arm=ridge.filter(p=>sign*p[2]>590);
+    assert(arm.length>500,'formed inner and outer lands');
+    const tip=arm.filter(p=>p[0]>-2050);
+    assert(tip.length>60,'swept end bevels');
+    const height=tip.map(p=>p[1]);
+    assert(Math.max(...height)-Math.min(...height)>20,'lens section depth');
+  }
+  const light=layers[1][0],edges=new Map();
+  const root=i=>{while(edges.has(i)&&edges.get(i)!==i)i=edges.get(i);return i};
+  for(let i=light.start;i<light.start+light.count;i+=3){
+    const [a,b,c]=[0,1,2].map(k=>root(words[i+k]));
+    edges.set(a,a);edges.set(b,a);edges.set(c,a);
+  }
+  const spans=new Map();
+  for(const id of edges.keys()){
+    const key=root(id),z=points[6*id+2],r=spans.get(key)??[Infinity,-Infinity];
+    spans.set(key,[Math.min(r[0],z),Math.max(r[1],z)]);
+  }
+  const parts=[...spans.values()].sort(([a],[b])=>a-b);
+  assert.equal(parts.length,3);
+  assert(parts[1][0]<-490&&parts[1][1]>490&&parts[0][1]<parts[1][0]&&parts[2][0]>parts[1][1]);
+  const full=parts[2][1]-parts[0][0],fraction=(parts[1][1]-parts[1][0])/full;
+  assert(full>1660&&full<1700&&fraction>.58&&fraction<.62);
+  assert(Math.abs(parts[2][0]+parts[0][1])<.05,'mirrored front joints');
+  const led=fitVertices('frontLightbar','led');
+  for(const z of [-720,-600,-480,-250,0,250,480,600,720]){
+    const near=led.filter(p=>Math.abs(p[2]-z)<10).map(p=>p[1]);
+    const y=(Math.max(...near)+Math.min(...near))/2;
+    const [back,chip,guide,lens]=layers.map(r=>outerDepth(r,0,y,z,-1));
+    assert(Number.isFinite(back)&&chip>back+1&&guide>chip+2&&lens>guide+1,'front lamp stack at '+z);
+  }
+});
+
+test('Hood crown rolls smoothly into the nose with one recessed shut line per side',()=>{
+  const paint=fitVertices('hood','paint'),trim=fitVertices('hood','black');
+  const rows=Array.from(new Set(paint.map(p=>p[0]))).filter(x=>x< -1140);
+  assert(rows.length>=50);
+  for(const x of rows){
+    const line=paint.filter(p=>p[0]===x);
+    const center=line.find(p=>p[2]===0);
+    assert(center&&Math.max(...line.map(p=>p[1]))-center[1]<4,'dished hood at '+x);
+    for(const sign of [-1,1]){
+      const edge=trim.filter(p=>p[0]===x&&sign*p[2]>500).sort((a,b)=>a[2]-b[2]);
+      assert.equal(edge.length,5);
+      const a=edge[0],b=edge[4];
+      assert(Math.abs(b[2]-a[2]-2.8)<.02,'fine die gap at '+x);
+      assert(edge[2][1]<(a[1]+b[1])/2-1,'raised seam at '+x);
+      for(const end of [a,b])assert(line.some(p=>length(sub(p,end))<.02),'open seam at '+x);
+    }
+  }
+  const cap=fitVertices('nose','paint').filter(([x,y,z])=>x< -2090&&y>750&&z===0);
+  const hood=paint.filter(p=>p[2]===0).sort((a,b)=>a[0]-b[0]);
+  const nose=cap.sort((a,b)=>b[0]-a[0])[0],join=hood[0],next=hood.find(p=>p[0]>join[0]);
+  const slope=(a,b)=>(b[1]-a[1])/(b[0]-a[0]);
+  assert(slope(nose,join)>.3&&Math.abs(slope(nose,join)-slope(join,next))<.03);
+});
+
+test('Backlight tapers independently and follows the bowed liftgate edge',()=>{
+  const roof=fitVertices('screenRear','roof');
+  const edges=x=>Math.max(...roof.filter(p=>Math.abs(p[0]-x)<8).map(p=>Math.abs(p[2])));
+  const tip=z=>Math.max(...roof.filter(p=>Math.abs(p[2]-z)<13).map(p=>p[0]));
+  assert(edges(1403)>edges(1850)&&edges(1850)>edges(2100));
+  assert(tip(0)>2210&&tip(0)<2260);
+  for(const z of [-480,480])assert(tip(z)>2090&&tip(z)<tip(0)-80);
 });
 
 test('Phase 5 panoramic pane narrows toward a supported backlight',()=>{
