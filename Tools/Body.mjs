@@ -255,12 +255,32 @@ export function body(T, add) {
     sweep('fabric',17,seq(30,t=>glazing(1043+86*t,t,-37)));
     sweep('satin',7,seq(38,t=>quarterJamb(t,0,52)));
     part('window'+L,loc+'side glazing','The front and rear windows sit above the doors. The small fixed pane closes the space at the rear pillar.',[0,340,s*839]);
-    for(const [a,b] of [[fore,t=>210+115*t],[t=>210+115*t,t=>1043+86*t],[t=>1043+86*t,aft]]){
-      surface('glass',52,14,(u,v)=>glazing(mix(a(v),b(v),u),v),[0,0,s]);
+    // Phase 2 LH raised rear glass: 8 mm opening and zero flush step
+    // at the B-pillar applique and fixed-quarter pane. RH is a mirrored
+    // reconstruction, not an independently measured factory specification.
+    const bEdge=v=>272+115*v,qEdge=v=>1043+86*v;
+    const acrossSeam=(bound,v,d)=>{
+      const x=bound(v),along=new T.Vector3(...glazing(x+.25,v,d)).sub(new T.Vector3(...glazing(x-.25,v,d))).normalize();
+      const edge=new T.Vector3(...glazing(bound(v+.0002),v+.0002,d)).sub(new T.Vector3(...glazing(bound(v-.0002),v-.0002,d))).normalize();
+      return along.addScaledVector(edge,-along.dot(edge)).normalize();
+    };
+    const shifted=(bound,v,d,shift)=>new T.Vector3(...glazing(bound(v),v,d)).addScaledVector(acrossSeam(bound,v,d),shift);
+    const rearStart=v=>shifted(bEdge,v,6,8),rearEnd=v=>shifted(qEdge,v,2,-4),quarterStart=v=>shifted(qEdge,v,2,4);
+    const blendEdge=(base,nominal,target,w)=>new T.Vector3(...base).addScaledVector(target.clone().sub(new T.Vector3(...nominal)),w);
+    surface('glass',52,14,(u,v)=>glazing(mix(fore(v),210+115*v,u),v),[0,0,s]);
+    surface('glass',52,14,(u,v)=>{
+      const base=glazing(mix(bEdge(v),qEdge(v),u),v);
+      const first=blendEdge(base,glazing(bEdge(v),v),rearStart(v),smooth(1-u/.15));
+      return blendEdge(first.toArray(),glazing(qEdge(v),v),rearEnd(v),smooth(1-(1-u)/.15)).toArray();
+    },[0,0,s]);
+    surface('glass',52,14,(u,v)=>blendEdge(glazing(mix(qEdge(v),aft(v),u),v),glazing(qEdge(v),v),quarterStart(v),smooth(1-u/.15)).toArray(),[0,0,s]);
+    // Recessed weatherstrips leave the measured glass edges visible.
+    for(const [a,b] of [[v=>new T.Vector3(...glazing(bEdge(v),v,6)),rearStart],[rearEnd,quarterStart]]){
+      surface('black',3,28,(u,v)=>a(v).lerp(b(v),u).add(new T.Vector3(0,0,-s*4)).toArray(),[0,0,s]);
     }
     for(const t of [0,1]) sweep('black',10,seq(92,u=>glazing(mix(fore(t),aft(t),u),t,5)));
     for(const t of [0,1])sweep('satin',3,seq(48,u=>quarterJamb(u,t,-13)));
-    for(const bound of [fore,aft,v=>1043+86*v])sweep('black',9,seq(30,v=>glazing(bound(v),v,5)));
+    for(const bound of [fore,aft])sweep('black',9,seq(30,v=>glazing(bound(v),v,5)));
     for(const bound of [fore,aft])for(const v of [0,1])oval('black',glazing(bound(v),v,5),[10,10,10]);
     surface('black',8,20,(u,v)=>glazing(139+u*133+v*115,v,6),[0,0,s]);
     const [px,py,pz]=glazing(226,.2,8);
@@ -324,6 +344,20 @@ export function body(T, add) {
           const out=new T.Vector3(...b).addScaledVector(f.seamAlong,d).toArray();
           return a.map((p,i)=>mix(p,out[i],v));
         },[0,1,0]);
+      }
+      // Phase 2 rack alignment marks follow the actual curved glass edge;
+      // no holes or mounting points are inferred from these visual indexes.
+      if(key==='sunroof')for(const s of [-1,1]){
+        const steps=800,arc=[0];
+        let last=new T.Vector3(...glassPoint(x1,s*glassWidth,key));
+        for(let i=1;i<=steps;i++){
+          const next=new T.Vector3(...glassPoint(mix(x1,x2,i/steps),s*glassWidth,key));
+          arc.push(arc.at(-1)+last.distanceTo(next));last=next;
+        }
+        for(const distance of [227,arc.at(-1)-412]){
+          const j=arc.findIndex(a=>a>=distance),u=(j-1+(distance-arc[j-1])/(arc[j]-arc[j-1]))/steps,x=mix(x1,x2,u);
+          surface('satin',2,3,(u,v)=>glassPoint(x+(u-.5)*1.2,s*(glassWidth-.001-v*.008),key,-.25),[0,1,0]);
+        }
       }
       // The elastic backing sits under, rather than over, the seam. It
       // does not mask the gap or weld the two top surfaces together.

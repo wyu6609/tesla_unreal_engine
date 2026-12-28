@@ -68,7 +68,7 @@ All 201 selectable assemblies are generated from editable Three.js geometry in m
 - [Chassis, motors, gears and brakes](Docs/Axles.md)
 - [Body-in-white, wheelhouses and column mounting](Docs/Structure.md)
 - [40-point Juniper structural audit](Docs/StructuralAudit.md)
-- [Phase 2 glass fit, pack and cabin audit](Docs/Phase2.md)
+- [Phase 2A/2B glazing, rack index, pack and cabin audit](Docs/Phase2.md)
 - [Energy storage, charging and cooling](Docs/Energy.md)
 - [Camera locations, perception and supervision](Docs/Vision.md)
 

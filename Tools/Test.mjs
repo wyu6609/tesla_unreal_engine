@@ -348,3 +348,50 @@ test('Phase 2 center ski has four scoped fasteners without lowering clearance',(
   for(const x of [-675,-225,225,675])assert(heads.filter(p=>Math.abs(p[1]-167)<.01&&Math.hypot(p[0]-x,p[2])<8.01).length>=6,'ski fastener '+x);
   assert.equal(boxes.packTray.min[1],167);
 });
+
+for(const [side,sign] of [['L',1],['R',-1]])test('Phase 2 '+side+' raised rear side glass separation',()=>{
+  const indices=new Set();
+  for(const section of sections.filter(s=>s.key==='window'+side&&s.finish==='glass'))
+    for(let j=section.start;j<section.start+section.count;j++)indices.add(words[j]);
+  // Three independent row-major pane surfaces, retained in export order.
+  const ids=[...indices].sort((a,b)=>a-b),stride=53,size=15*stride;
+  assert.equal(ids.length,3*size);
+  const vertex=i=>Array.from(points.subarray(ids[i]*6,ids[i]*6+3));
+  const normal=i=>Array.from(points.subarray(ids[i]*6+3,ids[i]*6+6));
+  const rear=size+7*stride,quarter=2*size+7*stride;
+  const applique=fitVertices('window'+side,'black').filter(p=>Math.abs(p[0]-329.5)<.002)
+    .sort((a,b)=>sign*(b[2]-a[2]))[0];
+  assert(applique,'B-pillar applique rear edge mid-row');
+  for(const [name,a,b,n] of [['B',applique,vertex(rear),normal(rear)],['quarter',vertex(rear+52),vertex(quarter),normal(rear+52)]]){
+    const d=sub(b,a),flush=dot(d,n),gap=Math.sqrt(Math.max(0,dot(d,d)-flush*flush));
+    console.log('Phase 2',side,name,'gap',gap.toFixed(3),'flush',flush.toFixed(3),'mm');
+    assert(gap>=6.25&&gap<=9.75&&Math.abs(flush)<=2);
+    assert(Math.abs(gap-8)<.3&&Math.abs(flush)<.9);
+  }
+});
+
+for(const sign of [-1,1])test('Phase 2 '+(sign===1?'L':'R')+' rack visual indexes along roof glass edge',()=>{
+  const pane=fitVertices('sunroof','roof'),marks=fitVertices('sunroof','satin').filter(p=>sign*p[2]>0);
+  assert.equal(marks.length,24);
+  const edge=Array.from({length:97},(_,i)=>{
+    const x=-140+1540*i/96;
+    return pane.filter(p=>Math.abs(p[0]-x)<5).sort((a,b)=>sign*(b[2]-a[2]))[0];
+  });
+  assert(edge.every(Boolean));
+  const arc=[0];
+  for(let i=1;i<edge.length;i++)arc.push(arc.at(-1)+length(sub(edge[i],edge[i-1])));
+  for(const [front,target] of [[true,227],[false,412]]){
+    const group=marks.filter(p=>front?p[0]<630:p[0]>630);
+    assert.equal(group.length,12);
+    const mark=group.reduce((a,b)=>a.map((x,k)=>x+b[k]/group.length),[0,0,0]);
+    let best={error:Infinity,station:0};
+    for(let i=1;i<edge.length;i++){
+      const d=sub(edge[i],edge[i-1]),t=Math.max(0,Math.min(1,dot(sub(mark,edge[i-1]),d)/dot(d,d)));
+      const error=length(sub(mark,edge[i-1].map((x,k)=>x+d[k]*t)));
+      if(error<best.error)best={error,station:arc[i-1]+length(d)*t};
+    }
+    const measured=front?best.station:arc.at(-1)-best.station;
+    console.log('Phase 2 rack',sign,front?'front':'rear',measured.toFixed(2),'mm');
+    assert(Math.abs(measured-target)<2&&best.error<8);
+  }
+});
