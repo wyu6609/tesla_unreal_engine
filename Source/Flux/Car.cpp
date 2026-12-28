@@ -47,23 +47,39 @@ bool AFluxController::LoadCar()
 {
     using namespace FluxCar;
     const FString Dir=FPaths::ProjectContentDir()/TEXT("Flux/Data");
-    FString Json, Script;
+    FString Json;
     TArray<uint8> Bin;
     TSharedPtr<FJsonObject> File;
-    TArray<TSharedPtr<FJsonValue>> Lines;
     if(!FFileHelper::LoadFileToArray(Bin,*(Dir/TEXT("Car.bin"))) ||
        !FFileHelper::LoadFileToString(Json,*(Dir/TEXT("Car.json"))) ||
-       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),File) ||
-       !FFileHelper::LoadFileToString(Script,*(Dir/TEXT("Tour.json"))) ||
-       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Script),Lines) || Lines.Num()!=10) return false;
-    for(int32 I=0;I<Lines.Num();++I)
+       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),File))return false;
+    for(int32 L=0;L<FluxLanguageCount;++L)
     {
-        const auto& Block=Lines[I]->AsArray();
-        if(Block.Num()!=4) return false;
-        const double Starts[]={0.,5.8,11.7,18.};
-        for(int32 J=0;J<3;++J)
-            Cues.Add({Block[0]->AsString(),Block[J+1]->AsString(),18.*I+Starts[J],18.*I+Starts[J+1]});
+        FString Script;
+        TArray<TSharedPtr<FJsonValue>> Lines;
+        auto& Out=LocalizedCues[L];
+        const FString Path=Dir/(FString(FluxLanguages[L].AssetStem)+TEXT(".json"));
+        if(FFileHelper::LoadFileToString(Script,*Path)&&
+           FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Script),Lines)&&Lines.Num()==10)
+        {
+            for(int32 I=0;I<Lines.Num();++I)
+            {
+                const auto& Block=Lines[I]->AsArray();
+                if(Block.Num()!=4||Block.ContainsByPredicate([](const auto& V){return V->AsString().IsEmpty();})){Out.Reset();break;}
+                const double Starts[]={0.,5.8,11.7,18.};
+                for(int32 J=0;J<3;++J)
+                    Out.Add({Block[0]->AsString(),Block[J+1]->AsString(),18.*I+Starts[J],18.*I+Starts[J+1]});
+            }
+        }
+        if(Out.Num()!=30)
+        {
+            Out.Reset();
+            UE_LOG(LogTemp,Warning,TEXT("FLUX language captions missing or invalid: %s"),*Path);
+        }
+        else UE_LOG(LogTemp,Display,TEXT("FLUX %s captions: %d"),FluxLanguages[L].Code,Out.Num());
     }
+    if(LocalizedCues[FluxEnglish].Num()!=30)return false;
+    Cues=LocalizedCues[FluxEnglish];
     const int32 NV=File->GetIntegerField(TEXT("vertices")), NI=File->GetIntegerField(TEXT("indices"));
     if(NV<=0 || NI<=0 || int64(NV)*24+int64(NI)*4!=Bin.Num())return false;
     const float* XYZ=reinterpret_cast<const float*>(Bin.GetData());

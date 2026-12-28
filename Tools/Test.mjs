@@ -280,3 +280,31 @@ test('Opening PCM contains energy in each of the three caption windows',()=>{
   // A regression guard for signal presence, not speech recognition.
   for(const [a,b] of [[.6,4.5],[6.0,10.3],[12,16.8]])assert(energy(a,b)>.035,'weak opening cue '+a);
 });
+test('Five-language catalog, stable component keys and localized PCM',()=>{
+  const keys=new Set(sections.map(s=>s.key));
+  const ui=JSON.parse(read('Interface.json')),parts=JSON.parse(read('PartText.json'));
+  assert.equal(ui.length,166);assert.equal(new Set(ui.map(r=>r[0])).size,ui.length);
+  assert(ui.every(r=>r.length===5&&r.every(s=>typeof s==='string'&&s.trim())));
+  assert.equal(parts.length,keys.size);
+  assert.deepEqual(new Set(parts.map(r=>r[0])),keys);
+  assert(parts.every(r=>r.length===9&&r.every(s=>typeof s==='string'&&s.trim())));
+  for(const locale of ['zh','hi','bn-BD','cmn']){
+    const captions=JSON.parse(read('Tour.'+locale+'.json'));
+    assert.equal(captions.length,10);
+    assert(captions.every(row=>row.length===4&&row.every(s=>typeof s==='string'&&s.trim())),locale);
+    const wav=read('Tour.'+locale+'.wav');
+    assert.equal(wav.toString('ascii',0,4),'RIFF');let at=12,fmt,data;
+    while(at+8<=wav.length){const id=wav.toString('ascii',at,at+4),len=wav.readUInt32LE(at+4);
+      if(id==='fmt ')fmt=wav.subarray(at+8,at+8+len);
+      if(id==='data')data=wav.subarray(at+8,at+8+len);at+=8+len+(len%2);}
+    assert(fmt&&data,locale);assert.equal(fmt.readUInt16LE(0),1);
+    assert.equal(fmt.readUInt16LE(2),2);assert.equal(fmt.readUInt32LE(4),48000);
+    assert.equal(fmt.readUInt16LE(14),16);assert.equal(data.length,180*48000*4);
+    for(let i=0;i<30;i++){
+      const a=Math.floor((Math.floor(i/3)*18+[0,5.8,11.7][i%3])*48000)*4;
+      const b=Math.floor((Math.floor(i/3)*18+[5.8,11.7,18][i%3])*48000)*4;
+      let sum=0,n=0;for(let j=a;j<b;j+=16){const s=data.readInt16LE(j)/32768;sum+=s*s;n++;}
+      assert(Math.sqrt(sum/n)>.008,locale+' cue '+i);
+    }
+  }
+});

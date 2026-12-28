@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, BodyFrame, JumpChapter=160, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, BodyFrame, ToggleLanguage, JumpChapter=160, ChooseLanguage=200, InspectMatch=1200
 };
 
 UCLASS()
@@ -126,7 +126,10 @@ public:
     void SearchAction(int32 Index);
     int32 SystemFor(const FAssembly& P) const;
     void Inspect(bool Enable);
-    TArray<FTextCue> Cues;
+    TArray<FTextCue> Cues, LocalizedCues[FluxLanguageCount];
+    int32 Language=FluxEnglish, LanguageCursor=FluxEnglish;
+    bool bLanguageMenu=false;
+    bool SetLanguage(int32 Index,bool Persist=true);
     bool bChapters=false;
     int32 ChapterCursor=0;
     int32 ChapterCount() const { return Cues.Num()/3; }
@@ -136,7 +139,7 @@ public:
     FVector2D Pointer, Down, Last;
     int32 View=Vehicle, Selected=-1, Press=-1, Chapter=-1, Frame=0, Warm=0, Shot=-1;
     double Yaw=-52, Pitch=15, Zoom=1, Spread=0, Goal=0, Speed=0, Angle=0, Power=0, Phase=0;
-    double Time=0, Hold=0, Distance=900, Step=0, SlideX=0, SlideWidth=1;
+    double Time=0, ZoomHold=0, Distance=900, Step=0, SlideX=0, SlideWidth=1;
     bool bReady=false,bTour=false,bPaused=false,bSpin=false,bHeld=false,bMoved=false,bProof=false;
     bool bFilm=false,bGrid=false,bFocus=false,bText=true,bPanning=false,bSound=false;
     bool Studio();
@@ -151,9 +154,11 @@ public:
     void SyncSound();
     void ReleasePointer();
     void Inputs(double Dt);
+    void AdvanceTour(double Dt);
     void Capture();
     int32 Hover() const;
-    bool Waiting() const { return bPaused || bChapters || bHeld || Hold>0; }
+    // Camera zoom never stalls the narration or film clock.
+    bool Waiting() const { return bPaused || bChapters || bHeld; }
     bool Seeing(const FAssembly& Part) const;
     void SetProgress();
 };

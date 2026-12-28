@@ -7,6 +7,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
+#include "Misc/ConfigCacheIni.h"
 #include "HAL/FileManager.h"
 
 AFluxGameMode::AFluxGameMode()
@@ -39,6 +40,11 @@ void AFluxController::BeginPlay()
     Choose(Vehicle);
     bProof=FParse::Param(FCommandLine::Get(),TEXT("FluxProof"));
     bFilm=FParse::Param(FCommandLine::Get(),TEXT("FluxFilm"));
+    FString Locale;
+    if(!bProof&&!bFilm&&GConfig)GConfig->GetString(TEXT("Flux.Viewer"),TEXT("Language"),Locale,GGameUserSettingsIni);
+    FParse::Value(FCommandLine::Get(),TEXT("FluxLocale="),Locale);
+    for(int32 I=0;I<FluxLanguageCount;++I)
+        if(Locale==FluxLanguages[I].Code){SetLanguage(I,false);break;}
     if(bProof||bFilm)
     {
         bShowMouseCursor=false;

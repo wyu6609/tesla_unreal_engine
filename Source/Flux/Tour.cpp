@@ -1,4 +1,6 @@
 #include "Flux.h"
+#include "FluxText.h"
+#include "Misc/ConfigCacheIni.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraActor.h"
@@ -20,19 +22,42 @@ int32 AFluxController::Hover() const
 void AFluxController::Tour(double Seconds)
 {
     const bool KeepPause=bTour&&bPaused;
-    bChapters=false;
+    bChapters=false; bLanguageMenu=false;
     bHeld=false; Press=-1; Controls.Reset();
     bTour=true; bPaused=KeepPause; Chapter=-1; Time=FMath::Clamp(Seconds,0.,179.95);
-    Hold=0.; Step=0.; Pan=FVector::ZeroVector; Zoom=1.;
+    ZoomHold=0.; Step=0.; Pan=FVector::ZeroVector; Zoom=1.;
     SyncSound();
     Direct(true);
 }
 
 void AFluxController::SyncSound()
 {
-    bSound=Audio.Start(this,0,Time);
+    bSound=Audio.Start(this,Language,Time);
     if(!bSound)Audio.Stop();
     else Audio.Pause(Waiting());
+}
+
+bool AFluxController::SetLanguage(int32 Index,bool Persist)
+{
+    if(Index<0||Index>=FluxLanguageCount||LocalizedCues[Index].Num()!=30)return false;
+    if(Index!=Language)
+    {
+        // Open the translated track at the existing film position before
+        // retiring the previous one. A failed load keeps the old language.
+        if(bTour&&bSound&&!Audio.Start(this,Index,Time))return false;
+        Language=Index;
+        Cues=LocalizedCues[Index];
+        if(bSound)Audio.Pause(Waiting());
+    }
+    LanguageCursor=Language;
+    bLanguageMenu=false;
+    Controls.Reset();
+    if(Persist&&!bProof&&!bFilm&&GConfig)
+    {
+        GConfig->SetString(TEXT("Flux.Viewer"),TEXT("Language"),FluxLanguages[Language].Code,GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+    return true;
 }
 
 void AFluxController::ReleasePointer()
@@ -95,6 +120,19 @@ void AFluxController::Direct(bool bSeek)
 
 void AFluxController::Action(int32 Index)
 {
+    if(Index==ToggleLanguage)
+    {
+        bLanguageMenu=!bLanguageMenu;
+        LanguageCursor=Language;
+        Controls.Reset();
+        return;
+    }
+    if(Index>=ChooseLanguage&&Index<ChooseLanguage+FluxLanguageCount)
+    {
+        SetLanguage(Index-ChooseLanguage);
+        return;
+    }
+    if(bLanguageMenu)return;
     if(Index==Finder||bFinder){SearchAction(Index);return;}
     if(Index==ChapterMenu)
     {
@@ -150,7 +188,7 @@ void AFluxController::Action(int32 Index)
         case Play:Tour(0.);break;
         case PauseTour:bPaused=!bPaused;break;
         case StopTour:
-            Audio.Stop(); bChapters=false; bTour=false; bPaused=false; Hold=0; Speed=Power=Angle=0;
+            Audio.Stop(); bChapters=false; bLanguageMenu=false; bTour=false; bPaused=false; ZoomHold=0; Speed=Power=Angle=0;
             bSound=false; ReleasePointer(); Controls.Reset();
             Choose(Vehicle);break;
         case Previous:Tour(FMath::Max(0,Chapter-1)*18.);break;
@@ -176,7 +214,7 @@ void AFluxController::Inputs(double Dt)
 {
     const bool Mouse=GetMousePosition(Pointer.X,Pointer.Y);
     auto Key=[this](FKey K){return WasInputKeyJustPressed(K);};
-    Hold=FMath::Max(0.,Hold-Dt);
+    ZoomHold=FMath::Max(0.,ZoomHold-Dt);
     if(bSkipShortcuts){bSkipShortcuts=false;return;}
     if(bFinder)
     {
@@ -185,6 +223,26 @@ void AFluxController::Inputs(double Dt)
             const int32 Control=Hover();
             Action(Control<0?DismissFinder:Control);
         }
+        return;
+    }
+    if(bLanguageMenu)
+    {
+        if(Key(EKeys::Escape)||Key(EKeys::M))Action(ToggleLanguage);
+        else if(Key(EKeys::Up))LanguageCursor=(LanguageCursor+FluxLanguageCount-1)%FluxLanguageCount;
+        else if(Key(EKeys::Down))LanguageCursor=(LanguageCursor+1)%FluxLanguageCount;
+        else if(Key(EKeys::Enter))Action(ChooseLanguage+LanguageCursor);
+        else if(Mouse&&Key(EKeys::LeftMouseButton))
+        {
+            const int32 Click=Hover();
+            Action(Click<0?ToggleLanguage:Click);
+        }
+        if(bTour)AdvanceTour(Dt);
+        return;
+    }
+    if(!bChapters&&Key(EKeys::M)&&!bHeld)
+    {
+        Action(ToggleLanguage);
+        if(bTour)AdvanceTour(Dt);
         return;
     }
     if(bTour&&Key(EKeys::K)&&!bHeld){Action(ChapterMenu);return;}
@@ -238,7 +296,7 @@ void AFluxController::Inputs(double Dt)
         if(Key(EKeys::Left))Action((View+ViewCount-1)%ViewCount);
     }
     const double Wheel=(Key(EKeys::MouseScrollUp)?1.:0.)-(Key(EKeys::MouseScrollDown)?1.:0.);
-    if(Wheel!=0.){Zoom=FMath::Clamp(Zoom*FMath::Pow(1.14,Wheel),.5,8.);Hold=.48;}
+    if(Wheel!=0.){Zoom=FMath::Clamp(Zoom*FMath::Pow(1.14,Wheel),.5,8.);ZoomHold=.48;}
     const bool Right=IsInputKeyDown(EKeys::RightMouseButton);
     if(Mouse&&(Key(EKeys::LeftMouseButton)||Key(EKeys::RightMouseButton)))
     {
@@ -278,21 +336,22 @@ void AFluxController::Inputs(double Dt)
             }
         }
     }
-    if(bTour)
-    {
-        if(bSound && Audio.IsPaused()!=Waiting())Audio.Pause(Waiting());
-        if(!Waiting())
-        {
-            Time+=Dt;
-            if(Time>=180.){Action(StopTour);return;}
-            Step*=FMath::Exp(-1.7*Dt);
-            Pan*=FMath::Exp(-1.7*Dt);
-            Zoom=FMath::Lerp(Zoom,1.,1.-FMath::Exp(-1.7*Dt));
-            const double Was=Pitch;
-            Direct();
-            Pitch=FMath::Lerp(Was,Pitch,1.-FMath::Exp(-3.*Dt));
-        }
-    }
+    if(bTour)AdvanceTour(Dt);
+}
+
+void AFluxController::AdvanceTour(double Dt)
+{
+    if(bSound && Audio.IsPaused()!=Waiting())Audio.Pause(Waiting());
+    if(Waiting())return;
+    Time+=Dt;
+    if(Time>=180.){Action(StopTour);return;}
+    Step*=FMath::Exp(-1.7*Dt);
+    Pan*=FMath::Exp(-1.7*Dt);
+    // Preserve the user's zoom briefly without stalling the film or narration.
+    if(ZoomHold<=0.)Zoom=FMath::Lerp(Zoom,1.,1.-FMath::Exp(-1.7*Dt));
+    const double Was=Pitch;
+    Direct();
+    Pitch=FMath::Lerp(Was,Pitch,1.-FMath::Exp(-3.*Dt));
 }
 
 void AFluxController::Capture()
@@ -348,6 +407,16 @@ void AFluxController::Capture()
         Check(!Waiting()&&Time==150.&&Chapter==8,TEXT("dismiss without seeking"));
         Action(ChapterMenu);Action(JumpChapter+3);
         Check(!Waiting()&&Time==54.&&Chapter==3&&View==Charge&&CueIndex()==0,TEXT("jump and play charging"));
+        const int32 InitialLanguage=Language;
+        bool Translated=FluxText::Complete();
+        for(int32 L=0;L<FluxLanguageCount;++L)
+        {
+            Translated&=SetLanguage(L,false)&&Time==54.&&Chapter==3&&Cues.Num()==30;
+            Translated&=L==FluxEnglish||FluxText::Translate(TEXT("Play walkthrough"),L)!=TEXT("Play walkthrough");
+            for(const auto& Part:Parts)Translated&=FluxText::HasPart(Part.Key);
+        }
+        SetLanguage(InitialLanguage,false);
+        Check(Translated,TEXT("five-language captions, interface and all part cards remain aligned"));
         Action(PauseTour);
         bool Aligned=true;
         for(int32 I=0;I<ChapterCount();++I)
@@ -543,7 +612,25 @@ void AFluxController::Capture()
         Check(Waiting(),TEXT("camera hold"));
         bHeld=false;
         Check(!Waiting(),TEXT("resume"));
+        const double BeforeZoom=Time;
+        ZoomHold=.48; Zoom=1.14;
+        AdvanceTour(.10);
+        Check(!Waiting()&&FMath::IsNearlyEqual(Time,BeforeZoom+.10)&&FMath::IsNearlyEqual(Zoom,1.14),
+            TEXT("zoom in preserves playback clock"));
+        ZoomHold=.48; Zoom=1./1.14;
+        AdvanceTour(.10);
+        Check(!Waiting()&&FMath::IsNearlyEqual(Time,BeforeZoom+.20)&&FMath::IsNearlyEqual(Zoom,1./1.14),
+            TEXT("zoom out preserves playback clock"));
+        ZoomHold=0.;
+        const double BeforeSettle=Zoom;
+        AdvanceTour(.10);
+        Check(Zoom>BeforeSettle&&Zoom<1.&&FMath::IsNearlyEqual(Time,BeforeZoom+.30),
+            TEXT("zoom recenters during playback"));
         Action(PauseTour);
+        const double PausedTime=Time;
+        ZoomHold=.48; Zoom=1.5;
+        AdvanceTour(.10);
+        Check(Waiting()&&Time==PausedTime&&Zoom==1.5,TEXT("zoom respects manual pause"));
         Action(Previous);
         Check(Chapter==6&&bPaused&&Yaw>90.,TEXT("paused chapter change"));
         bHeld=true;Press=Scrub;SlideX=0;SlideWidth=179.94;Pointer.X=20.;

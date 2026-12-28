@@ -1,4 +1,5 @@
 #include "Flux.h"
+#include "FluxText.h"
 #include "InputKeyEventArgs.h"
 
 int32 AFluxController::SystemFor(const FAssembly& P) const
@@ -28,13 +29,14 @@ void AFluxController::FindParts()
         const FAssembly& P=Parts[I];
         if(Used.Contains(P.Key))continue;
         Used.Add(P.Key);
-        const FString Index=P.Name+TEXT(" ")+P.Id+TEXT(" ")+P.Key+TEXT(" ")+P.Detail;
+        const FString Name=FluxText::Part(P.Key,P.Name,Language);
+        const FString Index=P.Name+TEXT(" ")+P.Id+TEXT(" ")+P.Key+TEXT(" ")+P.Detail+TEXT(" ")+Name+TEXT(" ")+FluxText::Part(P.Key,P.Detail,Language,true);
         bool Match=true;
         for(const FString& Word:Terms)
         {
             if(!Index.Contains(Word)){Match=false;break;}
-            if(P.Name.Contains(Word))Scores[I]+=3;
-            if(P.Name.StartsWith(Word))++Scores[I];
+            if(P.Name.Contains(Word)||Name.Contains(Word))Scores[I]+=3;
+            if(P.Name.StartsWith(Word)||Name.StartsWith(Word))++Scores[I];
         }
         if(!Match)continue;
         if(P.Name.Equals(Query,ESearchCase::IgnoreCase))Scores[I]+=100;

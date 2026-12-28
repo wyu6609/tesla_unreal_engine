@@ -6,10 +6,12 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 
 ## Start here
 
+- **Engineering start page**. Open [START_HERE.html](Web/START_HERE.html) for the vehicle reference baseline, official source links and Windows controls. The full local engineering pack remains separate from the repository.
+
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
 - **Source checkout**. Use Windows, Unreal 5.9 with Templates and Feature Packs, Visual Studio C++ build tools and a DirectX 12 SM6 GPU. Double-click `Preview.cmd` to provision the automotive materials, compile the project and launch in a window. The first shader compile can take several minutes.
-- **Film**. Select **Play walkthrough** or press Space. English narration begins with the opening question, over a low music bed. The introductory chapter and all subsequent captions share the 180-second timeline. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
+- **Film**. Select **Play walkthrough** or press Space. Press **M** or select Language to switch English, Cantonese, Mandarin, Bengali and Hindi narration, subtitles, and app labels. The English soundtrack retains its original music bed; translated recordings use voice-only audio. Mouse-wheel zoom does not pause playback. The introductory chapter and all subsequent captions share the 180-second timeline. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
 
 ## Inside the film
 
@@ -76,7 +78,7 @@ Visual rotation runs at 6% of calculated speed to keep the parts legible. The re
 
 ## Develop and verify
 
-The generated mesh, metadata, English script and stereo PCM mix are checked in. To change geometry, use Node.js 22 and run these commands in the project directory.
+The generated mesh, metadata, localized scripts, five stereo PCM narration tracks, translation catalogs and font licenses are checked in. To change geometry, use Node.js 22 and run these commands in the project directory.
 
 ```powershell
 npm ci

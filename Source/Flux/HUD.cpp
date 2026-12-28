@@ -1,4 +1,5 @@
 #include "Flux.h"
+#include "FluxText.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
@@ -21,25 +22,26 @@ void AFluxHUD::DrawHUD()
     const FLinearColor White(.94f,.94f,.95f),Sub(.50f,.52f,.55f),Mute(.31f,.33f,.36f);
     const FLinearColor Black(.006f,.006f,.007f,.98f),Tile(.019f,.020f,.023f),Hot(.046f,.049f,.056f);
     const FLinearColor Blue(.075f,.28f,.45f),Ice(.24f,.64f,.87f),Green(.12f,.82f,.44f); const FLinearColor Silver(.82f,.85f,.88f),DarkInk(.015f,.018f,.022f);
-    const auto Service=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+    auto Tr=[&](const FString& Text){return FluxText::Translate(Text,C->Language);};
     auto Font=[&](float Size,bool Bold){return FSlateFontInfo(Face.Get(),FMath::Max(8.f,Size*S),Bold?TEXT("Bold"):TEXT("Regular"));};
     auto Label=[&](float X,float Y,const FString& Text,float Size,FLinearColor Color,bool Bold=false,bool Center=false,float Max=0)
     {
-        const auto F=Font(Size,Bold);
-        const float Len=Service->Measure(Text,F).X;
-        const float Fit=(Max>0&&Len>Max*S)?Max*S/Len:1.f;
-        FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*S-(Center?Len*Fit/2.f:0.f)),FMath::RoundToFloat(Y*S)),FText::FromString(Text),F,Color);
-        Item.Scale=FVector2D(Fit,Fit);
-        Canvas->DrawItem(Item);
+        FluxText::Draw(Canvas,FVector2D(FMath::RoundToFloat(X*S),FMath::RoundToFloat(Y*S)),
+            Tr(Text),Font(Size,Bold),Color,Center,Max*S);
     };
     auto Para=[&](float X,float Y,float Width,const FString& Text,float Size,FLinearColor Color,bool Center=false)
     {
-        TArray<FString> Words;Text.ParseIntoArrayWS(Words);
+        const FString Local=Tr(Text);
+        TArray<FString> Words;
+        bool CJK=false;
+        for(TCHAR Ch:Local)if(Ch>=0x3400&&Ch<=0x9fff){CJK=true;break;}
+        if(CJK){for(TCHAR Ch:Local)Words.Add(FString::Chr(Ch));}
+        else Local.ParseIntoArrayWS(Words);
         FString Row;
         for(const auto& Word:Words)
         {
-            FString NextRow=Row.IsEmpty()?Word:Row+TEXT(" ")+Word;
-            if(!Row.IsEmpty()&&Service->Measure(NextRow,Font(Size,false)).X>Width*S)
+            FString NextRow=Row.IsEmpty()?Word:Row+(CJK?TEXT(""):TEXT(" "))+Word;
+            if(!Row.IsEmpty()&&FluxText::Measure(NextRow,Font(Size,false))>Width*S)
             {
                 Label(X,Y,Row,Size,Color,false,Center,Width);Y+=Size*1.73f;Row=Word;
             }
@@ -80,6 +82,27 @@ void AFluxHUD::DrawHUD()
         Box(X,Y-2,DX,4,Hot);
         Box(X,Y-2,DX*Alpha,4,Ice);
         Box(X+DX*Alpha-7,Y-7,14,14,White,7);
+    };
+    auto LanguageMenu=[&]()
+    {
+        if(!C->bLanguageMenu)return;
+        C->Controls.Reset();
+        Box(0,0,W,H,FLinearColor(.001f,.003f,.006f,.74f));
+        const float Width=460,Height=374,Left=(W-Width)*.5f,Top=(H-Height)*.5f;
+        Box(Left,Top,Width,Height,Black,18);
+        Label(Left+26,Top+18,TEXT("Choose language"),20,White,true,false,293);
+        Label(Left+26,Top+48,TEXT("Voice & subtitles"),11,Sub);
+        Button(Left+Width-124,Top+18,100,TEXT("Close"),ToggleLanguage);
+        const TCHAR* Names[]={TEXT("English"),TEXT("Cantonese"),TEXT("Hindi"),TEXT("Bengali"),TEXT("Mandarin")};
+        for(int32 I=0;I<FluxLanguageCount;++I)
+        {
+            const float Y=Top+81+55*I;
+            const bool Hover=Hit(Left+19,Y,Width-38,48,ChooseLanguage+I);
+            const bool Active=C->Language==I;
+            Box(Left+19,Y,Width-38,48,Active?Blue:Hover||C->LanguageCursor==I?Hot:Tile,10);
+            Label(Left+37,Y+9,FluxLanguages[I].Name,15,White,true,false,244);
+            Label(Left+286,Y+14,Names[I],11,Active?White:Sub,false,false,116);
+        }
     };
     if(!C->bReady){Label(W/2,H/2,C->Fault,15,White,true,true);return;}
     // Project the actual HV cable paths over the sheet metal. An arrow head
@@ -247,7 +270,7 @@ void AFluxHUD::DrawHUD()
             {
                 P/=S;
                 const float Bottom=H-(C->bFilm?128.f:194.f);
-                const float Width=Service->Measure(FString(Target.Label),Font(12.f,true)).X/S+32.f;
+                const float Width=FMath::Min(286.f,FluxText::Measure(Tr(Target.Label),Font(12.f,true))/S+32.f);
                 if(P.X>10&&P.X<W-10&&P.Y>105&&P.Y<Bottom)
                 {
                     const bool Left=StagePart?P.X>W*.5:P.X<W*.5;
@@ -260,7 +283,7 @@ void AFluxHUD::DrawHUD()
                     Box(P.X-7,P.Y-7,14,14,White,7);
                     Box(P.X-5,P.Y-5,10,10,StagePart?Green:Blue,5);
                     Box(A,B,Width,36,Black,8);
-                    Label(A+Width*.5f,B+8,Target.Label,12,White,true,true);
+                    Label(A+Width*.5f,B+8,Target.Label,12,White,true,true,Width-14);
                 }
             }
         }
@@ -453,7 +476,7 @@ void AFluxHUD::DrawHUD()
     if(C->bTour)
     {
         const auto& Cue=C->Cues[FMath::Clamp(C->Chapter,0,9)*3+C->CueIndex()];
-        Label(43,33,FString::Printf(TEXT("MODEL Y     /     %02d    OF    10"),C->Chapter+1),10,Ice,true);
+        Label(43,33,FString::Printf(TEXT("MODEL Y     /     %02d    /    10"),C->Chapter+1),10,Ice,true);
         Label(42,57,Cue.Title,22,White,true);
 
         if(C->bText)
@@ -469,13 +492,14 @@ void AFluxHUD::DrawHUD()
         Button(234,H-62,88,TEXT("Next"),Next);
         Button(332,H-62,142,TEXT("Chapters    K"),ChapterMenu);
         Label(492,H-52,FString::Printf(TEXT("%d:%02d"),int(C->Time)/60,int(C->Time)%60),12,White,true);
-        Slider(555,H-42,W-887,C->Time/180.,Scrub);
+        Slider(555,H-42,W-1007,C->Time/180.,Scrub);
         for(int32 I=1;I<C->ChapterCount();++I)
         {
-            const float At=555+(W-887)*C->Cues[I*3].Start/180.;
+            const float At=555+(W-1007)*C->Cues[I*3].Start/180.;
             Box(At-1,H-48,2,12,Sub);
         }
-        Label(W-303,H-52,TEXT("3:00"),12,Sub);
+        Label(W-423,H-52,TEXT("3:00"),12,Sub);
+        Button(W-383,H-62,142,FluxLanguages[C->Language].Name,ToggleLanguage);
         Button(W-231,H-62,84,C->bText?TEXT("CC on"):TEXT("CC off"),ToggleText);
         Button(W-137,H-62,114,TEXT("Exit tour"),StopTour);
         if(C->bChapters)
@@ -505,6 +529,7 @@ void AFluxHUD::DrawHUD()
             }
             Label(Left+30,Top+Height-40,TEXT("Up / Down to choose     Enter to jump     Esc to return"),11,Sub);
         }
+        LanguageMenu();
         return;
     }
     const float Rail=W/H>1.25?FMath::Min(W*.28f,H*.36f):0.f;
@@ -557,12 +582,13 @@ void AFluxHUD::DrawHUD()
         }
         Line(26,H-127,Rail-26,H-127,Tile,1);
         Button(21,H-112,Rail-42,TEXT("Play walkthrough"),Play,true);
-        Label(Rail/2,H-55,TEXT("3 min    /    English    /    CC"),10,Sub,false,true);
+        Button(21,H-58,Rail-42,FluxLanguages[C->Language].Name,ToggleLanguage);
     }
     else
     {
         for(int32 J=0;J<ViewCount;++J) Button(20+(J%5)*(W-40)/5,H-251+(J/5)*46,(W-40)/5-6,Views[J],J,C->View==J);
         Button(W-566,30,168,TEXT("Play walkthrough"),Play,true);
+        Button(W-900,30,148,FluxLanguages[C->Language].Name,ToggleLanguage);
     }
     Label(X,28,C->View==Chassis&&C->ChassisMode==BodyFrame?TEXT("Body structure"):Dials[C->View],21,White,true);
     Label(X,67,C->View==Chassis&&C->ChassisMode==BodyFrame?TEXT("Body-in-white / structural load paths"):Data[C->View],11,Sub);
@@ -583,8 +609,8 @@ void AFluxHUD::DrawHUD()
         }
         Hit(A,B,337,264,100);
         Box(A,B,337,264,Black,13);
-        Label(A+20,B+18,P.Name,15,White,true,false,300);
-        Para(A+20,B+58,297,P.Detail,11.7f,Sub);
+        Label(A+20,B+18,FluxText::Part(P.Key,P.Name,C->Language),15,White,true,false,300);
+        Para(A+20,B+58,297,FluxText::Part(P.Key,P.Detail,C->Language,true),11.7f,Sub);
         Button(A+20,B+204,183,C->bFocus?TEXT("Show system"):TEXT("Inspect part"),Focus,true);
         Button(A+212,B+204,105,TEXT("Close"),Clear);
     }
@@ -676,7 +702,7 @@ void AFluxHUD::DrawHUD()
             Label(A+46,106,Names[J],11,Sub,true);
             const double RPM=C->ShaftRPM(P.Motion);
             const FString Value=!Coupled?TEXT("Unmeshed"):C->Speed<.001?
-                (J==2?FString(TEXT("1 turn")):FString::Printf(TEXT("%.0f turns"),C->ShaftRatio(P.Motion))):
+                (J==2?FString(TEXT("1 turn")):FString::Printf(TEXT("%.0f"),C->ShaftRatio(P.Motion))+TEXT(" ")+Tr(TEXT("turns"))):
                 FString::Printf(TEXT("%d rpm"),FMath::RoundToInt32(RPM));
             Label(A+46,128,Value,14,White,true,false,CardW-52);
             FVector2D Pin;
@@ -724,7 +750,7 @@ void AFluxHUD::DrawHUD()
     Label(X,H-41,TEXT("Drag to orbit     /     Right drag to pan     /     Scroll to zoom     /     Click a part"),10.5f,Sub);
     if(C->View==Cut||C->View==Vehicle||C->View==FrontDrive||C->View==BackDrive)
     {
-        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->bFrictionOnly?TEXT("Friction"):C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->ShaftRPM(TEXT("rotor"))),10.5f,C->bFrictionOnly?Amber:C->Power<0?Green:Sub,true,false,215);
+        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),*Tr(C->bFrictionOnly?TEXT("Friction"):C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo")),3.6*C->Speed,C->ShaftRPM(TEXT("rotor"))),10.5f,C->bFrictionOnly?Amber:C->Power<0?Green:Sub,true,false,215);
         Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
     }
     else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);
@@ -741,7 +767,7 @@ void AFluxHUD::DrawHUD()
         Label(L+46,U+97,C->Query.IsEmpty()?TEXT("Try  front rotor, coolant pump or camera"):C->Query,14,C->Query.IsEmpty()?Sub:White,false,false,433);
         if(!C->Query.IsEmpty())Button(L+507,U+87,84,TEXT("Clear"),EraseQuery);
         const int32 Count=C->Matches.Num(),Start=C->Cursor/C->Rows*C->Rows;
-        const FString CountLine=Count?FString::Printf(TEXT("%d to %d of %d"),Start+1,FMath::Min(Start+C->Rows,Count),Count):TEXT("No matches");
+        const FString CountLine=Count?FString::Printf(TEXT("%d-%d / %d"),Start+1,FMath::Min(Start+C->Rows,Count),Count):TEXT("No matches");
         Label(L+30,U+155,CountLine,11,Sub,true);
         Label(L+216,U+155,TEXT("Up / down to select      Enter to inspect      Esc to close"),11,Sub,false,false,377);
         for(int J=Start;J<FMath::Min(Start+C->Rows,Count);++J)
@@ -750,7 +776,7 @@ void AFluxHUD::DrawHUD()
             const auto& Match=C->Parts[C->Matches[J]];
             const bool Active=C->Cursor==J, Hover=Hit(L+24,Y,578,50,InspectMatch+J);
             if(Active||Hover)Box(L+24,Y,578,50,Active?Blue:Hot,9);
-            Label(L+41,Y+14,Match.Name,13.5f,White,Active,false,355);
+            Label(L+41,Y+14,FluxText::Part(Match.Key,Match.Name,C->Language),13.5f,White,Active,false,355);
             Label(L+414,Y+16,Views[C->SystemFor(Match)],11,Active?White:Sub,false,false,171);
         }
         if(!Count)
@@ -761,6 +787,7 @@ void AFluxHUD::DrawHUD()
         Line(L+30,U+520,L+596,U+520,Hot);
         if(Start>0)Button(L+28,U+538,124,TEXT("Previous"),PageUp);
         if(Start+C->Rows<Count)Button(L+475,U+538,124,TEXT("Next"),PageDown);
-        if(Count)Label(W/2,U+548,FString::Printf(TEXT("Page %d of %d"),Start/C->Rows+1,(Count+C->Rows-1)/C->Rows),12,Sub,false,true);
+        if(Count)Label(W/2,U+548,Tr(TEXT("Page"))+FString::Printf(TEXT(" %d / %d"),Start/C->Rows+1,(Count+C->Rows-1)/C->Rows),12,Sub,false,true);
     }
+    LanguageMenu();
 }

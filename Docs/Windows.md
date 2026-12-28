@@ -33,3 +33,7 @@ Use **Find part** or press **/** to search across all assemblies. Type a name or
 The first 18 seconds use music and title captions. Narration begins in the chassis chapter. The chapter list pauses playback while open. Choosing a chapter preserves a manual pause. Scrub along the timeline, or hold a camera drag to pause the film and release to continue.
 
 Views illustrate operating principles. Colors, signal paths, motion and service clearances are explanatory. Use the vehicle's own documentation for operation or maintenance.
+
+
+## Language and narration
+Press M or use Language to select English, Cantonese, Mandarin, Bengali or Hindi. The selected language persists; subtitles, chapter titles, labels and part explanations follow it. Changing language during playback seeks the new narration to the same time. Scroll zoom keeps playback running; drag-to-inspect still pauses temporarily. Search accepts English keyboard input; native-script IME input was not verified.
