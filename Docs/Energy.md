@@ -10,6 +10,20 @@ This model follows the five-seat, left-hand-drive, North American 2026 Model Y P
 4. **Heat.** Pumps circulate liquid coolant through the battery and powertrain. The Octovalve can reconfigure the loops. A radiator transfers heat to air. The electric compressor drives a separate refrigerant circuit in the heat pump. The two fluids exchange heat through metal surfaces and remain separate.
 5. **Controls.** The low-voltage battery powers wake-up and control electronics. The power conversion system replenishes that supply. The liquid-cooled HW4 car computer interprets camera inputs for supervised driver assistance. The driver remains responsible.
 
+## Follow the gear train
+
+Open **Front motor** or **Rear motor** and press **D**. The numbers on the model match the three cards. Select a card or its number to inspect the part. Close the card to return to the comparison.
+
+![Three labeled shafts in the front drive unit](Reduction.jpg)
+
+1. The small gear on the rotor shaft turns nine times for each turn of the differential carrier.
+2. The first gear pair reverses rotation. In this illustration the large intermediate gear turns three times in the opposite direction. Its smaller pinion turns with it.
+3. The second gear pair reverses rotation again. The differential carrier turns in the original direction and allows the two wheels to turn at different speeds in a corner.
+
+Hold **W** to compare revolutions per minute. Release it to slow down. A negative value means the shaft turns opposite the rotor. During regeneration the power flow reverses while the vehicle still moves forward. Press **E** to separate the parts and **A** to mesh them again. Press **D** to return to the full drive unit.
+
+[Tesla's Model Y manual](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html) lists a single-speed 9:1 transmission, an induction motor in front and a permanent magnet synchronous motor in back. The two 3:1 stages, tooth counts and component placements in [the model](../Tools/Axles.mjs) are illustrative. The display calculates carrier rpm from straight-line speed in metres per second divided by an assumed tire radius of 0.35605 m, multiplied by 60 / (2 pi). The shafts animate at 6% of the calculated speed for visibility. The demo assumes equal wheel speeds and no tire slip. It does not measure motor torque or the power split between axles.
+
 ## Look inside a wheel
 
 In **Cutaway**, press **B** or choose **Reveal brakes**. Hold **W** to turn the wheels. The discs turn with their hubs while the calipers stay fixed to the uprights. Release **W** to follow energy back to the battery. Press **S** while moving for the stronger braking example. Press **B** again to restore the wheels.

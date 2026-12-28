@@ -44,7 +44,7 @@ Select **Find part** or press **/** in the viewer. Search by function or name, u
 | Battery pack | Compare the sample of cells and busbars with the switches and power electronics. |
 | Charging | Press 1 for Home AC or 2 for Fast DC. [Compare the two charging paths](Docs/Energy.md#compare-charging-paths). |
 | Thermal system | Trace the hoses to both drive units, the battery tray and the computer. [See cooling details](Docs/Energy.md#follow-the-coolant-lines). |
-| Front and rear motors | Separate the rotors, windings, gears, half shafts and inverters. |
+| Front and rear motors | Press **D** to [trace the 9:1 reduction](Docs/Energy.md#follow-the-gear-train). Hold W to compare shaft speeds or click a numbered part to inspect it. Press D again to restore the complete drive unit. |
 | Cameras & AI | Click any camera label to trace its route to the computer. Close the part card to see all routes. The green marker identifies the driver monitor. |
 | Interior | Inspect the seats, steering and displays without the bodywork. |
 
@@ -82,7 +82,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for 26 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for 28 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip

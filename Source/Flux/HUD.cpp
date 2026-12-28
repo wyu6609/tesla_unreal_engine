@@ -511,6 +511,56 @@ void AFluxHUD::DrawHUD()
         Button(A+20,B+204,183,C->bFocus?TEXT("Show system"):TEXT("Inspect part"),Focus,true);
         Button(A+212,B+204,105,TEXT("Close"),Clear);
     }
+    if((C->View==BackDrive||C->View==FrontDrive)&&C->Selected<0)
+        Button(X,103,169,C->ShowGears()?TEXT("D   Full motor"):TEXT("D   See gears"),GearView,C->ShowGears());
+    C->ShaftLabels=0;
+    if(C->ShowShafts())
+    {
+        const bool Coupled=C->Spread<.001;
+        Label(X,152,Coupled?TEXT("9:1   /   6% motion"):TEXT("Separated parts"),11,Sub,true);
+        const float CardW=FMath::Min(192.f,(Span-196.f)/3.f);
+        const float Start=X+(Span-3*CardW-16.f)*.5f+90.f;
+        const TCHAR* Names[]={TEXT("Rotor"),TEXT("Intermediate"),TEXT("Differential")};
+        const TCHAR* Suffix[]={TEXT("_rotor"),TEXT("_counter"),TEXT("_diff")};
+        const FLinearColor Colors[]={Ice,FLinearColor(1.f,.55f,.13f),Green};
+        for(int32 J=0;J<3;++J)
+        {
+            const FString Key=FString(C->View==FrontDrive?TEXT("front"):TEXT("rear"))+Suffix[J];
+            const int32 Index=C->Parts.IndexOfByPredicate([&](const auto& P){return P.Key==Key;});
+            if(Index==INDEX_NONE)continue;
+            const auto& P=C->Parts[Index];
+            const float A=Start+J*(CardW+8.f);
+            const bool Hover=Hit(A,97,CardW,65,300+Index);
+            const FLinearColor Ink=Colors[J];
+            Box(A,97,CardW,65,Hover?Hot:Black,12);
+            auto Badge=[&](float U,float V)
+            {
+                Box(U-14,V-14,28,28,Black,14);
+                Box(U-11,V-11,22,22,Ink,11);
+                Label(U,V-9,FString::FromInt(J+1),11,Black,true,true);
+            };
+            Badge(A+24,129);
+            Label(A+46,106,Names[J],11,Sub,true);
+            const double RPM=C->ShaftRPM(P.Motion);
+            const FString Value=!Coupled?TEXT("Unmeshed"):C->Speed<.001?
+                (J==2?FString(TEXT("1 turn")):FString::Printf(TEXT("%.0f turns"),C->ShaftRatio(P.Motion))):
+                FString::Printf(TEXT("%d rpm"),FMath::RoundToInt32(RPM));
+            Label(A+46,128,Value,14,White,true,false,CardW-52);
+            FVector2D Pin;
+            if(C->ProjectWorldLocationToScreen(P.Mesh->GetComponentLocation(),Pin))
+            {
+                Pin/=S;
+                if(Pin.X>X+14&&Pin.X<W-48&&Pin.Y>196&&Pin.Y<H-(Rail>0?158:274))
+                {
+                    Badge(Pin.X,Pin.Y);
+                    Hit(Pin.X-14,Pin.Y-14,28,28,300+Index);
+                    ++C->ShaftLabels;
+                }
+            }
+        }
+        Label(Start+1.5f*CardW+8,169,!Coupled?TEXT("Press A to mesh the gears"):
+            TEXT("Illustrative stages    /    Minus means opposite rotation    /    Hold W to drive"),10.5f,Sub,false,true);
+    }
     if(C->View==Cut&&C->Selected<0)
         Button(X+243,99,178,C->ExposeBrakes()?TEXT("B   Show wheels"):TEXT("B   Reveal brakes"),BrakeView,C->ExposeBrakes());
     if(C->View==Charge&&C->Selected<0)
@@ -532,7 +582,7 @@ void AFluxHUD::DrawHUD()
     Label(X,H-41,TEXT("Drag to orbit     /     Right drag to pan     /     Scroll to zoom     /     Click a part"),10.5f,Sub);
     if(C->View==Cut||C->View==Vehicle||C->View==FrontDrive||C->View==BackDrive)
     {
-        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->Speed/.35605*9.*60./(2.*UE_DOUBLE_PI)),10.5f,C->Power<0?Green:Sub,true,false,215);
+        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->ShaftRPM(TEXT("rotor"))),10.5f,C->Power<0?Green:Sub,true,false,215);
         Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
     }
     else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);

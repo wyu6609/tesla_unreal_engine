@@ -18,6 +18,7 @@ Use **Find part** or press **/** to search across all assemblies. Type a name or
 | F | Isolate or restore the selected part |
 | W / S | Demonstrate acceleration / stronger braking |
 | B in Cutaway | Reveal brakes or restore wheels |
+| D in either motor | Toggle the gear train. Hold W for simulated RPM at 6% animation speed. Click a number or card to inspect a shaft. |
 | 1 / 2 in Charging | Compare home AC and fast DC |
 | G / O / R | Grid / slow orbit / reset view |
 | Left / right arrow | Previous / next system or film chapter |

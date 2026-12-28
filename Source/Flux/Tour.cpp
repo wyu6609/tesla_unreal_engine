@@ -1,4 +1,5 @@
 #include "Flux.h"
+#include "ProceduralMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Engine/GameViewportClient.h"
 #include "ImageCore.h"
@@ -97,6 +98,15 @@ void AFluxController::Action(int32 Index)
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
     {
+        case GearView:
+            if(!bTour&&(View==FrontDrive||View==BackDrive)&&Selected<0)
+            {
+                const bool Enter=!bGearView;
+                Choose(View);
+                bGearView=Enter;
+                if(Enter){Yaw=View==FrontDrive?63.:117.;Pitch=14.;}
+            }
+            break;
         case BrakeView:
             if(View==Cut&&!bTour&&Selected<0)bBrakeView=!bBrakeView;
             break;
@@ -161,6 +171,7 @@ void AFluxController::Inputs(double Dt)
     {
         if(Key(EKeys::R))Action(ResetPose);
         if(Key(EKeys::B))Action(BrakeView);
+        if(Key(EKeys::D))Action(GearView);
         if(View==Charge&&Selected<0)
         {
             if(Key(EKeys::One))Action(HomeAC);
@@ -252,7 +263,8 @@ void AFluxController::Capture()
     if(Shot==9)ChargeACProof=ChargeProof;
     if(Shot==22)ChargeDCProof=ChargeProof;
     if(Shot==24)ChargeFilmProof=ChargeProof;
-    if(Shot>25)
+    if(Shot==27)FrontProof=ShaftLabels;
+    if(Shot>27)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -260,6 +272,7 @@ void AFluxController::Capture()
             UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
             Passed&=Result;
         };
+        Check(FrontProof==3&&ShaftLabels==3,TEXT("three projected shaft labels on both motors"));
         Check(ChargeACProof==1&&ChargeDCProof==2,TEXT("both charge overlays rendered"));
         Tour(69.);
         Check(ChargeFilmProof==2&&ChargeStage()&&ChargeStage()->Key==TEXT("fastContactor"),TEXT("DC chapter uses switch"));
@@ -398,6 +411,33 @@ void AFluxController::Capture()
         Action(StopTour);
         Check(!bHeld&&Press==-1&&!bSound&&!Waiting(),TEXT("exit mid scrub"));
         Check(View==Vehicle&&Selected==-1&&Speed==0.&&Spread==0.,TEXT("reset"));
+        for(int32 Axle:{FrontDrive,BackDrive})
+        {
+            const FString Prefix=Axle==FrontDrive?TEXT("front_"):TEXT("rear_");
+            Choose(Axle); Action(GearView);
+            Press=Drive; UpdateScene(.5); Press=-1;
+            const auto Turns=[&](const TCHAR* Suffix,double Expected)
+            {
+                const FString Key=Prefix+Suffix;
+                const auto* P=Parts.FindByPredicate([&](const auto& Part){return Part.Key==Key;});
+                return P&&P->Mesh->IsVisible()&&P->Mesh->GetComponentQuat().Equals(FQuat(FVector(0,-1,0),Angle*Expected),.0001)&&
+                    FMath::IsNearlyEqual(ShaftRPM(P->Motion),Speed*Expected*60./(.35605*2.*UE_DOUBLE_PI),.001);
+            };
+            Check(ShowShafts()&&!InFrame(*(Prefix+TEXT("inverter")))&&!InFrame(*(Prefix+TEXT("stator")))&&
+                !InFrame(Axle==FrontDrive?TEXT("rear_rotor"):TEXT("front_rotor")),TEXT("reduction isolated"));
+            Check(Speed>0.&&Angle>0.&&Turns(TEXT("rotor"),9.)&&Turns(TEXT("counter"),-3.)&&Turns(TEXT("diff"),1.),
+                TEXT("drive shaft speeds and mesh rotations"));
+            const int32 Shaft=Parts.IndexOfByPredicate([&](const auto& Part){return Part.Key==Prefix+TEXT("counter");});
+            if(Shaft!=INDEX_NONE)Action(300+Shaft);
+            Action(Focus);
+            Check(bFocus&&!ShowShafts()&&InFrame(*(Prefix+TEXT("counter")))&&!InFrame(*(Prefix+TEXT("rotor"))),TEXT("inspect intermediate shaft"));
+            Action(Clear); Action(Explode); UpdateScene(2.);
+            Check(ShowShafts()&&Spread==1.&&!InFrame(*(Prefix+TEXT("case"))),TEXT("exploded reduction"));
+            Action(GearView);
+            Check(!ShowGears()&&Spread==0.&&InFrame(*(Prefix+TEXT("inverter"))),TEXT("restore complete drive view"));
+            Action(GearView); Action(ResetPose);
+            Check(!ShowGears()&&Speed==0.&&Angle==0.,TEXT("exit gear view on reset"));
+        }
         FFileHelper::SaveStringToFile(Passed?TEXT("PASS"):TEXT("FAIL"),*(CaptureDir/TEXT("Runtime.txt")));
         FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
         return;
@@ -430,4 +470,6 @@ void AFluxController::Capture()
     if(Shot==23){Tour(69.);bPaused=true;}
     if(Shot==24){Action(StopTour);Choose(Cut);Action(BrakeView);}
     if(Shot==25){Tour(141.);bPaused=true;}
+    if(Shot==26){Action(StopTour);Choose(FrontDrive);Action(GearView);Speed=9.;Press=Drive;}
+    if(Shot==27){Press=-1;Choose(BackDrive);Action(GearView);}
 }

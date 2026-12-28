@@ -36,6 +36,9 @@ bool AFluxController::Seeing(const FAssembly& P) const
                 K==TEXT("front_inverter_lid")||K==TEXT("rear_inverter_lid")||
                 K==TEXT("aiComputer")||K==TEXT("aiCover");
         case BackDrive: case FrontDrive:
+            if(ShowGears())
+                return G==(View==BackDrive?TEXT("rear"):TEXT("front"))&&
+                    (K.EndsWith(TEXT("_rotor"))||K.EndsWith(TEXT("_counter"))||K.EndsWith(TEXT("_diff")));
             // The front inverter sits between the camera and both gear planes.
             // Keep it on the interactive assembly and cut it away for the film.
             if(bTour&&K==TEXT("front_inverter"))return false;
@@ -57,6 +60,7 @@ const FAssembly* AFluxController::ChargeStage() const
 void AFluxController::Choose(int32 Index)
 {
     bBrakeView=false;
+    bGearView=false;
     if(Index==Charge)bFastCharge=false;
     bFinder=false;
     View=Index;
@@ -101,7 +105,7 @@ void AFluxController::UpdateScene(double Dt)
         Speed=FMath::Clamp(Speed+Accel*Dt,0.,34.);
         Power=Speed<.001?0.:Gas&&!Slow?1.:Slow?-1.:-.35;
         if(View==Charge){Speed=0;Power=0;}
-        Angle+=.06*Speed/.35605*Dt;
+        Angle+=AnimationRate*Speed/TireRadiusM*Dt;
         Phase=FMath::Fmod(Phase+Dt*(.38+.65*FMath::Abs(Power)),1.);
     }
     const double E=Spread*Spread*(3.-2.*Spread);
@@ -111,7 +115,7 @@ void AFluxController::UpdateScene(double Dt)
         const bool Visible=Seeing(P);
         if(P.Mesh->IsVisible()!=Visible)P.Mesh->SetVisibility(Visible);
         if(!Visible)continue;
-        const double Ratio=P.Motion==TEXT("rotor")?9.:P.Motion==TEXT("gear")?-3.:P.Motion==TEXT("wheel")?1.:0.;
+        const double Ratio=ShaftRatio(P.Motion);
         const FVector Where=P.Origin+E*P.Delta;
         const FQuat Rotation(FVector(0,-1,0),Ratio*Angle);
         if(!Where.Equals(P.Mesh->GetComponentLocation(),.0001)||!Rotation.Equals(P.Mesh->GetComponentQuat(),.00001))
@@ -158,7 +162,7 @@ void AFluxController::UpdateCamera(double Dt)
     const bool Rail=!bTour&&AR>1.25;
     const double Side=Rail?FMath::Min(.28,.36/AR):0.;
     const double Card=bFocus?FMath::Min(.27,.46/AR):0.;
-    const double Top=bTour?.16:.12, Bottom=bTour?(bFilm?.16:.26):.20;
+    const double Top=bTour?.16:ShowShafts()?.225:.12, Bottom=bTour?(bFilm?.16:.26):ShowShafts()&&!Rail?.26:.20;
     TArray<FBox> Visible;
     FBox Whole(ForceInit);
     for(const auto& P:Parts)if(P.Mesh->IsVisible())

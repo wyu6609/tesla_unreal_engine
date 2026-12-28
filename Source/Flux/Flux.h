@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, InspectMatch=1200
 };
 
 UCLASS()
@@ -74,7 +74,21 @@ public:
     int32 MapTags=0, MapSignals=0;
     bool MapDriver=false, MapOverview=false, MapRoad=false, MapRoute=false, MapCabin=false;
     bool bFinder=false, bSkipShortcuts=false;
-    bool bFastCharge=false, bBrakeView=false;
+    bool bFastCharge=false, bBrakeView=false, bGearView=false;
+    static constexpr double TireRadiusM=.35605;
+    static constexpr double AnimationRate=.06;
+    static double ShaftRatio(const FString& Motion)
+    {
+        // Overall ratio per Model Y manual. The intermediate stage is illustrative.
+        return Motion==TEXT("rotor")?9.:Motion==TEXT("gear")?-3.:Motion==TEXT("wheel")?1.:0.;
+    }
+    double ShaftRPM(const FString& Motion) const
+    {
+        return Speed/TireRadiusM*60./(2.*UE_DOUBLE_PI)*ShaftRatio(Motion);
+    }
+    bool ShowGears() const { return bGearView&&!bTour&&(View==BackDrive||View==FrontDrive); }
+    bool ShowShafts() const { return ShowGears()&&Selected<0; }
+    int32 ShaftLabels=0, FrontProof=0;
     bool MixedBraking() const
     {
         return Power<0.&&(bTour?(Chapter==7&&CueIndex()==2):Power<-.9);
