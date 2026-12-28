@@ -22,7 +22,7 @@ if (!$Executable) {
     $arguments += @('"' + (Join-Path $root 'Flux.uproject') + '" -game')
 }
 $arguments += @('-windowed','-ForceRes',"-ResX=$Width","-ResY=$Height",'-unattended','-NoLiveCoding','-nop4','-nosplash','-nosound','-RenderOffscreen','-NoScreenMessages',"-Flux$mode",('-FluxCaptureDir="' + $dir + '"'),'-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False')
-$process = Start-Process -FilePath $Executable -ArgumentList $arguments -PassThru -WindowStyle Hidden -Wait
+$process = & "$PSScriptRoot\Invoke-FluxQA.ps1" -Executable $Executable -GameArguments $arguments
 if ($process.ExitCode) { throw "$mode exited with $($process.ExitCode)" }
 if (!$Film) {
     $views = Get-ChildItem -LiteralPath $dir -Filter 'View??.png'

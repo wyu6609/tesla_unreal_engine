@@ -8,7 +8,7 @@ $dir=Join-Path $root ('Saved\AudioProof-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff
 # Do not use -NoSound, -RenderOffscreen, -FluxProof or -FluxFilm.
 # This test briefly plays narration through the live Windows audio device.
 $args=@('-windowed','-ForceRes','-ResX=1280','-ResY=720','-unattended','-nosplash','-FluxAudioCheck',('-FluxCaptureDir="'+$dir+'"'))
-$process=Start-Process -FilePath $exe -ArgumentList $args -PassThru -WindowStyle Hidden -Wait
+$process=& "$PSScriptRoot\Invoke-FluxQA.ps1" -Executable $exe -GameArguments $args
 if($process.ExitCode -ne 0 -or !(Test-Path "$dir\AudioRuntime.txt") -or (Get-Content "$dir\AudioRuntime.txt" -Raw).Trim() -ne 'PASS'){
   throw "Live audio verification failed; see $dir and the package log."
 }
