@@ -1,5 +1,6 @@
 #include "Flux.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Engine/GameViewportClient.h"
 #include "ImageCore.h"
@@ -117,6 +118,9 @@ void AFluxController::Action(int32 Index)
                 if(Enter){Yaw=View==FrontDrive?63.:117.;Pitch=14.;}
             }
             break;
+        case RegenLimit:
+            if(View==Cut&&!bTour&&Selected<0)bNoRegen=!bNoRegen;
+            break;
         case BrakeView:
             if(View==Cut&&!bTour&&Selected<0)bBrakeView=!bBrakeView;
             break;
@@ -181,6 +185,7 @@ void AFluxController::Inputs(double Dt)
     {
         if(Key(EKeys::R))Action(ResetPose);
         if(Key(EKeys::B))Action(BrakeView);
+        if(Key(EKeys::L))Action(RegenLimit);
         if(Key(EKeys::D))Action(GearView);
         if(View==Chassis&&Selected<0)
         {
@@ -286,7 +291,10 @@ void AFluxController::Capture()
     if(Shot==30&&ChassisTags==5)ChassisProof|=1;
     if(Shot==31&&ChassisTags==4)ChassisProof|=2;
     if(Shot==32&&ChassisTags==4)ChassisProof|=4;
-    if(Shot>31)
+    if(Shot==33&&BrakePins==0&&Power<0.&&!MixedBraking())FlowProof|=1;
+    if(Shot==34&&BrakePins==4&&Power==0.&&bFrictionOnly)FlowProof|=2;
+    if(Shot==35&&BrakePins==4&&MixedBraking())FlowProof|=4;
+    if(Shot>34)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -294,6 +302,29 @@ void AFluxController::Capture()
             UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
             Passed&=Result;
         };
+        Press=-1;
+        Check(FlowProof==7,TEXT("caliper overlays for recovery, friction and combined braking"));
+        auto Trails=[this]()
+        {
+            int32 Count=0;
+            for(const auto& Path:Paths)for(const auto* Dot:Path.Dots)if(Dot->IsVisible())++Count;
+            return Count;
+        };
+        Choose(Cut);Speed=10.;UpdateScene(1.);
+        const double NormalSpeed=Speed;
+        Check(Power<0.&&!MixedBraking()&&Trails()>0,TEXT("normal lift returns energy"));
+        Action(RegenLimit);Speed=10.;UpdateScene(1.);
+        Check(bFrictionOnly&&Speed==NormalSpeed&&Power==0.&&Trails()==0,TEXT("zero recovery keeps lift deceleration"));
+        Press=Drive;UpdateScene(.5);
+        Check(!bFrictionOnly&&Power>0.&&Trails()>0,TEXT("battery can still discharge"));
+        Press=Brake;UpdateScene(.2);
+        Check(bFrictionOnly&&!MixedBraking()&&Trails()==0,TEXT("no false return on hard stop"));
+        Action(RegenLimit);UpdateScene(.2);
+        Check(MixedBraking()&&Trails()>0,TEXT("recovery restored during braking"));
+        Press=-1;Spread=Goal=.04;UpdateScene(.1);
+        Check(!ShowDrivePath()&&!Trails(),TEXT("hide drive traces on separated connections"));
+        Action(RegenLimit);Action(ResetPose);
+        Check(!bNoRegen&&!bFrictionOnly&&Speed==0.,TEXT("reset battery acceptance"));
         Check(FrontProof==3&&RearProof==3,TEXT("three projected shaft labels on both motors"));
         Check(ChargeACProof==1&&ChargeDCProof==2,TEXT("both charge overlays rendered"));
         Tour(69.);
@@ -530,4 +561,10 @@ void AFluxController::Capture()
     if(Shot==29){Choose(Chassis);Action(SteeringPath);}
     if(Shot==30)Action(FrontCorner);
     if(Shot==31)Action(RearCorner);
+    if(Shot>=32&&Shot<=34)
+    {
+        Choose(Cut);Action(BrakeView);Speed=14.;
+        if(Shot==33)Action(RegenLimit);
+        if(Shot==34)Press=Brake;
+    }
 }

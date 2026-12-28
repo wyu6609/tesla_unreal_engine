@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, InspectMatch=1200
 };
 
 UCLASS()
@@ -96,6 +96,10 @@ public:
     int32 ChassisMode=AllChassis, ChassisTags=0, ChassisProof=0;
     bool ChassisDetail() const { return View==Chassis&&!bTour&&ChassisMode!=AllChassis; }
     int32 ChassisPart(const FString& Key) const;
+    // Illustrative boundary case: no regenerative power accepted on lift.
+    bool bNoRegen=false, bFrictionOnly=false;
+    int32 BrakePins=0, FlowProof=0;
+    bool ShowDrivePath() const { return View==Cut&&Spread<.001&&Selected<0&&!bFocus; }
     bool MixedBraking() const
     {
         return Power<0.&&(bTour?(Chapter==7&&CueIndex()==2):Power<-.9);

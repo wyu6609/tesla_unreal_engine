@@ -24,6 +24,18 @@ Hold **W** to compare revolutions per minute. Release it to slow down. A negativ
 
 [Tesla's Model Y manual](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html) lists a single-speed 9:1 transmission, an induction motor in front and a permanent magnet synchronous motor in back. The two 3:1 stages, tooth counts and component placements in [the model](../Tools/Axles.mjs) are illustrative. The display calculates carrier rpm from straight-line speed in metres per second divided by an assumed tire radius of 0.35605 m, multiplied by 60 / (2 pi). The shafts animate at 6% of the calculated speed for visibility. The demo assumes equal wheel speeds and no tire slip. It does not measure motor torque or the power split between axles.
 
+## Compare lift-off braking
+
+In **Cutaway**, leave the slider at 0% and press **B** to expose the brakes. Hold **W** to accelerate and release it. Press **L** to switch between the first two cases while the wheels turn. For the third case, restore regeneration and hold **S** while moving.
+
+| Example | What the viewer shows |
+| --- | --- |
+| [Lift with recovery](Lift.jpg) | Green arrows head back toward the battery. |
+| [Lift without recovery](NoRecovery.jpg) | Amber rings mark the calipers. The battery receives no energy. |
+| [Stronger braking with recovery](Combined.jpg) | Green arrows and amber rings appear together. |
+
+The US [Model Y manual](https://www.tesla.com/ownersmanual/modely/en_us/GUID-3DFFB071-C0F6-474D-8A45-17BE1A006365.html) explains that a cold or full battery can limit recovery and the regular brakes can maintain lift-off deceleration. This comparison holds the same illustrative deceleration in both lift examples. **L** selects a teaching case with zero acceptance. It does not imply that every cold or full battery blocks all regeneration. The rings indicate friction braking and do not estimate temperature, brake pressure or axle distribution. **R** or changing systems restores normal recovery.
+
 ## Look inside a wheel
 
 In **Cutaway**, press **B** or choose **Reveal brakes**. Hold **W** to turn the wheels. The discs turn with their hubs while the calipers stay fixed to the uprights. Release **W** to follow energy back to the battery. Press **S** while moving for the stronger braking example. Press **B** again to restore the wheels.

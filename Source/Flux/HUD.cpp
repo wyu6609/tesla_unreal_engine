@@ -87,7 +87,9 @@ void AFluxHUD::DrawHUD()
     using ESupply=AFluxController::ESupply;
     const auto* StagePart=C->ChargeStage();
     if(C->bProof)C->ChargeProof=0;
-    if(C->ShowCharge()||(C->View==Cut&&C->Spread<.08&&C->Selected<0))
+    const FLinearColor Amber(1.f,.43f,.08f);
+    C->BrakePins=0;
+    if(C->ShowCharge()||C->ShowDrivePath())
     {
         const bool Port=C->View==Charge,Recover=C->Power<0.;
         const bool Active=Port||C->Power!=0.;
@@ -183,7 +185,28 @@ void AFluxHUD::DrawHUD()
             }
         }
         const bool Mixed=C->MixedBraking();
-        const FString Flow=Port?TEXT("Inlet to pack"):!Active?TEXT("Hold W for power flow"):Mixed?TEXT("Regen + friction brakes"):
+        if(!C->bTour&&!Port&&C->ExposeBrakes()&&(Mixed||C->bFrictionOnly))
+        {
+            // Ring each caliper once, independent of its number of material sections.
+            TSet<FString> Seen;
+            for(const auto& Part:C->Parts)
+            {
+                if(!Part.Key.EndsWith(TEXT("_caliper"))||Seen.Contains(Part.Key)||!Part.Mesh->IsVisible())continue;
+                Seen.Add(Part.Key);
+                FVector2D Pin;
+                if(!C->ProjectWorldLocationToScreen(Part.Mesh->GetComponentLocation(),Pin))continue;
+                Pin/=S;
+                if(Pin.X<Edge+16||Pin.X>W-16||Pin.Y<163||Pin.Y>Bottom-16)continue;
+                for(int32 J=0;J<20;++J)
+                {
+                    const double T=UE_DOUBLE_PI*J/10.,U=T+UE_DOUBLE_PI/10.;
+                    Line(Pin.X+13.*FMath::Cos(T),Pin.Y+13.*FMath::Sin(T),
+                        Pin.X+13.*FMath::Cos(U),Pin.Y+13.*FMath::Sin(U),Amber,3.f);
+                }
+                ++C->BrakePins;
+            }
+        }
+        const FString Flow=Port?TEXT("Inlet to pack"):C->bFrictionOnly?TEXT("Friction brakes only"):!Active?TEXT("Hold W for power flow"):Mixed?TEXT("Regen + friction brakes"):
             Recover?TEXT("Motors to battery"):TEXT("Battery to motors");
         if(Port&&StagePart&&C->bTour)
         {
@@ -195,7 +218,7 @@ void AFluxHUD::DrawHUD()
         else if((Port&&C->bTour)||(!Port&&(!C->bTour||C->Chapter==7)))
         {
             const float X=C->bTour?W-275:Edge+24,Y=C->bTour?40:103;
-            Box(X,Y,231,33,Black,8);Box(X+13,Y+12,9,9,Active?Ink:Sub,4);
+            Box(X,Y,231,33,Black,8);Box(X+13,Y+12,9,9,C->bFrictionOnly?Amber:Active?Ink:Sub,4);
             Label(X+33,Y+7,Flow,11.6f,White,true,false,188);
         }
     }
@@ -629,7 +652,16 @@ void AFluxHUD::DrawHUD()
             TEXT("Illustrative stages    /    Minus means opposite rotation    /    Hold W to drive"),10.5f,Sub,false,true);
     }
     if(C->View==Cut&&C->Selected<0)
+    {
         Button(X+243,99,178,C->ExposeBrakes()?TEXT("B   Show wheels"):TEXT("B   Reveal brakes"),BrakeView,C->ExposeBrakes());
+        Button(X+430,99,196,C->bNoRegen?TEXT("L   Restore regen"):TEXT("L   Simulate no regen"),RegenLimit,C->bNoRegen);
+        const TCHAR* Note=!C->ShowDrivePath()?TEXT("Assemble to trace energy"):
+            C->bFrictionOnly?TEXT("Brake heat only. No energy returns to the pack."):
+            C->bNoRegen?TEXT("Pack accepts no charge in this example."):
+            C->MixedBraking()?TEXT("Recovery plus heat at the brakes"):
+            C->Power<0.?TEXT("Recovering energy on lift"):TEXT("Release W to compare braking");
+        Label(X+643,109,Note,11,C->bFrictionOnly||C->MixedBraking()?Amber:Sub,true,false,Span-646);
+    }
     if(C->View==Charge&&C->Selected<0)
     {
         Button(X,103,148,TEXT("1   Home AC"),HomeAC,!C->bFastCharge);
@@ -649,7 +681,7 @@ void AFluxHUD::DrawHUD()
     Label(X,H-41,TEXT("Drag to orbit     /     Right drag to pan     /     Scroll to zoom     /     Click a part"),10.5f,Sub);
     if(C->View==Cut||C->View==Vehicle||C->View==FrontDrive||C->View==BackDrive)
     {
-        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->ShaftRPM(TEXT("rotor"))),10.5f,C->Power<0?Green:Sub,true,false,215);
+        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->bFrictionOnly?TEXT("Friction"):C->MixedBraking()?TEXT("Blended"):C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->ShaftRPM(TEXT("rotor"))),10.5f,C->bFrictionOnly?Amber:C->Power<0?Green:Sub,true,false,215);
         Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
     }
     else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);

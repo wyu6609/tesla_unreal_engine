@@ -77,6 +77,7 @@ const FAssembly* AFluxController::ChargeStage() const
 void AFluxController::Choose(int32 Index)
 {
     bBrakeView=false;
+    bNoRegen=bFrictionOnly=false;
     bGearView=false;
     ChassisMode=AllChassis;
     if(Index==Charge)bFastCharge=false;
@@ -122,6 +123,8 @@ void AFluxController::UpdateScene(double Dt)
         const double Accel=Slow?-4.1:Gas?3.3:-.76;
         Speed=FMath::Clamp(Speed+Accel*Dt,0.,34.);
         Power=Speed<.001?0.:Gas&&!Slow?1.:Slow?-1.:-.35;
+        bFrictionOnly=View==Cut&&bNoRegen&&Power<0.;
+        if(bFrictionOnly)Power=0.;
         if(View==Charge){Speed=0;Power=0;}
         Angle+=AnimationRate*Speed/TireRadiusM*Dt;
         Phase=FMath::Fmod(Phase+Dt*(.38+.65*FMath::Abs(Power)),1.);
@@ -149,7 +152,7 @@ void AFluxController::UpdateScene(double Dt)
     for(auto& R:Paths)
     {
         const bool Port=R.Key==TEXT("charge");
-        const bool On=Port?ShowCharge():View==Cut&&Power!=0.&&!bFocus&&E<.02;
+        const bool On=Port?ShowCharge():ShowDrivePath()&&Power!=0.;
         const bool Return=!Port&&Power<0.;
         if(On)R.Glow->SetVectorParameterValue(TEXT("Light"),
             (Port?Supply()!=ESupply::AC:Return)?FLinearColor(.04f,4.f,1.1f):FLinearColor(.03f,2.4f,4.f));

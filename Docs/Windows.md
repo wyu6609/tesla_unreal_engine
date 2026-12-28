@@ -18,7 +18,8 @@ Use **Find part** or press **/** to search across all assemblies. Type a name or
 | F | Isolate or restore the selected part |
 | W / S | Demonstrate acceleration / stronger braking |
 | 0 / 1 / 2 / 3 in Chassis & brakes | Full chassis / steering / front left / rear left. Pick a number on the model to inspect the part. |
-| B in Cutaway | Reveal brakes or restore wheels |
+| B in Cutaway | Reveal brakes or restore wheels. Amber rings identify friction braking. |
+| L in Cutaway | Toggle an example with no battery recovery. Hold W and release to compare. |
 | D in either motor | Toggle the gear train. Hold W for simulated RPM at 6% animation speed. Click a number or card to inspect a shaft. |
 | 1 / 2 in Charging | Compare home AC and fast DC |
 | G / O / R | Grid / slow orbit / reset view |

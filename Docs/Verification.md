@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 32 views and runs 76 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 35 views and runs 84 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -112,3 +112,11 @@ Local ZIP `Saved/Packages/20261228-051025-854/Development/Model-Y-Juniper-202612
 The steering wheel was missing from interactive Chassis because it belongs to the cabin. The exported sleeve already met the column after the cabin height adjustment. No geometry moved. Reviewed the full chassis and the [steering and suspension close-ups](Axles.md#trace-the-steering-and-compare-corners). The labels follow the illustrated assemblies. Automatic checks cover both steering arms, isolation, explosion, reset and entering the film.
 
 Package `20261228-060756-879` passed 13 Node tests and 76 runtime checks with 32 captures at 1600 x 900. All 45 files matched after extraction and the same Unreal suite passed at 1280 x 720. Both processes exited normally. ZIP SHA256 `F002B9899D920DA64AE971DED1BA886C269AF373BBBF5251BAED15007A2195FB`. The existing CSV profiler registration warning remains. These checks do not verify physical input, measured steering kinematics or actual suspension travel.
+
+## Lift-off comparison, December 28, 2026
+
+Previously, lifting off in Cutaway always lit the battery return path. [The new comparison](Energy.md#compare-lift-off-braking) demonstrates friction alone when battery recovery is unavailable. Reviewed the drive, recovery, friction and combined views. The runtime checks compare lift deceleration with and without recovery, test discharge, turn off return trails during friction-only braking and prevent energy traces across separated components. Amber rings are qualitative indicators. There is no battery temperature, state of charge or brake force model.
+
+Use `Run.cmd` for the local windowed viewer. Package `20261228-061429-968` passed 13 Node tests and 84 Unreal checks with 35 captures at 1600 x 900. All 45 files matched after extraction and all runtime checks passed again at 1280 x 720. Both launches exited cleanly. The existing CSV profiler warning remains. No physical input, audio playback or performance benchmark was tested in these offscreen runs. The narrated MP4 is unchanged.
+
+Local archive `Saved/Packages/20261228-061429-968/Development/Model-Y-Juniper-20261228-061429-968.zip`. SHA256 `8D2A4D13BCC56ED6766704378BCFF40C2476B7092B29BE1C66108E892C86C450`. The steering package remains available.
