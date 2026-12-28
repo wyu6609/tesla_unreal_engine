@@ -1,0 +1,17 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+.vs/
+.vscode/
+*.sln
+*.suo
+*.user
+*.dat
+/node_modules/
+/Content/ConceptCar/
+/Content/Flux/Softboxes4K.uasset
+/Packages/
+**/__pycache__/
+*.log

@@ -1,0 +1,250 @@
+#include "Flux.h"
+#include "Camera/CameraActor.h"
+#include "Engine/GameViewportClient.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+
+int32 AFluxController::Hover() const
+{
+    for(int32 I=Controls.Num()-1;I>=0;--I)
+        if(Controls[I].Box.IsInside(Pointer))return Controls[I].Action;
+    return -1;
+}
+
+void AFluxController::Tour(double Seconds)
+{
+    bTour=true; bPaused=false; Chapter=-1; Time=FMath::Clamp(Seconds,0.,179.95);
+    Hold=0.; Step=0.; Pan=FVector::ZeroVector; Zoom=1.;
+    bSound=Audio.Start(this,0,Time);
+    Direct();
+}
+
+void AFluxController::Direct()
+{
+    const int32 Scene=FMath::Clamp(int32(Time/18.),0,9);
+    const double T=Time-Scene*18.;
+    auto Ease=[T](double A,double B){const double V=FMath::Clamp((T-A)/(B-A),0.,1.);return V*V*(3.-2.*V);};
+    const int32 Sequence[]={Vehicle,Chassis,Pack,Charge,Cooling,BackDrive,FrontDrive,Cut,Vision,Vehicle};
+    int32 Want=Sequence[Scene];
+    if(Scene==9&&T<6.)Want=Cabin;
+    if(Scene==9&&T>=6.&&T<12.)Want=Cut;
+    if(Scene!=Chapter||View!=Want){Choose(Want);Chapter=Scene;Step=0.;}
+    const double Heading[]={-33,-69,-59,-112,-35,-130,-45,-47,-73,-119};
+    const double Tilt[]={10,25,39,30,29,24,23,31,40,17};
+    double A=Heading[Scene]-(Scene==5||Scene==3?-1.:1.)*T*2.15, B=Tilt[Scene]+5.*FMath::Sin(T*.18);
+    Spread=0.;Power=0.;Speed=0.;
+    switch(Scene)
+    {
+        case 0: Spread=.88*Ease(9.,17.5);B+=17.*Spread;break;
+        case 1: Spread=.28*Ease(2.,9.);break;
+        case 2: Spread=.90*Ease(.3,8.)-.48*Ease(12.,18.);break;
+        case 4: Spread=.26*Ease(5.,15.);break;
+        case 5: case 6:
+            Spread=.80*Ease(.2,6.)-.80*Ease(11.5,16.5);
+            Power=1.;Speed=5.;Angle=.06*5.*T/.35605;break;
+        case 7:
+        {
+            // Analytic integral keeps seeking and offline renders frame accurate.
+            const double V=FMath::Min(6.,T),D=FMath::Max(0.,T-6.);
+            Speed=3.*V-1.5*D;Power=D>0.?-1.:1.;
+            Angle=.06*(1.5*V*V+18.*D-.75*D*D)/.35605;
+            break;
+        }
+        case 9:
+            A=T<6.?-135.+3.*T:T<12.?-77.+T*2.:-36.-(T-12.)*3.;
+            B=T<6.?22.:T<12.?30.:14.;
+            if(T>=12.)Spread=1.-Ease(12.,16.8);
+            break;
+    }
+    Phase=FMath::Frac(T*.66);
+    if(!Waiting())
+    {
+        Yaw=A+Step; Pitch=B;
+        Angle=(Speed>0.?Angle:0.);
+    }
+}
+
+void AFluxController::Action(int32 Index)
+{
+    if(Index>=300){if(!bTour&&Parts.IsValidIndex(Index-300))Selected=Index-300;return;}
+    if(Index>=0&&Index<ViewCount){Choose(Index);return;}
+    switch(Index)
+    {
+        case Play:Tour(0.);break;
+        case PauseTour:bPaused=!bPaused;break;
+        case StopTour:
+            Audio.Stop(); bTour=false; bPaused=false; Hold=0; Speed=Power=Angle=0;
+            Choose(Vehicle);break;
+        case Previous:Tour(FMath::Max(0,Chapter-1)*18.);break;
+        case Next:Tour(FMath::Min(9,Chapter+1)*18.);break;
+        case ResetPose: Speed=Power=Angle=0; Choose(View);break;
+        case Spin:bSpin=!bSpin;break;
+        case Grid:bGrid=!bGrid;break;
+        case ToggleText:bText=!bText;break;
+        case Clear:bFocus=false;Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
+        case Focus:bFocus=!bFocus;Zoom=1.;Pan=FVector::ZeroVector;Distance=0;break;
+        case Explode:case Join: Goal=Index==Explode?1.:0.;bFocus=false;break;
+    }
+}
+
+void AFluxController::SetProgress()
+{
+    double V=FMath::Clamp((Pointer.X-SlideX)/SlideWidth,0.,1.);
+    if(bTour){Time=V*179.94;Direct();}
+    else {Goal=Spread=V;bFocus=false;}
+}
+
+void AFluxController::Inputs(double Dt)
+{
+    const bool Mouse=GetMousePosition(Pointer.X,Pointer.Y);
+    auto Key=[this](FKey K){return WasInputKeyJustPressed(K);};
+    Hold=FMath::Max(0.,Hold-Dt);
+    if(Key(EKeys::SpaceBar))Action(bTour?PauseTour:Play);
+    if(Key(EKeys::Escape))Action(bTour?StopTour:Selected>=0?Clear:Vehicle);
+    if(Key(EKeys::G))Action(Grid);
+    if(bTour)
+    {
+        if(Key(EKeys::Right))Action(Next);
+        if(Key(EKeys::Left))Action(Previous);
+        if(Key(EKeys::T))Action(ToggleText);
+    }
+    else
+    {
+        if(Key(EKeys::R))Action(ResetPose);
+        if(Key(EKeys::F)&&Selected>=0)Action(Focus);
+        if(Key(EKeys::E))Action(Explode);
+        if(Key(EKeys::A))Action(Join);
+        if(Key(EKeys::C))Action(View==Cut?Vehicle:Cut);
+        if(Key(EKeys::O))Action(Spin);
+        if(Key(EKeys::Right))Action((View+1)%ViewCount);
+        if(Key(EKeys::Left))Action((View+ViewCount-1)%ViewCount);
+    }
+    const double Wheel=(Key(EKeys::MouseScrollUp)?1.:0.)-(Key(EKeys::MouseScrollDown)?1.:0.);
+    if(Wheel!=0.){Zoom=FMath::Clamp(Zoom*FMath::Pow(1.14,Wheel),.5,8.);Hold=.48;}
+    const bool Right=IsInputKeyDown(EKeys::RightMouseButton);
+    if(Mouse&&(Key(EKeys::LeftMouseButton)||Key(EKeys::RightMouseButton)))
+    {
+        Press=Hover();Down=Last=Pointer;bHeld=true;bMoved=false;
+        bPanning=Right||IsInputKeyDown(EKeys::LeftShift);
+        if(Press==Slide||Press==Scrub)SetProgress();
+    }
+    if(bHeld)
+    {
+        const bool Released=!IsInputKeyDown(EKeys::LeftMouseButton)&&!Right;
+        if(Mouse)
+        {
+            const FVector2D Delta=Pointer-Last;
+            if((Pointer-Down).Size()>3.)bMoved=true;
+            if(Press==Slide||Press==Scrub)SetProgress();
+            if(bMoved&&Press<0)
+            {
+                if(bPanning)
+                {
+                    int32 W=1,H=1; GetViewportSize(W,H);
+                    Pan+=(Camera->GetActorUpVector()*Delta.Y-Camera->GetActorRightVector()*Delta.X)*(.65*Distance/FMath::Max(1,W));
+                }
+                else {Yaw-=.26*Delta.X;Pitch=FMath::Clamp(Pitch+.22*Delta.Y,-12.,87.);Step-=.26*Delta.X;}
+                bSpin=false;
+            }
+            Last=Pointer;
+        }
+        if(Released)
+        {
+            bHeld=false;
+            if(Press==Scrub){bSound=Audio.Start(this,0,Time);}
+            else if(Mouse&&!bMoved&&Press==Hover())
+            {
+                if(Press>=0)Action(Press);
+                else if(!bTour)Pick();
+            }
+            Press=-1;
+        }
+    }
+    if(bTour)
+    {
+        if(bSound && Audio.IsPaused()!=Waiting())Audio.Pause(Waiting());
+        if(!Waiting())
+        {
+            Time+=Dt;
+            if(Time>=180.){Action(StopTour);return;}
+            Step*=FMath::Exp(-1.7*Dt);
+            Pan*=FMath::Exp(-1.7*Dt);
+            Zoom=FMath::Lerp(Zoom,1.,1.-FMath::Exp(-1.7*Dt));
+            const double Was=Pitch;
+            Direct();
+            Pitch=FMath::Lerp(Was,Pitch,1.-FMath::Exp(-3.*Dt));
+        }
+    }
+}
+
+void AFluxController::Capture()
+{
+    if(!bProof&&!bFilm)return;
+    if(++Warm<85)return;
+    if(bFilm)
+    {
+        if(Frame>=4320){FPlatformMisc::RequestExit(false);return;}
+        FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("Film%04d.png"),Frame++),false,false);
+        return;
+    }
+    if(Warm%35==0 && Shot>=0) FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("View%02d.png"),Shot),false,false);
+    if(Warm%35!=1)return;
+    ++Shot;
+    if(Shot>15)
+    {
+        bool Passed=true;
+        auto Check=[&](bool Result,const TCHAR* Test)
+        {
+            UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
+            Passed&=Result;
+        };
+        Action(Focus);
+        Check(bFocus&&Seeing(Parts[Selected])&&!Seeing(Parts[0]),TEXT("part isolation"));
+        Action(Clear);
+        Choose(Cut);
+        Speed=0.;Angle=0.;Press=Drive;
+        UpdateScene(.5);
+        Check(Speed>0.&&Power>0.&&Angle>0.,TEXT("launch and rotation"));
+        Press=-1;
+        const double Peak=Speed;
+        UpdateScene(.2);
+        Check(Speed<Peak&&Power<0.,TEXT("lift and regeneration"));
+        Press=Brake;
+        UpdateScene(.5);
+        Check(Speed==0.&&Power==0.,TEXT("brake to stop"));
+        Press=-1;
+        Action(Explode);UpdateScene(2.);
+        Check(Spread==1.,TEXT("explode"));
+        Action(Join);UpdateScene(2.);
+        Check(Spread==0.,TEXT("assemble"));
+        Tour(129.);
+        Check(View==Cut&&Power>0.&&Speed>0.,TEXT("documentary drive"));
+        Time=134.;Direct();
+        Check(View==Cut&&Power<0.&&Speed>0.,TEXT("documentary regen"));
+        bHeld=true;
+        Check(Waiting(),TEXT("camera hold"));
+        bHeld=false;
+        Check(!Waiting(),TEXT("resume"));
+        Action(StopTour);
+        Check(View==Vehicle&&Selected==-1&&Speed==0.&&Spread==0.,TEXT("reset"));
+        FFileHelper::SaveStringToFile(Passed?TEXT("PASS"):TEXT("FAIL"),*(CaptureDir/TEXT("Runtime.txt")));
+        FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
+        return;
+    }
+    if(Shot==0)Choose(Vehicle);
+    if(Shot==1){Choose(Cut);Power=1;Speed=10;}
+    if(Shot==2){Choose(Vehicle);Pitch=28.;Goal=Spread=1.;}
+    if(Shot>=3&&Shot<=10)
+    {
+        const int32 Views[]={Chassis,Pack,BackDrive,FrontDrive,Vision,Charge,Cooling,Cabin};
+        Choose(Views[Shot-3]);
+        if(Shot==4||Shot==5||Shot==6)Goal=Spread=.76;
+    }
+    if(Shot>=2)Speed=Power=Angle=0.;
+    if(Shot==11){Choose(Vehicle);Yaw=-129;}
+    if(Shot>=12&&Shot<15){Tour(Shot==12?3.:Shot==13?99.:150.);bPaused=true;}
+    if(Shot==15){Action(StopTour);Choose(BackDrive);Selected=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("rear_rotor");});}
+}

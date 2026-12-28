@@ -1,0 +1,62 @@
+[
+  [
+    "Beneath the light bar",
+    "How does one battery drive four wheels?",
+    "2026 Tesla Model Y Juniper  /  Premium All-Wheel Drive",
+    "Lift away the body and look between the axles. Our journey starts under the floor."
+  ],
+  [
+    "Structure and suspension",
+    "The battery sits low between the wheels, keeping much of the mass near the ground.",
+    "Up front, two wishbones guide each wheel as it rises over a bump.",
+    "At the rear, several links guide the hub. Springs carry weight, while dampers control the bounce."
+  ],
+  [
+    "Inside the battery",
+    "Inside the pack, lithium ion cells store energy through reversible chemical reactions.",
+    "Connecting cells in series adds voltage. Parallel paths increase the charge the pack can hold.",
+    "Sensors monitor temperature and voltage. Large electrical switches called contactors connect the pack to the car."
+  ],
+  [
+    "Two ways to charge",
+    "Trace the connection from the left rear charge port to the battery.",
+    "At home, alternating current passes through an onboard charger that converts it to direct current.",
+    "A fast charging station does that conversion outside the car and supplies direct current instead."
+  ],
+  [
+    "Moving heat",
+    "Fast charging creates heat inside the cells. Too much can shorten their useful life.",
+    "Pumps circulate liquid coolant, carrying heat away from the battery and drive units.",
+    "Valves redirect the flow. A heat pump can even move waste heat into the cabin."
+  ],
+  [
+    "The rear drive unit",
+    "The battery supplies direct current. An inverter switches it into three phases of alternating current.",
+    "In the rear motor, current in the copper windings creates a rotating magnetic field.",
+    "Permanent magnets in the rotor follow that field, turning the shaft at the center."
+  ],
+  [
+    "The front drive unit",
+    "The front motor works differently. Its rotating field induces current inside the rotor.",
+    "That current creates a second magnetic field. The two fields interact to produce torque.",
+    "Here, about nine turns of the motor produce one turn at the differential, multiplying torque."
+  ],
+  [
+    "Driving and regeneration",
+    "Ask for acceleration and both drive units can deliver torque through the half shafts.",
+    "Lift your foot and the wheels can drive the motors as generators, returning energy to the battery.",
+    "A cold or nearly full pack may accept less energy. Friction brakes turn the remaining work into heat."
+  ],
+  [
+    "How the car sees",
+    "Look for the paired windshield cameras, the side cameras, and the views from each end.",
+    "Tesla describes neural networks that combine camera views to estimate road layout and the positions of objects.",
+    "The cabin camera faces the driver. It helps check attention while assistance is active."
+  ],
+  [
+    "From vision to motion",
+    "A driving system can use those estimates to plan a path and request steering and braking.",
+    "Those estimates can be wrong. With supervised driving, the driver must stay alert and ready to intervene.",
+    "From stored charge to motion and back again, that is the electric cycle inside the Model Y."
+  ]
+]

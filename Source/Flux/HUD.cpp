@@ -1,0 +1,294 @@
+#include "Flux.h"
+#include "ProceduralMeshComponent.h"
+#include "Engine/Canvas.h"
+#include "CanvasItem.h"
+#include "Engine/Font.h"
+#include "Styling/CoreStyle.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
+
+void AFluxHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    auto* C=Cast<AFluxController>(GetOwningPlayerController());
+    if(!C||!Canvas)return;
+    C->Controls.Reset();
+    if(!Face)Face=LoadObject<UFont>(nullptr,TEXT("/Engine/EngineFonts/Roboto.Roboto"));
+    const float S=FMath::Min(Canvas->SizeX/1440.f,Canvas->SizeY/810.f);
+    if(S<.05f||!Face)return;
+    const float W=Canvas->SizeX/S,H=Canvas->SizeY/S;
+    const FLinearColor White(.93f,.95f,.98f),Sub(.48f,.52f,.58f),Mute(.30f,.34f,.40f);
+    const FLinearColor Black(.009f,.011f,.015f,.98f),Tile(.024f,.028f,.036f),Hot(.06f,.071f,.092f);
+    const FLinearColor Blue(.039f,.164f,.80f),Ice(.23f,.51f,1.f),Green(.12f,.82f,.44f);
+    const auto Service=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+    auto Font=[&](float Size,bool Bold){return FSlateFontInfo(Face.Get(),FMath::Max(8.f,Size*S),Bold?TEXT("Bold"):TEXT("Regular"));};
+    auto Label=[&](float X,float Y,const FString& Text,float Size,FLinearColor Color,bool Bold=false,bool Center=false,float Max=0)
+    {
+        const auto F=Font(Size,Bold);
+        const float Len=Service->Measure(Text,F).X;
+        const float Fit=(Max>0&&Len>Max*S)?Max*S/Len:1.f;
+        FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*S-(Center?Len*Fit/2.f:0.f)),FMath::RoundToFloat(Y*S)),FText::FromString(Text),F,Color);
+        Item.Scale=FVector2D(Fit,Fit);
+        Canvas->DrawItem(Item);
+    };
+    auto Para=[&](float X,float Y,float Width,const FString& Text,float Size,FLinearColor Color,bool Center=false)
+    {
+        TArray<FString> Words;Text.ParseIntoArrayWS(Words);
+        FString Row;
+        for(const auto& Word:Words)
+        {
+            FString NextRow=Row.IsEmpty()?Word:Row+TEXT(" ")+Word;
+            if(!Row.IsEmpty()&&Service->Measure(NextRow,Font(Size,false)).X>Width*S)
+            {
+                Label(X,Y,Row,Size,Color,false,Center,Width);Y+=Size*1.73f;Row=Word;
+            }
+            else Row=NextRow;
+        }
+        Label(X,Y,Row,Size,Color,false,Center,Width);return Y+Size*1.73f;
+    };
+    auto Box=[&](float X,float Y,float DX,float DY,FLinearColor Color,float R=0.f)
+    {
+        R=FMath::Min(R,FMath::Min(DX,DY)*.5f);
+        if(R<1){DrawRect(Color,X*S,Y*S,DX*S,DY*S);return;}
+        DrawRect(Color,X*S,(Y+R)*S,DX*S,(DY-2*R)*S);
+        for(int32 J=0;J<int32(R);++J)
+        {
+            const float In=R-FMath::Sqrt(R*R-FMath::Square(R-J-.5f));
+            DrawRect(Color,(X+In)*S,(Y+J)*S,(DX-2*In)*S,S);
+            DrawRect(Color,(X+In)*S,(Y+DY-1-J)*S,(DX-2*In)*S,S);
+        }
+    };
+    auto Line=[&](float X,float Y,float X1,float Y1,FLinearColor Color,float T=1.5f)
+    {DrawLine(X*S,Y*S,X1*S,Y1*S,Color,T*S);};
+    auto Hit=[&](float X,float Y,float DX,float DY,int32 Index)
+    {
+        FBox2D R(FVector2D(X*S,Y*S),FVector2D((X+DX)*S,(Y+DY)*S));
+        C->Controls.Add({R,Index});
+        return !C->bProof&&R.IsInside(C->Pointer);
+    };
+    auto Button=[&](float X,float Y,float DX,const FString& Text,int32 Index,bool Active=false)
+    {
+        const bool Hover=Hit(X,Y,DX,42,Index);
+        Box(X,Y,DX,42,Active?Blue:Hover?Hot:Tile,9);
+        Label(X+DX*.5f,Y+11,Text,12,White,true,true,DX-12);
+    };
+    auto Slider=[&](float X,float Y,float DX,double Alpha,int32 Index)
+    {
+        Hit(X-6,Y-16,DX+12,32,Index);
+        C->SlideX=X*S;C->SlideWidth=DX*S;
+        Box(X,Y-2,DX,4,Hot);
+        Box(X,Y-2,DX*Alpha,4,Ice);
+        Box(X+DX*Alpha-7,Y-7,14,14,White,7);
+    };
+    if(!C->bReady){Label(W/2,H/2,C->Fault,15,White,true,true);return;}
+    // Project the signal diagram from the same moving part pivots as the model.
+    // Lines describe information flow only. They are not a harness diagram.
+    if(C->View==Vision&&!C->bFocus)
+    {
+        TMap<FString,FVector2D> Ports;
+        const float Edge=C->bTour||W/H<=1.25?12.f:H*.36f+10.f;
+        const float Base=H-(C->bTour?(C->bFilm?124.f:190.f):153.f);
+        for(const auto& P:C->Parts)
+        {
+            if(!P.Mesh->IsVisible()||Ports.Contains(P.Key))continue;
+            FVector2D Pin;
+            if(C->ProjectWorldLocationToScreen(P.Mesh->GetComponentLocation(),Pin))
+                Ports.Add(P.Key,Pin/S);
+        }
+        // Silhouette guides give the floating camera pods a common vehicle reference.
+        if(C->Spread<.01)
+        {
+            const TArray<FVector> Shoulder={{230,0,79},{218,82,82},{144,95,101},{79,94,106},{0,94,109},{-91,94,115},{-145,95,119},{-212,93,120},{-239,80,117},{-244,0,117}};
+            const TArray<FVector> Roofline={{230,0,81},{184,74,88},{105,80,103},{37,73,138},{0,71,149},{-45,70,157},{-106,75,152},{-160,82,138},{-216,85,121},{-244,0,117}};
+            for(float Side:{-1.f,1.f})
+            {
+                auto DrawPath=[&](const TArray<FVector>& Points)
+                {
+                    FVector2D LastPoint=FVector2D::ZeroVector;
+                    bool Active=false;
+                    for(const FVector& At:Points)
+                    {
+                        FVector2D P;
+                        const bool Valid=C->ProjectWorldLocationToScreen(FVector(At.X,Side*At.Y,At.Z),P)&&P.X/S>Edge&&P.X/S<W-6&&P.Y/S>95&&P.Y/S<Base;
+                        if(Valid&&Active)Line(LastPoint.X/S,LastPoint.Y/S,P.X/S,P.Y/S,FLinearColor(.24f,.43f,.65f,.40f),1.25f);
+                        Active=Valid;
+                        if(Valid)LastPoint=P;
+                    }
+                };
+                DrawPath(Shoulder);DrawPath(Roofline);
+                for(double Axle:{144.5,-144.5})
+                {
+                    TArray<FVector> Tire;
+                    for(int J=0;J<=40;++J)
+                    {
+                        const double T=UE_DOUBLE_PI*J/20.;
+                        Tire.Add({Axle+35.6*FMath::Cos(T),81.8,35.6+35.6*FMath::Sin(T)});
+                    }
+                    DrawPath(Tire);
+                }
+            }
+        }
+        if(Ports.Contains(TEXT("aiComputer")))
+        {
+            const FVector2D Hub=Ports[TEXT("aiComputer")];
+            TArray<FBox2D> Reserved;
+            auto Mark=[&](const TCHAR* Key,const TCHAR* Name,float Width)
+            {
+                if(!Ports.Contains(Key)) return;
+                const FVector2D P=Ports[Key];
+                if(P.X<Edge||P.X>W-6||P.Y<95||P.Y>Base)return;
+                const bool Center=P.Equals(Hub,.01);
+                const bool Cab=FString(Key)==TEXT("cabinCam");
+                const auto Col=Cab?Green:Ice;
+                if(!Center&&Hub.X>Edge&&Hub.X<W&&Hub.Y>95&&Hub.Y<Base)
+                {
+                    Line(P.X,P.Y,Hub.X,Hub.Y,FLinearColor(Col.R,Col.G,Col.B,.47f),1.3f);
+                    const FVector2D Pulse=FMath::Lerp(P,Hub,C->Phase);
+                    Box(Pulse.X-3,Pulse.Y-3,6,6,White,3);
+                }
+                Box(P.X-6,P.Y-6,12,12,Col,6);
+                Box(P.X-3,P.Y-3,6,6,Black,3);
+                Hit(P.X-13,P.Y-13,26,26,300+C->Parts.IndexOfByPredicate([&](const auto& Part){return Part.Key==Key;}));
+                if(!Name)return;
+                float A=FMath::Clamp(float(P.X)-Width/2,Edge+4,W-Width-4);
+                for(float Offset:{-51.f,23.f,-92.f,64.f,-133.f,105.f})
+                {
+                    float B=float(P.Y)+Offset;
+                    if(B<101||B+28>Base)continue;
+                    FBox2D Bounds(FVector2D(A-4,B-4),FVector2D(A+Width+4,B+33));
+                    bool Overlap=false;
+                    for(const auto& Prev:Reserved)if(Prev.Intersect(Bounds)){Overlap=true;break;}
+                    if(Overlap)continue;
+                    Reserved.Add(Bounds);
+                    Line(P.X,P.Y,A+Width*.5f,B+14,Col,1.f);
+                    Box(A,B,Width,28,Center?Blue:Black,7);
+                    Label(A+Width/2,B+5,Name,10.5f,White,true,true,Width-10);
+                    Hit(A,B,Width,28,300+C->Parts.IndexOfByPredicate([&](const auto& Part){return Part.Key==Key;}));
+                    break;
+                }
+            };
+            Mark(TEXT("aiComputer"),TEXT("Car computer"),124);
+            Mark(TEXT("noseCam"),TEXT("Front fascia"),108);
+            Mark(TEXT("rearCam"),TEXT("Liftgate"),90);
+            Mark(TEXT("pillarCamL"),TEXT("Pillar"),72);
+            Mark(TEXT("pillarCamR"),TEXT("Pillar"),72);
+            Mark(TEXT("fenderCamL"),TEXT("Repeater"),95);
+            Mark(TEXT("fenderCamR"),TEXT("Repeater"),95);
+            Mark(TEXT("windCamR"),TEXT("Windshield pair"),141);
+            Mark(TEXT("windCamL"),nullptr,0);
+            Mark(TEXT("cabinCam"),TEXT("Driver monitor"),125);
+        }
+    }
+    if(C->bTour)
+    {
+        const auto& Cue=C->Cues[FMath::Clamp(C->Chapter,0,9)*3+(FMath::Fmod(C->Time,18.)>=11.7?2:FMath::Fmod(C->Time,18.)>=5.8?1:0)];
+        Label(43,33,FString::Printf(TEXT("MODEL Y     /     %02d    OF    10"),C->Chapter+1),10,Ice,true);
+        Label(42,57,Cue.Title,22,White,true);
+        if(C->Chapter==7)Label(W-202,44,C->Power>0?TEXT("DRIVE"):TEXT("REGENERATION"),13,C->Power>0?Ice:Green,true);
+        if(C->bText)
+        {
+            const float Y=H-(C->bFilm?111:177);
+            Box((W-996)/2,Y,996,80,FLinearColor(.003f,.005f,.009f,.86f),12);
+            Para(W/2,Y+13,945,Cue.Line,16,White,true);
+        }
+        if(C->bFilm)return;
+        Box(0,H-84,W,84,Black);
+        Button(22,H-62,88,TEXT("Back"),Previous);
+        Button(120,H-62,104,C->Waiting()?TEXT("Resume"):TEXT("Pause"),PauseTour,true);
+        Button(234,H-62,88,TEXT("Next"),Next);
+        Label(354,H-52,FString::Printf(TEXT("%d:%02d"),int(C->Time)/60,int(C->Time)%60),12,White,true);
+        Slider(419,H-42,W-751,C->Time/180.,Scrub);
+        Label(W-303,H-52,TEXT("3:00"),12,Sub);
+        Button(W-231,H-62,84,C->bText?TEXT("CC on"):TEXT("CC off"),ToggleText);
+        Button(W-137,H-62,114,TEXT("Exit tour"),StopTour);
+        return;
+    }
+    const float Rail=W/H>1.25?FMath::Min(W*.28f,H*.36f):0.f;
+    const float X=Rail+34, Span=W-X-34;
+    const TCHAR* Views[]={TEXT("Overview"),TEXT("Cutaway"),TEXT("Chassis & brakes"),TEXT("Battery pack"),TEXT("Charging"),
+        TEXT("Thermal system"),TEXT("Rear motor"),TEXT("Front motor"),TEXT("Cameras & AI"),TEXT("Interior")};
+    const TCHAR* Dials[]={TEXT("Juniper"),TEXT("Power flow"),TEXT("Suspension"),TEXT("Battery"),TEXT("Charge port"),TEXT("Heat transfer"),
+        TEXT("Permanent magnet"),TEXT("Induction"),TEXT("Camera signals"),TEXT("Cabin")};
+    const TCHAR* Data[]={TEXT("Dual motor  /  Five seats"),TEXT("Two independent drive units"),TEXT("Double wishbone  /  Multi-link"),TEXT("Liquid-cooled  /  Lithium-ion"),TEXT("Left rear inlet  /  AC and DC"),TEXT("Coolant circuits  /  Heat pump"),TEXT("Rear axle  /  Fixed reduction"),TEXT("Front axle  /  Fixed reduction"),TEXT("Illustrative paths  /  Driver supervision"),TEXT("Five seats  /  Left-hand drive")};
+    if(Rail>0)
+    {
+        Box(0,0,Rail,H,Black);
+        Label(26,27,TEXT("Model Y"),24,White,true);
+        Label(27,72,TEXT("2026 Premium AWD"),12,Sub);
+        Label(27,123,TEXT("EXPLORE"),10,Mute,true);
+        for(int32 J=0;J<ViewCount;++J)
+        {
+            const float Y=153+J*49;
+            const bool Active=C->View==J;
+            const bool Hover=Hit(12,Y,Rail-24,44,J);
+            if(Active||Hover)Box(12,Y,Rail-24,44,Active?Hot:Tile,9);
+            const auto Color=Active?Ice:Sub;
+            const float A=35,B=Y+22;
+            // Line icons, in the same order as the vehicle systems.
+            if(J==0||J==1)
+            {
+                for(int I=-1;I<=1;I+=2)
+                {
+                    Line(A-11,B+I*2,A,B+I*7,Color); Line(A,B+I*7,A+11,B+I*2,Color);
+                }
+                if(J==1){Line(A-11,B+6,A,B+11,Color);Line(A,B+11,A+11,B+6,Color);}
+            }
+            if(J==2){Line(A,B-8,A,B+8,Color);for(int I:{-1,1}){Line(A-8,B+I*6,A+8,B+I*6,Color);for(int K:{-1,1})Line(A+K*8,B+I*6-3,A+K*8,B+I*6+3,Color,3);}}
+            if(J==3){Box(A-10,B-6,19,12,Color,2);Box(A-8,B-4,15,8,Tile);Box(A-6,B-2,9,4,Color);Box(A+10,B-2,2,4,Color);}
+            if(J==4){Line(A+3,B-10,A-6,B+1,Color,2);Line(A-6,B+1,A+5,B-1,Color,2);Line(A+5,B-1,A-3,B+10,Color,2);}
+            if(J==5){for(int I=0;I<3;I++){float A1=I*1.047f;Line(A-9*FMath::Cos(A1),B-9*FMath::Sin(A1),A+9*FMath::Cos(A1),B+9*FMath::Sin(A1),Color,2);}}
+            if(J==6||J==7||J==8)
+            {
+                Box(A-9,B-9,18,18,Color,J==8?4:9);Box(A-7,B-7,14,14,Tile,7);Box(A-4,B-4,8,8,Color,4);
+                if(J!=8)Line(A+(J==6?8:-8),B,A+(J==6?13:-13),B,Color,3);
+            }
+            if(J==9){Line(A-7,B-9,A-5,B+4,Color,3);Line(A-5,B+4,A+7,B+4,Color,3);Line(A-6,B+9,A+8,B+9,Color);}
+            Label(61,Y+11,Views[J],12,Active||Hover?White:Sub,Active,false,Rail-97);
+            if(Active){Line(Rail-37,B-4,Rail-33,B,White);Line(Rail-33,B,Rail-37,B+4,White);}
+        }
+        Button(21,H-113,Rail-42,TEXT("Play walkthrough"),Play,true);
+        Label(Rail/2,H-55,TEXT("3 min    /    English    /    CC"),10,Sub,false,true);
+    }
+    else
+    {
+        for(int32 J=0;J<ViewCount;++J) Button(20+(J%5)*(W-40)/5,H-251+(J/5)*46,(W-40)/5-6,Views[J],J,C->View==J);
+        Button(W-566,30,168,TEXT("Play walkthrough"),Play,true);
+    }
+    Label(X,30,Dials[C->View],19,White,true);
+    Label(X,67,Data[C->View],11,Sub);
+    Button(W-372,31,104,TEXT("Orbit"),Spin,C->bSpin);
+    Button(W-257,31,94,TEXT("Grid"),Grid,C->bGrid);
+    Button(W-152,31,118,TEXT("Reset"),ResetPose);
+    if(C->Parts.IsValidIndex(C->Selected))
+    {
+        const auto& P=C->Parts[C->Selected];
+        FVector2D Pin;
+        const float A=W-371,B=111;
+        if(!C->bFocus&&C->ProjectWorldLocationToScreen(P.Mesh->GetComponentLocation(),Pin))
+        {
+            Pin/=S;Line(Pin.X,Pin.Y,A,B+52,Ice);
+            Box(Pin.X-6,Pin.Y-6,12,12,White,6);
+            Box(Pin.X-4,Pin.Y-4,8,8,Blue,4);
+        }
+        Hit(A,B,337,264,100);
+        Box(A,B,337,264,Black,13);
+        Label(A+20,B+18,P.Name,15,White,true,false,300);
+        Para(A+20,B+58,297,P.Detail,11.7f,Sub);
+        Button(A+20,B+204,183,C->bFocus?TEXT("Show system"):TEXT("Inspect part"),Focus,true);
+        Button(A+212,B+204,105,TEXT("Close"),Clear);
+    }
+    const float Lower=H-138;
+    Box(X,Lower,Span,75,Black,15);
+    Button(X+16,Lower+16,126,TEXT("Assemble"),Join,C->Goal<.001);
+    Slider(X+179,Lower+37,Span-430,C->Spread,Slide);
+    Label(X+Span-220,Lower+27,FString::Printf(TEXT("%d%%"),FMath::RoundToInt32(100.*C->Spread)),12,White,true);
+    Button(X+Span-149,Lower+16,133,TEXT("Explode"),Explode,C->Goal>.999);
+    Label(X,H-41,TEXT("Drag to orbit     /     Right drag to pan     /     Scroll to zoom     /     Click a part"),10.5f,Sub);
+    if(C->View==Cut||C->View==Vehicle||C->View==FrontDrive||C->View==BackDrive)
+    {
+        Label(W-430,H-41,FString::Printf(TEXT("%s    %3.0f km/h    /    %.0f rpm"),C->Power<0?TEXT("Regen"):TEXT("Demo"),3.6*C->Speed,C->Speed/.35605*9.*60./(2.*UE_DOUBLE_PI)),10.5f,C->Power<0?Green:Sub,true);
+        Label(W-206,H-41,TEXT("W  Drive      S  Brake"),10.5f,Sub,true);
+    }
+    else Label(W-220,H-41,TEXT("Illustrative geometry"),10.5f,Sub);
+}

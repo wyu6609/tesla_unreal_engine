@@ -1,0 +1,67 @@
+# Flux | Inside the 2026 Tesla Model Y
+
+Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the body apart, isolate a component or follow the three-minute walkthrough from the battery to the road and back. The project is an independent educational visualization.
+
+![Model Y in the interactive Unreal viewer](Docs/Overview.jpg)
+
+## Start here
+
+- **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
+- **Source checkout**. Use Windows, Unreal 5.9 with Templates and Feature Packs, Visual Studio C++ build tools and a DirectX 12 SM6 GPU. Double-click `Preview.cmd` to provision the automotive materials, compile the project and launch in a window. The first shader compile can take several minutes.
+- **Film**. Select **Play walkthrough** or press Space. The opening has music and title cards. English narration starts at 0:18. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions.
+
+## Explore
+
+| System | What to try |
+| --- | --- |
+| Overview | Drag the slider or press E to separate the assemblies. A brings them back. |
+| Cutaway | Hold W to accelerate. Release it to see the energy direction reverse, then use S to stop. |
+| Chassis & brakes | Select a control arm or brake disc. Press F to isolate it. |
+| Battery pack | Compare the sample of cells and busbars with the switches and power electronics. |
+| Charging | Follow the illuminated route from the left rear port into the ancillary bay. |
+| Thermal system | Locate the pumps, valve assembly and heat exchangers. |
+| Front and rear motors | Separate the rotors, windings, gears, half shafts and inverters. |
+| Cameras & AI | Click a camera label. The green marker identifies the inward-facing driver monitor. |
+| Interior | Inspect the seats, steering and displays without the bodywork. |
+
+![Exploded assemblies](Docs/Exploded.jpg)
+
+| Powertrain cutaway | Battery layers |
+| --- | --- |
+| ![Cutaway](Docs/Cutaway.jpg) | ![Battery](Docs/Pack.jpg) |
+| **Induction drive** | **Camera signals** |
+| ![Drive](Docs/Drive.jpg) | ![Camera paths](Docs/Cameras.jpg) |
+
+## Model and references
+
+All 177 selectable assemblies are generated from editable Three.js geometry in millimetres. Unreal renders the exported buffers in centimetres. The renderer adapts the Pearl studio, procedural materials and audio player. The vehicle, signal diagrams and film are new. There is no dependency on a Pearl checkout.
+
+- [Body, original surfaces and scale](Docs/Body.md)
+- [Chassis, motors, gears and brakes](Docs/Axles.md)
+- [Energy storage, charging and cooling](Docs/Energy.md)
+- [Camera locations, perception and supervision](Docs/Vision.md)
+
+The envelope follows Tesla's published Premium dimensions. This is a schematic reconstruction. Internal positions, fasteners, styling surfaces, cell layout and moving clearances are estimates. Parts can cross during an explosion. No Tesla CAD, trained networks or proprietary calibration are included. The view cannot guide service or high-voltage work.
+
+### Motion model
+
+Visual rotation runs at 6% of calculated speed to keep the parts legible. The readout uses a nominal 356.05 mm tire radius and 9:1 reduction. The two gear stages illustrate that ratio. In manual mode W applies +3.3 m/s², lift applies -0.76 m/s² and S applies -4.1 m/s², capped at 34 m/s. These are animation choices. The demo does not model real-world acceleration, tire slip, axle torque allocation or battery acceptance limits. The film uses a separate prescribed speed curve with matching wheel and gear rotations. Signal pulses illustrate direction and carry no measured current or latency.
+
+## Develop and verify
+
+The generated mesh, metadata, English script and stereo PCM mix are checked in. To change geometry, use Node.js 22 and run these commands in the project directory.
+
+```powershell
+npm ci
+npm run export
+npm test
+.\Tools\Build.ps1 -Launch
+```
+
+Use `Tools\Capture.ps1` after building for sixteen offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+
+```powershell
+.\Tools\Package.ps1 -Configuration Development -NoZip
+```
+
+A standalone Windows build goes in a time-stamped directory under Saved/Packages. Remove `-NoZip` for a ZIP and checksum. Generated engine files and template assets stay local. The project has no public release.

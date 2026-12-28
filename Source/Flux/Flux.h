@@ -1,0 +1,101 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/HUD.h"
+#include "FluxAudio.h"
+#include "Flux.generated.h"
+
+class UProceduralMeshComponent;
+class UMaterialInstanceDynamic;
+class ACameraActor;
+class UPointLightComponent;
+
+UCLASS()
+class AFluxGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    AFluxGameMode();
+};
+
+struct FAssembly
+{
+    FString Id, Key, Name, Detail, Motion;
+    FVector Origin, Delta;
+    FBox Box;
+    UProceduralMeshComponent* Mesh = nullptr;
+};
+struct FTracePath
+{
+    FString Key;
+    TArray<FVector> Points;
+    TArray<UStaticMeshComponent*> Dots;
+    UMaterialInstanceDynamic* Glow = nullptr;
+};
+struct FTextCue { FString Title, Line; double Start, End; };
+struct FControl { FBox2D Box; int32 Action; };
+
+enum EViewIndex : int32
+{
+    Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
+    Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
+    Drive, Brake, Grid, Clear, Focus, ToggleText
+};
+
+UCLASS()
+class AFluxController : public APlayerController
+{
+    GENERATED_BODY()
+public:
+    AFluxController();
+    void BeginPlay() override;
+    void PlayerTick(float DeltaSeconds) override;
+    void EndPlay(const EEndPlayReason::Type Reason) override;
+    bool ShouldFlushKeysWhenViewportFocusChanges() const override { return true; }
+    void FlushPressedKeys() override;
+
+    AActor* Stage=nullptr;
+    ACameraActor* Camera=nullptr;
+    UPointLightComponent* CabinFill=nullptr;
+    UMaterialInstanceDynamic* CoveMaterial=nullptr;
+    UProceduralMeshComponent* Floor=nullptr;
+    TArray<FAssembly> Parts;
+    TArray<FTracePath> Paths;
+    TArray<FControl> Controls;
+    TArray<FTextCue> Cues;
+    FFluxAudio Audio;
+    FString CaptureDir, Fault;
+    FVector Pan=FVector::ZeroVector, Pivot=FVector::ZeroVector;
+    FVector2D Pointer, Down, Last;
+    int32 View=Vehicle, Selected=-1, Press=-1, Chapter=-1, Frame=0, Warm=0, Shot=-1;
+    double Yaw=-52, Pitch=15, Zoom=1, Spread=0, Goal=0, Speed=0, Angle=0, Power=0, Phase=0;
+    double Time=0, Hold=0, Distance=900, Step=0, SlideX=0, SlideWidth=1;
+    bool bReady=false,bTour=false,bPaused=false,bSpin=false,bHeld=false,bMoved=false,bProof=false;
+    bool bFilm=false,bGrid=true,bFocus=false,bText=true,bPanning=false,bSound=false;
+    bool Studio();
+    bool LoadCar();
+    void UpdateScene(double Dt);
+    void UpdateCamera(double Dt);
+    void Choose(int32 Index);
+    void Action(int32 Index);
+    void Pick();
+    void Tour(double Seconds);
+    void Direct();
+    void Inputs(double Dt);
+    void Capture();
+    int32 Hover() const;
+    bool Waiting() const { return bPaused || bHeld || Hold>0; }
+    bool Seeing(const FAssembly& Part) const;
+    void SetProgress();
+};
+
+UCLASS()
+class AFluxHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    void DrawHUD() override;
+    UPROPERTY() TObjectPtr<UFont> Face;
+};

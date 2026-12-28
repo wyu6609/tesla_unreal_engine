@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const read=name=>readFileSync(new URL('../Content/Flux/Data/'+name,import.meta.url));
+const {vertices,indices,sections,paths}=JSON.parse(read('Car.json'));
+const bin=read('Car.bin'),words=new Uint32Array(bin.buffer,bin.byteOffset+vertices*24,indices);
+const points=new Float32Array(bin.buffer,bin.byteOffset,vertices*6);
+const boxes={};
+for(const s of sections){
+  let box=boxes[s.key]??={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+  for(let j=s.start;j<s.start+s.count;j++){
+    for(let k=0;k<3;k++){
+      let x=points[6*words[j]+k];
+      box.min[k]=Math.min(box.min[k],x);
+      box.max[k]=Math.max(box.max[k],x);
+    }
+  }
+}
+const center=(key,i)=>(boxes[key].min[i]+boxes[key].max[i])/2;
+test('Mesh stream, normals and partitioning',()=>{
+  assert.equal(bin.length,vertices*24+4*indices);
+  let next=0;
+  for(const s of sections){
+    assert(s.description.length>25&&s.name.length>2,s.key);
+    assert.equal(s.start,next);assert(s.count>0&&s.count%3===0);
+    next+=s.count;
+    assert(s.offset.length===3&&s.offset.every(Number.isFinite));
+  }
+  assert.equal(next,indices);
+  assert(words.every(i=>i<vertices));
+  assert(points.every(Number.isFinite));
+  for(let i=3;i<points.length;i+=6){
+    const n=Math.hypot(points[i],points[i+1],points[i+2]);
+    assert(n>0.96&&n<1.04,'normal '+n+' at '+i);
+  }
+});
+test('Premium AWD five-seat body envelope in millimetres',()=>{
+  const shell=sections.filter(s=>s.id==='body'&&!s.key.includes('mirror')).map(s=>boxes[s.key]);
+  const bounds=(k)=>[Math.min(...shell.map(b=>b.min[k])),Math.max(...shell.map(b=>b.max[k]))];
+  for(const [actual,target] of [[bounds(0)[0],-2334],[bounds(0)[1],2456],[bounds(1)[1],1624],[bounds(2)[0],-960],[bounds(2)[1],960],[boxes.packTray.min[1],167]]){
+    assert(Math.abs(actual-target)<6,'measured '+actual+' vs target '+target);
+  }
+});
+test('Wheel and drive axes stay coaxial',()=>{
+  for(const corner of ['fl','fr','rl','rr']){
+    const key=corner+'_tire';
+    assert(Math.abs(boxes[key].min[1])<1);
+    assert(Math.abs(center(key,0)-(corner[0]==='f'?-1445:1445))<1);
+    assert(Math.abs(center(key,2)-(corner[1]==='l'?818:-818))<1);
+    for(const piece of ['tire','rim','rotor','hub','cover','cv']){
+      const name=corner+'_'+piece;
+      for(const k of [0,1]) assert(Math.abs(center(name,k)-center(key,k))<.1,name);
+      assert(sections.filter(s=>s.key===name).every(s=>s.motion==='wheel'),name);
+    }
+  }
+  for(const side of ['front','rear']){
+    for(const [key,tag] of [['rotor','rotor'],['counter','gear'],['diff','wheel']])
+      assert(sections.some(s=>s.key===side+'_'+key&&s.motion===tag),side+key);
+  }
+});
+test('Teaching paths start and end at their physical assemblies',()=>{
+  for(const id of ['charge','front','rear']){
+    const p=paths[id];assert(p.length>=4);
+    const key=id==='charge'?'chargeHarness':id+'HV';
+    for(const v of p){
+      for(let k=0;k<3;k++)assert(v[k]>=boxes[key].min[k]-30&&v[k]<=boxes[key].max[k]+30,key);
+    }
+    assert.equal(Math.sign(p.at(-1)[0]),id==='front'?-1:1);
+    if(id==='charge')assert(p[0][2]>800);
+  }
+  for(const k of ['noseCam','rearCam','pillarCamL','pillarCamR','fenderCamL','fenderCamR','windCamL','windCamR','cabinCam','aiComputer'])
+    assert(boxes[k],k);
+});
+test('Documentary timing and audio format',()=>{
+  const tour=JSON.parse(read('Tour.json'));
+  assert.equal(tour.length,10);
+  for (const cue of tour) assert(cue.length===4&&cue.every(t=>t.length>0));
+  const wav=read('Tour.wav');
+  assert.equal(wav.toString('ascii',0,4),'RIFF');
+  assert.equal(wav.readUInt16LE(20),1);assert.equal(wav.readUInt16LE(22),2);
+  assert.equal(wav.readUInt32LE(24),48000);assert.equal(wav.readUInt16LE(34),16);
+  const start=wav.indexOf('data')+8;
+  assert.equal(wav.length-start,180*48000*4);
+  for(let i=0;i<10;i++){
+    let peak=0;
+    for(let j=start+i*18*192000;j<start+(i+1)*18*192000;j+=4)peak=Math.max(peak,Math.abs(wav.readInt16LE(j)));
+    assert(peak>1000&&peak<32767);
+  }
+});
