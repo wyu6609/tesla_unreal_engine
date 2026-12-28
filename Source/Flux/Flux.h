@@ -24,6 +24,7 @@ struct FAssembly
 {
     FString Id, Key, Name, Detail, Motion;
     FVector Origin, Delta;
+    FVector OpticalAxis=FVector::ZeroVector;
     FBox Box;
     UProceduralMeshComponent* Mesh = nullptr;
 };
@@ -74,6 +75,7 @@ public:
     void FindParts();
     void SearchAction(int32 Index);
     int32 SystemFor(const FAssembly& P) const;
+    void Inspect(bool Enable);
     TArray<FTextCue> Cues;
     FFluxAudio Audio;
     FString CaptureDir, Fault;

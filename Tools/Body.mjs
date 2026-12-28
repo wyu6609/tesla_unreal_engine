@@ -9,7 +9,7 @@ export function body(T, add) {
   };
   const seq=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
   let output;
-  function part(key,label,info,offset,group='body'){
+  function part(key,label,info,offset,group='body',optic){
     output=(g,m)=>{
       if(group==='cabin'||key.startsWith('windCam')||key==='cabinCam'){
         // Higher crossover seating and hip points relative to floor and steering shaft.
@@ -21,7 +21,7 @@ export function body(T, add) {
         if(key.startsWith('seatFront')||key==='seatRear'||key==='console'||key==='rearTouch')dy=93;
         g.translate(0,dy,0);
       }
-      add(group,key,label,info,g,m,offset);
+      add(group,key,label,info,g,m,offset,'',optic);
     };
   }
   function surface(m,n,k,f,normal,finish){
@@ -58,12 +58,28 @@ export function body(T, add) {
     output(new T.SphereGeometry(1,36,20).scale(...d).rotateY(ry).rotateZ(angle).translate(...c),m);
   }
   function camera(key,label,info,c,v,offset){
-    part(key,label,info,offset,'sensors');
     const axis=new T.Vector3(...v).normalize();
-    for(const [r,l,m] of [[17,0,'black'],[11,3,'chrome'],[9,5,'roof'],[5,7,'blue']]){
-      const p=axis.clone().multiplyScalar(l).add(new T.Vector3(...c));
-      output(new T.SphereGeometry(1,20,10).scale(r,r*.32,r)
-        .applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis)).translate(...p.toArray()),m);
+    part(key,label,info,offset,'sensors',axis.toArray());
+    const pose=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis);
+    // Original sectional profiles, in mm. The lens module is schematic.
+    const place=(g,m)=>output(g.applyQuaternion(pose).translate(...c),m);
+    const lathe=(mat,p)=>place(new T.LatheGeometry(p.map(([r,y])=>new T.Vector2(r,y)),80),mat);
+    const ring=(mat,r,t,y)=>place(new T.TorusGeometry(r,t,10,80).rotateX(PI/2).translate(0,y,0),mat);
+    lathe('satin',[[0,-11],[12,-11],[12.8,-10.9],[13.3,-10.6],[13.65,-10],[13.7,-9.5],[13.7,-4.1],[14,-3.8],[16,-3.8],[16.55,-3.5],[16.95,-3],[17,-2.6],[17,-.5],[16.8,.15],[16,.6],[15.5,.62],[11.9,.62],[11.9,0],[0,0]]);
+    ring('rubber',14.9,.55,.72);
+    lathe('black',[[0,-.25],[12.45,-.25],[12.45,.9],[12.1,1.7],[11.85,1.9],[11.85,4.4],[11.5,4.95],[10.75,5.2],[10.75,6.8],[10.55,7.2],[10.05,7.5],[8.5,7.5],[8.1,7.05],[7.9,6.9],[7.4,6.9],[7,6.45],[6.9,4.1],[0,4.1]]);
+    ring('steel',11.78,.18,3.75);
+    ring('chrome',9.85,.12,7.49);
+    for(const y of [2.12,2.6,3.08])ring('satin',11.85,.14,y);
+    // Backing iris, convex coated element, inner pupil and thin retainer.
+    lathe('blue',[[0,4.2],[7.05,4.2],[7.05,5.85],[6.5,6.05],[5.65,6.26],[4.95,6.31],[4.4,6.24],[3.8,6.03],[3.8,5.7],[0,5.7]]);
+    lathe('black',[[0,5.74],[4.55,5.74],[4.44,6.31],[4,6.44],[2.6,6.52],[0,6.55]]);
+    ring('steel',6.8,.16,6.32);
+    place(new T.SphereGeometry(1,72,28).scale(6.85,1.8,6.85).translate(0,6,0),'glass');
+    for(let j=0;j<4;j++){
+      const r=15.52,a=PI*(j+.5)/2,x=r*cos(a),z=r*sin(a);
+      place(new T.CylinderGeometry(.85,.95,.22,22).translate(x,.7,z),'steel');
+      place(new T.CylinderGeometry(.43,.43,.05,6).translate(x,.82,z),'black');
     }
   }
 

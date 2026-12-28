@@ -2,6 +2,18 @@
 
 The interactive illustration places cameras on the vehicle and draws paths to a representation of the car computer. It separates observation from control. A camera measures light. The controller still needs estimates of objects and free space before it can choose a path.
 
+## Inspect the optics
+
+Press **/**, type **cabin camera**, then press **Enter**. The inspection view looks toward the lens at a slight angle, revealing the barrel and retaining rings. Orbit to see the housing. Choose **Show system** to locate the camera in the signal diagram. Repeat with **front bumper camera** or **reversing camera** to compare their orientations.
+
+Each module stores an outward unit vector in the geometry export. The viewer uses it to place the inspection camera. The housings, seals, fasteners, iris, coatings and glass profiles are original illustrative geometry. Their dimensions, optical axes and relative angles are estimates. This visualization does not calculate a calibrated field of view, distortion, visibility or detection range.
+
+The left image shows the original inspection angle facing the back of the housing. The right image shows the revised cabin camera with the inspection view aligned to the glass. Both are cropped from packaged Unreal captures.
+
+![Original and revised cabin camera close-ups](CameraComparison.jpg)
+
+[Full inspection view](CameraDetail.jpg)
+
 ## What the sensors observe
 
 | Location | Role in this illustration |

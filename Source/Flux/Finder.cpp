@@ -71,9 +71,22 @@ void AFluxController::SearchAction(int32 Index)
     const int32 Match=Matches[Index-InspectMatch];
     Choose(SystemFor(Parts[Match]));
     Selected=Match;
-    bFocus=true;
+    Inspect(true);
     Speed=Power=Angle=0.;
     Controls.Reset();
+}
+
+void AFluxController::Inspect(bool Enable)
+{
+    bFocus=Enable&&Parts.IsValidIndex(Selected);
+    Zoom=1.;Pan=FVector::ZeroVector;Distance=0.;
+    if(!bFocus)return;
+    const FVector& Direction=Parts[Selected].OpticalAxis;
+    if(Direction.IsNearlyZero())return;
+    // Start a little off the glass normal so the barrel remains visible.
+    const FRotator Axis=Direction.Rotation();
+    Yaw=Axis.Yaw+24.;
+    Pitch=FMath::Max(0.,Axis.Pitch+11.);
 }
 
 // Use the normal controller input stream so even rapid typing preserves order.

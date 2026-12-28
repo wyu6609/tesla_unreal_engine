@@ -114,6 +114,8 @@ bool AFluxController::LoadCar()
         Part.Motion=Row->GetStringField(TEXT("motion"));
         Part.Origin=Bounds[Part.Key].GetCenter();
         Part.Delta=Point(Row->GetArrayField(TEXT("offset")));
+        if(Row->HasField(TEXT("optic")))
+            Part.OpticalAxis=Point(Row->GetArrayField(TEXT("optic"))).GetSafeNormal();
         const FString Finish=Row->GetStringField(TEXT("finish"));
         const auto* Surface=Finishes.Find(Finish);
         if(!Surface)return false;

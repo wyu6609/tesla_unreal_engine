@@ -11,10 +11,10 @@ const groups=new Map(), labels=new Map();
 const finishes='paint glass roof black satin chrome steel cast rubber leather fabric screen white red amber led tail blue orange copper'.split(' ');
 const systems='body cabin sensors structure suspension wheels front rear pack hv charging thermal'.split(' ');
 
-function add(id,key,name,description,mesh,finish,offset,motion=''){
+function add(id,key,name,description,mesh,finish,offset,motion='',optic){
   assert(systems.includes(id)&&finishes.includes(finish),[id,finish,key].join('/'));
   assert(['','wheel','rotor','gear'].includes(motion),key+' '+motion);
-  const meta={id,key,name,description,offset,motion};
+  const meta={id,key,name,description,offset,motion,optic};
   if(labels.has(key))assert.deepEqual(meta,labels.get(key),key);
   labels.set(key,meta);
   const tag=key+'|'+finish;

@@ -108,7 +108,7 @@ void AFluxController::Action(int32 Index)
         case Grid:bGrid=!bGrid;break;
         case ToggleText:bText=!bText;break;
         case Clear:if(bFocus)Distance=0.;bFocus=false;Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
-        case Focus:bFocus=!bFocus;Zoom=1.;Pan=FVector::ZeroVector;Distance=0;break;
+        case Focus:Inspect(!bFocus);break;
         case Explode:case Join: Goal=Index==Explode?1.:0.;bFocus=false;break;
     }
 }
@@ -236,6 +236,7 @@ void AFluxController::Capture()
             Passed&=Result;
         };
         Check(!bFinder&&View==Vision&&bFocus&&Parts.IsValidIndex(Selected)&&Parts[Selected].Key==TEXT("cabinCam"),TEXT("find camera and inspect"));
+        Check(Parts.IsValidIndex(Selected)&&(FRotator(Pitch,Yaw,0.).Vector()|Parts[Selected].OpticalAxis)>.8,TEXT("camera lens faces viewer"));
         Action(Finder);
         Check(Matches.Num()==177,TEXT("one result per assembly"));
         SearchAction(PageDown);

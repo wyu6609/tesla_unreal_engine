@@ -97,6 +97,33 @@ test('Teaching paths start and end at their physical assemblies',()=>{
   for(const k of ['noseCam','rearCam','pillarCamL','pillarCamR','fenderCamL','fenderCamR','windCamL','windCamR','cabinCam','aiComputer'])
     assert(boxes[k],k);
 });
+test('Each camera has its own front-facing lens and a consistent inspection axis',()=>{
+  const cameras=sections.filter(s=>s.optic);
+  const names=[...new Set(cameras.map(s=>s.key))];
+  assert.equal(names.length,9);
+  for(const key of names){
+    const parts=cameras.filter(s=>s.key===key);
+    const n=parts[0].optic;
+    assert(Math.abs(Math.hypot(...n)-1)<1e-5,key);
+    for(const p of parts)assert.deepEqual(p.optic,n,key);
+    // Compare the glass and main housing along the actual 3D optical axis.
+    function extent(finish){
+      const piece=parts.find(p=>p.finish===finish);
+      assert(piece,key+' '+finish);
+      let min=Infinity,max=-Infinity;
+      for(let j=piece.start;j<piece.start+piece.count;j++){
+        let d=0;
+        for(let a=0;a<3;a++)d+=points[6*words[j]+a]*n[a];
+        min=Math.min(min,d);max=Math.max(max,d);
+      }
+      return [min,max];
+    }
+    const [,glass]=extent('glass'),[,barrel]=extent('black'),[back]=extent('satin');
+    assert(glass>barrel&&barrel-back>15,key);
+    if(key==='cabinCam'||key==='rearCam')assert(n[0]>.9,key);
+    if(key==='noseCam'||key.startsWith('windCam'))assert(n[0]<-.9,key);
+  }
+});
 test('Documentary timing and audio format',()=>{
   const tour=JSON.parse(read('Tour.json'));
   assert.equal(tour.length,10);

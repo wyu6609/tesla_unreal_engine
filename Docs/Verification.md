@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 18 views and runs 29 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 18 views and runs 30 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -42,7 +42,7 @@ The export advances the Unreal timeline one frame at a time. It draws each capti
 
 | Check | Scope |
 | --- | --- |
-| Node | Geometry indices, normal lengths, published envelope, reference wheel axes, signal paths, script and PCM mix, label targets and component guide consistency |
+| Node | Geometry indices, normal lengths, published envelope, tire and brake dimensions, drive shaft alignment, lens orientation, signal paths, script and PCM mix, label targets and component guide consistency |
 | Unreal | Component search, paging, keyboard input, revealing covers, part isolation, simulated drive and lift, braking to a stop, assembly and disassembly, six scene cues, power direction, pausing, seeking, exit and reset |
 | Visual inspection | Body, cutaway, exploded assemblies, subsystem views, callouts, captions, final assembly |
 | MP4 | Frame count, runtime, track decoding and chapter metadata |
@@ -51,6 +51,6 @@ The Windows proof runs offscreen with sound output disabled. It exercises contro
 
 ## December 28, 2026 checkpoint
 
-On one Windows machine, the packaged game passed 21 controller checks and captured 16 views at 1600 x 900. A fresh extraction matched all 45 archived files by SHA256. The extracted game repeated the checks at 1280 x 720 and exited cleanly. The first revision exposed the closing shot too late and the front inverter obscured the gear train. The revised shot holds the assembled vehicle for the final three seconds and removes the obstructing inverter from the front motor chapter only.
+On one Windows machine, the packaged game passed 30 controller checks and captured 18 views at 1600 x 900. A fresh extraction matched all 45 archived files by SHA256. The extracted game repeated the checks at 1280 x 720 and exited cleanly. The first revision exposed the closing shot too late and the front inverter obscured the gear train. The revised shot holds the assembled vehicle for the final three seconds and removes the obstructing inverter from the front motor chapter only.
 
-The second film export passed the complete decode and chapter checks. The H.264 video has 4,320 frames at 1920 x 1080 and 24 fps, with 48 kHz stereo AAC audio. All 30 caption samples were reviewed. The development workstation has a verified copy at `Saved/Movies/Model-Y-Juniper.mp4`. Captures and Windows archives are excluded from version control.
+The second film export predates the interactive part finder and camera close-up revision. It passed the complete decode and chapter checks. The H.264 video has 4,320 frames at 1920 x 1080 and 24 fps, with 48 kHz stereo AAC audio. All 30 caption samples were reviewed. The development workstation has a verified copy at `Saved/Movies/Model-Y-Juniper.mp4`. Captures and Windows archives are excluded from version control.
