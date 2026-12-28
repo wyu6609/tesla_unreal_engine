@@ -123,7 +123,13 @@ export function body(T, add) {
     return width(x)-crown-valley-lowerTuck;
   };
   const rim=x=>outer(x,belt(x));
-  const roofEdge=x=>rim(x)-rise(x)*.365-23-18*clamp((x-1100)/650);
+  // The overhead pair (22/05-06) shows the roof narrowing while the rear
+  // haunch widens. Fair a separate inset into the backlight and liftgate
+  // without moving the belt or changing any longitudinal crown stations.
+  // These are fitted sections, not millimetres inferred from image pixels.
+  const inset=curve([[150,0],[300,0],[470,8],[630,22],[820,54],[1030,100],
+    [1240,145],[1430,174],[1610,184],[1800,152],[1930,103],[2140,18],[tail,0]]);
+  const roofEdge=x=>rim(x)-rise(x)*.365-23-18*clamp((x-1100)/650)-inset(x);
   const edgeY=x=>Math.max(belt(x)+8,top(x)-Math.min(55,Math.max(10,rise(x)*.195)));
   const side=(s,x,t,d=0)=>[x,mix(belt(x),edgeY(x),t),s*(mix(rim(x),roofEdge(x),t)+Math.min(16,3+rise(x)*.031)*sin(t*PI)+d)];
   const upper=(x,t,d=0)=>{
@@ -434,14 +440,23 @@ export function body(T, add) {
     // The fixed quarter surround has a hooked tip and a turned inner
     // lip. Keep this trim on the body when the pane separates for inspection.
     const qEdge=v=>1266+42*v;
-    for(const t of [0,1])sweep('rubber',6,seq(36,u=>glazing(mix(qEdge(t),aft(t),u),t,-4)));
-    sweep('satin',6,seq(26,t=>glazing(aft(t),t,-4)));
+    // Recess the round seals by their projected radius in the inclined
+    // glass, so their crowns just touch the back face of the quarter pane.
+    const quarterSeal=(x,t)=>{
+      const dy=edgeY(x)-belt(x),f=mix(t0(x),t1(x),t);
+      const dz=roofEdge(x)-rim(x)+PI*cos(f*PI)*Math.min(16,3+rise(x)*.031);
+      return glazing(x,t,2-6.5*Math.hypot(1,dz/dy));
+    };
+    for(const t of [0,1])sweep('rubber',6,seq(36,u=>quarterSeal(mix(qEdge(t),aft(t),u),t)));
+    sweep('satin',6,seq(26,t=>quarterSeal(aft(t),t)));
     surface('black',20,6,(u,v)=>glazing(aft(u)-40*v*(.5+.5*sin(PI*u)),u,-2),[0,0,s]);
     // A recessed reveal and fabric facing finish the quarter window from inside.
     const quarterJamb=(u,v,d)=>glazing(mix(qEdge(v),aft(v),u),v,-d);
     surface('satin',40,6,(u,v)=>quarterJamb(u,0,mix(2,65,v)),[0,1,0]);
-    surface('fabric',40,6,(u,v)=>quarterJamb(u,1,mix(2,81,v)),[0,-1,0]);
-    surface('satin',35,8,(u,v)=>quarterJamb(1,u,mix(2,70,v)),[-1,0,0]);
+    // The rear return shallows toward the lift-support head. Keep the
+    // fabric lip outboard of the reinforcement below the roof flange.
+    surface('fabric',40,6,(u,v)=>quarterJamb(u,1,mix(2,mix(44,16,u),v)),[0,-1,0]);
+    surface('satin',35,8,(u,v)=>quarterJamb(1,u,mix(2,mix(46,16,u),v)),[-1,0,0]);
     surface('fabric',30,12,(u,v)=>{
       const x=mix(qEdge(0),1720,u),h=glazing(x,0,-61);
       return [x,mix(944,h[1]-2,v),mix(746*s,h[2],v)];
@@ -537,7 +552,7 @@ export function body(T, add) {
         pin('chrome',link.exit,head,front?6:10);
         pin('black',link.at(link.span-26),head,front?10:15);
         oval('satin',head,[14,14,14]);
-        const inner=upper(head[0],head[2]/roofEdge(head[0]),-19);
+        const inner=lid(head[0],head[2]/rim(head[0]),-19);
         pin('steel',head,inner,9);
         box('cast',inner,[44,10,25],3);
         if(front){
@@ -545,7 +560,7 @@ export function body(T, add) {
           pin('rubber',a,p(a,0,-27,0),16);
           pin('black',p(a,0,-23,0),p(a,0,-32,0),18);
         }else{
-          const a=upper(1876,s*.89,-14);
+          const a=lid(1876,s*.79,-14);
           pin('rubber',a,p(a,0,-31,0),12);
           box('black',p(a,0,-32,0),[36,21,27],4);
         }

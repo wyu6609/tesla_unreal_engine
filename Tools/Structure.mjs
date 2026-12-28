@@ -144,22 +144,24 @@ export function structure(T,add){
     for(const [y,z] of [[588,816],[974,809],[1205,767]]){box(p(253,y,z),[85,55,26],'cast');bolt(p(253,y,z-14),[0,0,-s],7);}
     part('rear_quarter_'+id,label+'rear door aperture and quarter reinforcement','The rear-side structure curves around the rear wheelhouse and joins the roof to the rear floor and sill.',[190,288,s*433]);
     lidBase(false,s);
-    rail([p(1037,323,805),p(1080,595,823),p(1118,940,839),p(1138,1168,810),p(1283,1333,711),p(1453,1362,665)],125,66,'steel');
-    rail([p(1453,1362,665),p(1638,1309,689),p(1876,1220,706),p(2041,1077,723),p(2076,881,735),p(2083,668,729)],96,62,'steel');
+    // Turn the top of the door aperture into the tapered roof rail behind
+    // the quarter glass. Keep the lift support and its sockets fixed.
+    rail([p(1037,323,805),p(1080,595,823),p(1118,940,839),p(1138,1168,782),p(1283,1320,588),p(1453,1344,559)],125,66,'steel');
+    rail([p(1453,1344,559),p(1638,1250,701),p(1876,1220,706),p(2041,1077,723),p(2076,881,735),p(2083,668,729)],96,62,'steel');
     rail([p(1081,430,800),p(1190,720,790),p(1445,859,780),p(1710,724,780),p(2040,523,722),p(2145,548,689)],74,66,'cast');
     // BO-06..12. The pressed gusset lives inboard of the quarter inner,
     // tapering from the upper rail to the wheelhouse joining flange.
     const gusset=(u,v)=>p(mix(1341,1565,u)-56*v+36*u*v,
-      mix(820+30*Math.sin(PI*u),1360-14*u,v),mix(766,647,v)+15*Math.sin(PI*u));
+      mix(820+30*Math.sin(PI*u),1360-14*u,v),mix(766,575,v)+15*Math.sin(PI*u));
     layered(16,20,gusset,[0,0,s],'steel',4);
     for(const u of [.25,.72])tube([.08,.28,.59,.91].map(v=>gusset(u,v)),6,'steel');
     const dogleg=(u,v)=>p(1071+81*v+u*(76-27*v),349+277*v,801+11*u-7*v);
     layered(6,12,dogleg,[0,0,s],'steel',4);
     tube([0,.3,.7,1].map(v=>dogleg(.54,v)),6,'cast');
     part('roof_'+id,label+'roof longitudinal','The shaped roof rail follows the cabin roofline. It joins the hinge, center and rear quarter pillars, supporting the panoramic glass opening.',[40,510,s*211]);
-    rail([p(-145,1412,638),p(152,1502,636),p(455,1530,632),p(755,1519,651),p(1062,1476,669),p(roofB[0],1396,686),p(1453,1362,665),p(1876,1220,706)],60,57,'steel');
+    rail([p(-145,1412,638),p(152,1502,636),p(455,1530,626),p(755,1519,604),p(1062,1476,577),p(roofB[0],1396,564),p(1453,1344,559),p(1876,1220,555)],60,57,'steel');
     // Continuous thinner inner flange supports panoramic glazing.
-    rail([p(-145,1415,600),p(152,1498,597),p(455,1520,598),p(755,1513,613),p(1062,1466,635),p(roofB[0],1396,651)],23,38,'steel');
+    rail([p(-145,1415,600),p(152,1498,597),p(455,1520,592),p(755,1513,566),p(1062,1466,543),p(roofB[0],1396,529)],23,38,'steel');
     part('front_apron_'+id,label+'front apron and upper rail','The apron connects the forward rail, suspension tower and cowl. It provides a wide sheet-metal load path around the front storage compartment.',[-278,245,s*350]);
     rail([p(-2117,598,607),p(-1910,701,702),p(-1558,837,697),p(-1390,816,517),p(-1100,879,694),p(-970,949,797)],74,77,'cast');
     layered(38,12,(u,v)=>{
@@ -260,10 +262,10 @@ export function structure(T,add){
   // No transverse bar passes through the panoramic opening. The bow is
   // moved to its aft boundary while the separate hatch header is retained.
   const rx=roofB[0];
-  rail([[rx,1396,-686],[rx,1417,-401],[rx,1431,0],[rx,1417,401],[rx,1396,686]],68,38,'steel',[0,1,0]);
+  rail([[rx,1396,-564],[rx,1417,-401],[rx,1431,0],[rx,1417,401],[rx,1396,564]],68,38,'steel',[0,1,0]);
   for(const s of [-1,1])collar([rx,roofB[1],s*roofB[2]],[0,-1,0],9,'steel');
   part('roof_rear','Rear roof header','A crossmember joins the rear roof rails and supports the upper liftgate opening.',[206,453,0]);
-  rail([[1876,1220,-706],[1849,1268,-396],[1841,1294,0],[1849,1268,396],[1876,1220,706]],65,40,'steel',[0,1,0]);
+  rail([[1876,1220,-555],[1849,1268,-396],[1841,1294,0],[1849,1268,396],[1876,1220,555]],65,40,'steel',[0,1,0]);
   part('rear_floor','Rear underbody and cargo floor','The raised rear underbody spans around the rear drive unit, supports the luggage well, and transfers loads to the rear body rails.',[378,240,0]);
   // 17/01,02,07,08: a single continuous carrier surrounds the front
   // opening and rises over the drive package. Rolled shoulders on the

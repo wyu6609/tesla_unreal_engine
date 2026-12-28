@@ -781,6 +781,20 @@ test('Phase 5 raised letters sit on the curved rear receiver below the luminous 
   assert(letters.length>500&&Math.max(...letters.map(p=>p[1]))<light-10);
 });
 
+test('Phase 5 panoramic pane narrows toward a supported backlight',()=>{
+  // Overhead photos 22/05-06 constrain the direction of taper. Their
+  // projected pixel widths are not calibrated transverse distances.
+  const pane=fitVertices('sunroof','roof');
+  const halfSpan=(x,s)=>Math.max(...pane.filter(p=>Math.abs(p[0]-x)<10).map(p=>s*p[2]));
+  for(const [side,s] of [['l',1],['r',-1]]){
+    const half=[0,530,800,1030,1240].map(x=>halfSpan(x,s));
+    assert(half.every((w,i)=>Number.isFinite(w)&&(!i||w<half[i-1])),'roof taper '+side);
+    assert(Math.abs(half.at(-1)-halfSpan(1240,-s))<.01,'matching left and right edges');
+    const rail=fitVertices('shell_roof_'+side,'steel').filter(([x])=>x>1000&&x<1450);
+    assert(rail.length&&rail.every(([x,,z])=>s*z<halfSpan(Math.min(x,1394),s)+35),'support behind rail '+side);
+  }
+});
+
 test('3DU access: three fixed phases, two cover retainers and a clear extraction path',()=>{
   for(const [side,s] of [['front',-1],['rear',1]]){
     const base=side+'_inverter',lid=base+'_lid';
