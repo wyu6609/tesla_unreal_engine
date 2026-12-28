@@ -2,6 +2,8 @@
 
 [Body.mjs](../Tools/Body.mjs) generates an original, left-hand-drive interpretation of the five-seat North American 2026 Model Y Premium AWD, commonly called Juniper. The shell, cabin and sensors provide 61 selectable assemblies. Their surfaces come from editable cross sections, curves and solid primitives. No manufacturer CAD or scan was imported.
 
+See the [Phase 3 comparison](Phase3.md) for the latest export, corner profiles, glazing measurements and matching Unreal views.
+
 ## Scale
 
 The generator uses millimetres. The origin lies on the ground midway between axles. Positive X points rearward, Y upward and Z toward the driver's side. [Tesla's US dimensions table](https://www.tesla.com/ownersmanual/modely/en_us/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html) lists different values by trim. Use the **Model Y Premium (5-Seater)/(7-Seater)** rows.

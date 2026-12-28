@@ -55,7 +55,7 @@ Open **Charging**. Press **1** or **2**, or click a charging mode. Switching mod
 | ![Home AC and the onboard charger](HomeAC.jpg) | ![DC charging through the fast-charge contactor](FastDC.jpg) |
 | Blue marks AC supplied to the car. The onboard charger converts it to DC. | The station converts power before it reaches the inlet. A controlled switch connects the DC supply to the battery circuit. |
 
-The solid line follows the shared inlet cable. The dashed arrows show energy transfer to the highlighted part and then to a sample of cells. Green indicates DC on these two paths. The arrows illustrate function only. They omit internal busbar routing, voltage regulation, safety checks and switching sequences. The cell sample represents the pack as a whole.
+The solid line follows the center of the two formed busbars from the inlet to the ancillary bay. The dashed arrows show energy transfer to the highlighted part and then to a sample of cells. Green indicates DC on these two paths. The arrows illustrate function only. They omit internal busbar routing, voltage regulation, safety checks and switching sequences. The cell sample represents the pack as a whole.
 
 The film starts at the shared inlet at 0:54, moves to onboard conversion at 0:59.8 and switches to station conversion at 1:05.7. The captions and route use the same playback clock, including when seeking backwards.
 
@@ -63,7 +63,9 @@ Tesla describes [onboard AC conversion](https://www.tesla.com/support/charging/o
 
 ## Follow the coolant lines
 
-Choose **Thermal system** and press **A** to assemble the model. The blue pairs run to the drive units and the battery enclosure. The two dark hoses above the pack run to the computer housing. The heat spreaders remain visible inside the tray. During **Moving heat** (1:12 to 1:30), the camera orbits the assembled connections. Press **E** outside the film to separate the parts for inspection.
+Choose **Thermal system** and press **A** to assemble the model. In this V2 manifold and 3DU example, both long blue tubes follow the right edge of the pack. The supply runs to the power conversion system, then to the rear inverter and its oil heat exchanger. The return flows through the front inverter and its oil heat exchanger before reaching the manifold. The battery has a separate pump. The two dark hoses above the pack run to the computer housing. The heat spreaders remain visible inside the tray. During **Moving heat** (1:12 to 1:30), the camera orbits the assembled connections. Press **E** outside the film to separate the parts for inspection.
+
+Blue chevrons follow the external drive coolant hoses. Green chevrons trace the separate battery circuit. Dashes mark the long runs behind the tray. Pulsing amber strokes mark heat transfer across the chiller, condenser and motor exchanger plates. The animation stops when you separate the assemblies. The [Phase 3 review](Phase3.md) explains the illustrated drive revision and measurement limits.
 
 | Earlier thermal view | Connected assemblies |
 | --- | --- |
@@ -71,13 +73,13 @@ Choose **Thermal system** and press **A** to assemble the model. The blue pairs 
 
 [Sections 1830 and 1840](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/index.html) list the powertrain lines, inverter-to-oil-cooler connections, battery plumbing, pumps and manifold. The [front heat exchanger](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-731C3614-8326-474B-809A-CB98A8EFB0CC.html) and [computer connections](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-12ACDC91-F022-4AAF-972E-B56BED8C989E.html) informed the receiving hardware. Reviewed December 28, 2026.
 
-The schematic groups the drive-side connections on each cooler to show which units exchange heat. It simplifies the inverter plumbing and omits internal channels and individual valve states. The geometry tests use millimetres to check six modeled hose ends against their mating parts. The positions and radii are design estimates.
+The schematic groups the drive-side connections on each cooler to show which units exchange heat. It simplifies the inverter plumbing and omits internal channels and individual valve states. The geometry tests check 12 modeled hose ends against their fittings in millimetres. Four connect to the oil heat exchangers, four to the inverters, two to the power conversion system and two to the computer housing. The positions and radii are design estimates.
 
 ## Tesla references
 
 | Source | What it establishes |
 | --- | --- |
-| [Model Y, 2025+ North American owner's manual, Subsystems](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html) | Liquid-cooled lithium-ion traction battery, nominal **345 V DC**. Five-seat lithium-ion auxiliary battery, **15.5 V**, **6.9 Ah**. Nominal voltage varies from operating voltage. |
+| [Model Y, 2025+ North American owner's manual, Subsystems](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html) | Liquid-cooled lithium-ion traction battery, nominal **345 V DC**. Five-seat lithium-ion auxiliary battery, **15.5 V**, **6.9 Ah**. The [service electrical table](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-1508CEB8-96E9-4C0F-8C4E-E34047977250.html) lists 370 V nominal. The pack variant in this illustration is unverified. |
 | [Electric vehicle components](https://www.tesla.com/ownersmanual/modely/en_us/GUID-8FA15856-1720-440F-838B-ACFBA8D7D608.html) | Five-seat layout, heat pump, dual drive units, battery, rear ancillary bay, HV cables, busbars and port. |
 | [Model Y 2026+ propulsion-related parts](https://service.tesla.com/docs/Public/prp/prp_my_01232025_en-us.pdf) | Inverters, high-voltage controller, ancillary bay, fast-charge contactor, power conversion system (PCS), coolant hoses, supermanifold, fan and radiator. |
 | [Model Y 2025+ service manual](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/) | Battery electrical components including shunt, pyro disconnect, main contactors, module links and busbars. See also section 1840 for the Octovalve, bottle and two coolant pumps, section 2110 for HW4 and the NACS charge-port entry. |
@@ -89,5 +91,6 @@ The schematic groups the drive-side connections on each cooler to show which uni
 
 - **Cell sample.** The cutaway uses four longitudinal modules and a sample of 21 mm diameter, 70 mm tall cylindrical cans. [Tesla's introduction to the refreshed Model Y](https://www.tesla.com/learn/introducing-new-model-y) describes continuity in underlying battery technology. [Earlier Model Y pack comparisons](https://insideevs.com/news/563013/tesla-structural-battery-pack/) and [the vehicle variants in Table 1 of this battery study](https://athene-forschung.waf.rz.unibw-muenchen.de/doc/153584/153584.pdf) provide visual precedent. Multiple pack designs exist. No VIN-specific pack, cell supplier, chemistry subtype, series/parallel count or usable energy is inferred.
 - **Coordinates.** All dimensions in the generator use millimetres. The origin is on the ground midway between axles, with X rearward, Y upward and Z toward the vehicle's left. The tray spans about 2,000 by 1,470 mm and starts 167 mm above the ground. That height uses the vehicle's published ground clearance as a modeling reference. [Tesla lists 6.6 in for Premium AWD](https://www.tesla.com/modely/premium). The tray dimensions and location of the lowest point are estimates.
+- **Harness routing.** The front drive feed starts at the left rear pack connector. The compressor feed starts at the right rear connector. Both run through the center ski under the pack.
 - **Visual conventions.** Orange identifies high voltage. Blue traces help distinguish coolant lines. Copper strips illustrate conductive connections. The exported `paths.front` and `paths.rear` run from battery to inverter, and `paths.charge` runs from inlet to pack. These centerlines follow the visual wiring. They show net energy transfer, independent of individual conductor polarity.
 - **Detail limits.** The generated covers, seals, fasteners, cell links, heat spreaders, connector shapes, coolant routing and board components are illustrative. Some internal conductors and passages are omitted. The geometry does not encode torque limits, battery calibration, live voltages, thermal operating modes or AI inference. Tesla identifies high-voltage components as having no user-serviceable parts.

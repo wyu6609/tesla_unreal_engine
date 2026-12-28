@@ -4,9 +4,15 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 
 ![Model Y in the interactive Unreal viewer](Docs/Overview.jpg)
 
-## Start here
+[Compare Phase 3 with the original model](Docs/Phase3.md) in matched Unreal views and orthographic renders. The review includes the measured tail taper, glass fit and coolant routing.
 
-- **Engineering start page**. Open [Tesla Model Y Juniper | 3D Engineering Research & Technical Reference](https://wyu6609.github.io/tesla_unreal_engine/) ([source HTML](Web/START_HERE.html)) for the vehicle reference baseline, official source links and Windows controls. The full local engineering pack remains separate from the repository.
+## [Explore the Juniper research dashboard](https://wyu6609.github.io/tesla_unreal_engine/)
+
+Browse the engineering drawings, compare body measurements in the [fit checker](https://wyu6609.github.io/tesla_unreal_engine/FIT_CHECK.html), or open the [Unreal viewer guide](https://wyu6609.github.io/tesla_unreal_engine/VIEWER.html). The preview opens the published research dashboard. The newer Phase 3 reference pack stays outside the Windows app.
+
+[![Animated tour of the Juniper research dashboard, drawings and measurement tools](Docs/ResearchDashboard.gif)](https://wyu6609.github.io/tesla_unreal_engine/)
+
+## Run the viewer
 
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
@@ -68,6 +74,7 @@ All 201 selectable assemblies are generated from editable Three.js geometry in m
 - [Chassis, motors, gears and brakes](Docs/Axles.md)
 - [Body-in-white, wheelhouses and column mounting](Docs/Structure.md)
 - [40-point Juniper structural audit](Docs/StructuralAudit.md)
+- [Phase 3 silhouette, chassis, cooling and verification](Docs/Phase3.md)
 - [Phase 2A/2B glazing, rack index, pack and cabin audit](Docs/Phase2.md)
 - [Energy storage, charging and cooling](Docs/Energy.md)
 - [Camera locations, perception and supervision](Docs/Vision.md)
