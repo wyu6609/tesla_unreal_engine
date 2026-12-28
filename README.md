@@ -45,7 +45,7 @@ Select **Find part** or press **/** in the viewer. Search by function or name, u
 | Charging | Follow the illuminated route from the left rear port into the ancillary bay. |
 | Thermal system | Locate the pumps, valve assembly and heat exchangers. |
 | Front and rear motors | Separate the rotors, windings, gears, half shafts and inverters. |
-| Cameras & AI | Click a camera label. The green marker identifies the inward-facing driver monitor. |
+| Cameras & AI | Click any camera label to trace its route to the computer. Close the part card to see all routes. The green marker identifies the driver monitor. |
 | Interior | Inspect the seats, steering and displays without the bodywork. |
 
 ![Exploded assemblies](Docs/Exploded.jpg)
@@ -82,7 +82,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for eighteen offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for twenty offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip

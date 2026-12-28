@@ -32,7 +32,7 @@ Write-Output "Matched $($files.Count) extracted files against the verified packa
 & "$PSScriptRoot\Capture.ps1" -Executable "$dest\Windows\Flux.exe" -Width 1280 -Height 720
 $lines=Get-Content "$dest\Windows\Flux\Saved\Logs\Flux.log"
 if(($lines -match ': Error:|Fatal error|Flux QA .*FAIL|Failed to create compute pipeline') -or
-   !($lines -match 'LogExit: Exiting') -or @($lines -match 'Flux QA .*PASS').Count -lt 30){
+   !($lines -match 'LogExit: Exiting') -or @($lines -match 'Flux QA .*PASS').Count -lt 34){
    throw "Runtime check failed for $dest"
 }
 Write-Output "Passed extracted launch and shutdown checks in $dest"

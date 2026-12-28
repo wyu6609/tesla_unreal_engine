@@ -227,7 +227,10 @@ void AFluxController::Capture()
     if(Warm%35==0 && Shot>=0) FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("View%02d.png"),Shot),false,false);
     if(Warm%35!=1)return;
     ++Shot;
-    if(Shot>17)
+    if(Shot==8)MapOverview=MapTags==10&&MapSignals==9&&MapDriver;
+    if(Shot==15)MapRoad=MapTags==10&&MapSignals==8&&!MapDriver;
+    if(Shot==19)MapRoute=MapTags==10&&MapSignals==1&&!MapDriver;
+    if(Shot>19)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -235,6 +238,13 @@ void AFluxController::Capture()
             UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
             Passed&=Result;
         };
+        Check(MapOverview,TEXT("nine camera feeds and ten labels"));
+        Check(MapRoad,TEXT("road perception excludes cabin camera"));
+        Check(MapRoute,TEXT("single selected signal"));
+        Check(MapTags==10&&MapSignals==1&&MapDriver,TEXT("driver attention cue"));
+        Action(StopTour);
+        Choose(Vision);
+        Action(Finder);Query=TEXT("cabin camera");FindParts();Action(InspectMatch);
         Check(!bFinder&&View==Vision&&bFocus&&Parts.IsValidIndex(Selected)&&Parts[Selected].Key==TEXT("cabinCam"),TEXT("find camera and inspect"));
         Check(Parts.IsValidIndex(Selected)&&(FRotator(Pitch,Yaw,0.).Vector()|Parts[Selected].OpticalAxis)>.8,TEXT("camera lens faces viewer"));
         Action(Finder);
@@ -334,4 +344,11 @@ void AFluxController::Capture()
     if(Shot==15){Action(StopTour);Choose(BackDrive);Selected=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("rear_rotor");});}
     if(Shot==16){Choose(Vehicle);Action(Finder);Query=TEXT("camera");FindParts();}
     if(Shot==17){Query=TEXT("cabin camera");FindParts();Action(InspectMatch);}
+    if(Shot==18)
+    {
+        Choose(Vision);
+        const int32 Side=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("pillarCamL");});
+        if(Side!=INDEX_NONE)Action(300+Side);
+    }
+    if(Shot==19){Tour(158.);bPaused=true;}
 }

@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 18 views and runs 30 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 20 views and runs 34 controller checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -54,3 +54,13 @@ The Windows proof runs offscreen with sound output disabled. It exercises contro
 On one Windows machine, the packaged game passed 30 controller checks and captured 18 views at 1600 x 900. A fresh extraction matched all 45 archived files by SHA256. The extracted game repeated the checks at 1280 x 720 and exited cleanly. The first revision exposed the closing shot too late and the front inverter obscured the gear train. The revised shot holds the assembled vehicle for the final three seconds and removes the obstructing inverter from the front motor chapter only.
 
 The second film export predates the interactive part finder and camera close-up revision. It passed the complete decode and chapter checks. The H.264 video has 4,320 frames at 1920 x 1080 and 24 fps, with 48 kHz stereo AAC audio. All 30 caption samples were reviewed. The development workstation has a verified copy at `Saved/Movies/Model-Y-Juniper.mp4`. Captures and Windows archives are excluded from version control.
+
+## Camera signal check, December 28 at 03:09 Eastern
+
+The earlier diagram drew lines over existing names, combined both windshield cameras under one target and used identical labels on opposite sides of the car. [The new map](Cameras.jpg) separates the targets. The [selected pillar](CameraTrace.jpg) shows one route. The [driver attention cue](DriverMonitor.jpg) isolates the inward-facing signal.
+
+Development package `20261228-030352-483` passed 34 runtime checks with 20 captures at 1600 x 900. A fresh ZIP extraction matched all 45 files by SHA256 and repeated the checks at 1280 x 720. In the four reference poses, all ten labels fit. The checks counted nine active routes in the overview, eight during the road explanation, one after selecting a pillar and one inward-facing route for driver attention. Ten Node tests passed, including distinct label keys and left/right placement, and the index matched all 177 assemblies.
+
+The default poses were reviewed on one machine. With extreme orbit or zoom, markers can converge or leave the frame and labels may shift to find space. The map shows teaching cues, not measured sensor coverage or Tesla's signal routing.
+
+The local export `Saved/Movies/Model-Y-Juniper-Vision.mp4` preserves the earlier film alongside it. Video and audio decoded end to end with 4,320 frames at 24 fps, 180 seconds and ten chapter markers. Adjacent source frames 3736 and 3737 show the change from exterior routes to the green attention cue on the same frame as the caption change.

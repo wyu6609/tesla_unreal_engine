@@ -124,6 +124,22 @@ test('Each camera has its own front-facing lens and a consistent inspection axis
     if(key==='noseCam'||key.startsWith('windCam'))assert(n[0]<-.9,key);
   }
 });
+test('Each HUD camera label points to a distinct optical assembly on the correct side',()=>{
+  const hud=readFileSync(new URL('../Source/Flux/HUD.cpp',import.meta.url),'utf8');
+  const pins=[...hud.matchAll(/AddPin\(\s*TEXT\("([^"]+)"\),\s*TEXT\("([^"]+)"\)/g)];
+  const keys=new Set(sections.filter(s=>s.optic).map(s=>s.key));
+  keys.add('aiComputer');
+  assert.deepEqual(new Set(pins.map(p=>p[1])),keys);
+  assert.equal(pins.length,keys.size);
+  assert.equal(new Set(pins.map(p=>p[2])).size,pins.length);
+  for(const [,key,label] of pins){
+    if(!/[LR]$/.test(key))continue;
+    const left=key.endsWith('L');
+    assert(label.startsWith(left?'Left ':'Right '),label);
+    assert((left?1:-1)*center(key,2)>0,key);
+  }
+});
+
 test('Documentary timing and audio format',()=>{
   const tour=JSON.parse(read('Tour.json'));
   assert.equal(tour.length,10);

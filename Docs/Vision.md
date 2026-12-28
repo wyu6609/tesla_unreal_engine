@@ -2,6 +2,18 @@
 
 The interactive illustration places cameras on the vehicle and draws paths to a representation of the car computer. It separates observation from control. A camera measures light. The controller still needs estimates of objects and free space before it can choose a path.
 
+## Trace a camera signal
+
+In **Cameras & AI**, select **Left pillar** to keep just that route lit. Choose **Inspect part** to see the lens, **Show system** to restore the signal diagram, then **Close** to compare all feeds. Left and right refer to the vehicle occupants. The two windshield cameras have separate labels so you can select either even when their markers nearly coincide.
+
+At 2:24 in the walkthrough, the exterior camera paths illustrate the road scene. At 2:35.7, the green path draws attention to the cabin camera as the narration turns to driver monitoring. The emphasis changes with the lesson. It does not imply that the car switches off other cameras or uses every exterior feed for every feature.
+
+The [camera locations](https://www.tesla.com/ownersmanual/modely/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html) and [driver attention explanation](https://www.tesla.com/ownersmanual/modely/en_us/GUID-2CB60804-9CEA-4F4B-8B04-09B991368DC5.html) follow Tesla's US Model Y manual, reviewed December 28, 2026. The front fascia camera is equipment-dependent.
+
+| One exterior signal | Driver attention at 2:38 |
+| --- | --- |
+| ![Left pillar camera linked to the computer](CameraTrace.jpg) | ![Driver monitor isolated in green during the walkthrough](DriverMonitor.jpg) |
+
 ## Inspect the optics
 
 Press **/**, type **cabin camera**, then press **Enter**. The inspection view looks toward the lens at a slight angle, revealing the barrel and retaining rings. Orbit to see the housing. Choose **Show system** to locate the camera in the signal diagram. Repeat with **front bumper camera** or **reversing camera** to compare their orientations.

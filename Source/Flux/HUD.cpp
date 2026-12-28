@@ -234,55 +234,127 @@ void AFluxHUD::DrawHUD()
                 }
             }
         }
-        if(Ports.Contains(TEXT("aiComputer")))
+        // Project first, then lay out all labels before drawing. A route or leader
+        // must never paint over a name or take the click meant for another camera.
+        struct FSignalPin
         {
-            const FVector2D Hub=Ports[TEXT("aiComputer")];
-            TArray<FBox2D> Reserved;
-            auto Mark=[&](const TCHAR* Key,const TCHAR* Name,float Width)
+            FString Key, Name;
+            FVector2D Point;
+            int32 Index;
+            float Width;
+            FLinearColor Color;
+            bool Active, Center;
+            FBox2D Tag=FBox2D(ForceInit);
+        };
+        TArray<FSignalPin,TInlineAllocator<10>> Pins;
+        const FString Chosen=C->Parts.IsValidIndex(C->Selected)?C->Parts[C->Selected].Key:FString();
+        const bool Guided=C->bTour&&C->Chapter==8;
+        const bool CabinBeat=Guided&&C->Time>=155.7;
+        const bool RoadBeat=Guided&&!CabinBeat;
+        const bool Trace=Chosen!=TEXT("aiComputer")&&Ports.Contains(Chosen)&&
+            C->Parts.IsValidIndex(C->Selected)&&!C->Parts[C->Selected].OpticalAxis.IsNearlyZero();
+        const float Bottom=!C->bTour&&W/H<=1.25?H-260:Base;
+        const FBox2D Safe(FVector2D(Edge+6,102),FVector2D(W-10,Bottom-4));
+        auto AddPin=[&](const TCHAR* Key,const TCHAR* Name,float Width)
+        {
+            const FVector2D* P=Ports.Find(Key);
+            if(!P||!Safe.IsInside(*P))return;
+            const int32 I=C->Parts.IndexOfByPredicate([&](const auto& Part){return Part.Key==Key;});
+            if(I==INDEX_NONE)return;
+            const bool Center=C->Parts[I].Key==TEXT("aiComputer");
+            const bool Inside=C->Parts[I].Key==TEXT("cabinCam");
+            const bool Active=Center||(Trace?Chosen==Key:CabinBeat?Inside:RoadBeat?!Inside:true);
+            const auto Color=Inside?Green:Ice;
+            Pins.Add(FSignalPin{Key,Name,*P,I,Width,Color,Active,Center});
+        };
+        AddPin(TEXT("aiComputer"),TEXT("Car computer"),124);
+        AddPin(TEXT("cabinCam"),TEXT("Driver monitor"),134);
+        AddPin(TEXT("windCamL"),TEXT("Left forward"),119);
+        AddPin(TEXT("windCamR"),TEXT("Right forward"),124);
+        AddPin(TEXT("pillarCamL"),TEXT("Left pillar"),98);
+        AddPin(TEXT("pillarCamR"),TEXT("Right pillar"),100);
+        AddPin(TEXT("fenderCamL"),TEXT("Left repeater"),124);
+        AddPin(TEXT("fenderCamR"),TEXT("Right repeater"),132);
+        AddPin(TEXT("noseCam"),TEXT("Front fascia"),111);
+        AddPin(TEXT("rearCam"),TEXT("Liftgate"),92);
+        TArray<FBox2D,TInlineAllocator<24>> Avoid;
+        if(!Chosen.IsEmpty())Avoid.Add(FBox2D(FVector2D(W-380,100),FVector2D(W-23,385)));
+        for(const auto& Pin:Pins)Avoid.Add(FBox2D(Pin.Point-FVector2D(14,14),Pin.Point+FVector2D(14,14)));
+        for(auto& Pin:Pins)
+        {
+            // Prefer short vertical leaders, falling back to either side of a
+            // crowded windshield cluster. Never cover an existing marker.
+            const FVector2D Size(Pin.Width,30.);
+            for(double Offset:{42.,84.,126.,168.,210.,252.,294.})
             {
-                if(!Ports.Contains(Key)) return;
-                const FVector2D P=Ports[Key];
-                if(P.X<Edge||P.X>W-6||P.Y<95||P.Y>Base)return;
-                const bool Center=P.Equals(Hub,.01);
-                const bool Cab=FString(Key)==TEXT("cabinCam");
-                const auto Col=Cab?Green:Ice;
-                if(!Center&&Hub.X>Edge&&Hub.X<W&&Hub.Y>95&&Hub.Y<Base)
+                for(double X:{0.,-.60,.60,-1.15,1.15})
                 {
-                    Line(P.X,P.Y,Hub.X,Hub.Y,FLinearColor(Col.R,Col.G,Col.B,.47f),1.3f);
-                    const FVector2D Pulse=FMath::Lerp(P,Hub,C->Phase);
-                    Box(Pulse.X-3,Pulse.Y-3,6,6,White,3);
+                    for(double Sign:{-1.,1.})
+                    {
+                        const FVector2D Start(
+                            FMath::Clamp(Pin.Point.X+Pin.Width*X-Size.X*.5,Safe.Min.X,Safe.Max.X-Size.X),
+                            Pin.Point.Y+Sign*Offset-Size.Y*.5);
+                        const FBox2D R(Start,Start+Size);
+                        if(R.Min.Y<Safe.Min.Y||R.Max.Y>Safe.Max.Y)continue;
+                        const FBox2D Margin=R.ExpandBy(4.);
+                        if(Avoid.ContainsByPredicate([&](const auto& Prev){return Prev.Intersect(Margin);}))continue;
+                        Pin.Tag=R;
+                        Avoid.Add(Margin);
+                        break;
+                    }
+                    if(Pin.Tag.bIsValid)break;
                 }
-                Box(P.X-6,P.Y-6,12,12,Col,6);
-                Box(P.X-3,P.Y-3,6,6,Black,3);
-                Hit(P.X-13,P.Y-13,26,26,300+C->Parts.IndexOfByPredicate([&](const auto& Part){return Part.Key==Key;}));
-                if(!Name)return;
-                float A=FMath::Clamp(float(P.X)-Width/2,Edge+4,W-Width-4);
-                for(float Offset:{-51.f,23.f,-92.f,64.f,-133.f,105.f})
+                if(Pin.Tag.bIsValid)break;
+            }
+        }
+        const FVector2D* Hub=Ports.Find(TEXT("aiComputer"));
+        if(Hub&&Safe.IsInside(*Hub))
+        {
+            for(const auto& Pin:Pins)
+            {
+                if(Pin.Center||!Pin.Active)continue;
+                const auto& P=Pin.Point;
+                Line(P.X,P.Y,Hub->X,Hub->Y,Pin.Color,Trace||CabinBeat?2.6f:1.35f);
+                const FVector2D Dot=FMath::Lerp(P,*Hub,C->Phase);
+                Box(Dot.X-3,Dot.Y-3,6,6,White,3);
+            }
+        }
+        for(const auto& Pin:Pins)if(Pin.Tag.bIsValid)
+        {
+            const FVector2D End=Pin.Tag.GetCenter();
+            Line(Pin.Point.X,Pin.Point.Y,End.X,End.Y,Pin.Active?Pin.Color:Mute,1.15f);
+        }
+        for(const auto& Pin:Pins)
+        {
+            const auto P=Pin.Point;
+            const auto Ink=Pin.Active?Pin.Color:Mute;
+            const bool Accent=Chosen==Pin.Key||(CabinBeat&&Pin.Key==TEXT("cabinCam"));
+            if(Accent)Box(P.X-10,P.Y-10,20,20,White,10);
+            Box(P.X-6,P.Y-6,12,12,Ink,6);
+            Box(P.X-3,P.Y-3,6,6,Black,3);
+            if(!C->bTour)Hit(P.X-11,P.Y-11,22,22,300+Pin.Index);
+            if(!Pin.Tag.bIsValid)continue;
+            const FVector2D A=Pin.Tag.Min;
+            const bool Driver=Pin.Key==TEXT("cabinCam");
+            Box(A.X,A.Y,Pin.Width,30,Accent?Ink:Pin.Center?Blue:Black,7);
+            if(Driver&&!Accent)Box(A.X+8,A.Y+10,4,10,Green,2);
+            Label(A.X+Pin.Width*.5f,A.Y+5,Pin.Name,11,Accent?Black:Pin.Active?White:Sub,true,true,Pin.Width-18);
+            if(!C->bTour)Hit(A.X,A.Y,Pin.Width,30,300+Pin.Index);
+        }
+        if(C->bProof)
+        {
+            C->MapTags=0;
+            C->MapSignals=0;
+            C->MapDriver=false;
+            for(const auto& Pin:Pins)
+            {
+                if(Pin.Tag.bIsValid)++C->MapTags;
+                if(Pin.Active&&!Pin.Center&&Hub&&Safe.IsInside(*Hub))
                 {
-                    float B=float(P.Y)+Offset;
-                    if(B<101||B+28>Base)continue;
-                    FBox2D Bounds(FVector2D(A-4,B-4),FVector2D(A+Width+4,B+33));
-                    bool Overlap=false;
-                    for(const auto& Prev:Reserved)if(Prev.Intersect(Bounds)){Overlap=true;break;}
-                    if(Overlap)continue;
-                    Reserved.Add(Bounds);
-                    Line(P.X,P.Y,A+Width*.5f,B+14,Col,1.f);
-                    Box(A,B,Width,28,Center?Blue:Black,7);
-                    Label(A+Width/2,B+5,Name,10.5f,White,true,true,Width-10);
-                    Hit(A,B,Width,28,300+C->Parts.IndexOfByPredicate([&](const auto& Part){return Part.Key==Key;}));
-                    break;
+                    ++C->MapSignals;
+                    if(Pin.Key==TEXT("cabinCam"))C->MapDriver=true;
                 }
-            };
-            Mark(TEXT("aiComputer"),TEXT("Car computer"),124);
-            Mark(TEXT("noseCam"),TEXT("Front fascia"),108);
-            Mark(TEXT("rearCam"),TEXT("Liftgate"),90);
-            Mark(TEXT("pillarCamL"),TEXT("Pillar"),72);
-            Mark(TEXT("pillarCamR"),TEXT("Pillar"),72);
-            Mark(TEXT("fenderCamL"),TEXT("Repeater"),95);
-            Mark(TEXT("fenderCamR"),TEXT("Repeater"),95);
-            Mark(TEXT("windCamR"),TEXT("Windshield pair"),141);
-            Mark(TEXT("windCamL"),nullptr,0);
-            Mark(TEXT("cabinCam"),TEXT("Driver monitor"),125);
+            }
         }
     }
     if(C->bTour)
@@ -371,7 +443,7 @@ void AFluxHUD::DrawHUD()
         const auto& P=C->Parts[C->Selected];
         FVector2D Pin;
         const float A=W-371,B=111;
-        if(!C->bFocus&&C->ProjectWorldLocationToScreen(P.Mesh->GetComponentLocation(),Pin))
+        if(!C->bFocus&&(C->View!=Vision||(P.OpticalAxis.IsNearlyZero()&&P.Key!=TEXT("aiComputer")))&&C->ProjectWorldLocationToScreen(P.Mesh->GetComponentLocation(),Pin))
         {
             Pin/=S;Line(Pin.X,Pin.Y,A,B+52,Ice);
             Box(Pin.X-6,Pin.Y-6,12,12,White,6);
