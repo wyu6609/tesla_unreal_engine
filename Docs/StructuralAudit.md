@@ -75,4 +75,4 @@ Compare the pre-refinement and post-refinement Unreal captures at matching scrip
 
 
 [Assembled and exploded before/after captures](AuditStructure.jpg) | [Chassis, pack, cabin and suspension before/after captures](AuditInterfaces.jpg)
-Baseline: Saved/Proof-20261228-111532-039. Refined: Saved/Proof-20261228-112735-434. Both suites passed 39 matching camera views; six paired views were visually reviewed.
+Baseline: Saved/Proof-20261228-111532-039. Refined final package: Saved/Proof-20261228-113711-145. Both suites passed 39 matching camera views; six paired views were visually reviewed.
