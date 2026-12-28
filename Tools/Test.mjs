@@ -242,3 +242,41 @@ test('Every moving documentary label resolves to the exported geometry',()=>{
     assert(name?.trim().length>2,key);
   }
 });
+
+test('Model Y body ring, separate floor and wheelhouse envelopes',()=>{
+  const structures=sections.filter(p=>p.key.startsWith('shell_'));
+  assert.equal(new Set(structures.map(p=>p.key)).size,24);
+  for(const p of structures){
+    assert.equal(p.id,'structure');
+    assert(p.offset.some(x=>Math.abs(x)>100));
+    const b=boxes[p.key];
+    assert(b.min[0]>=-2334&&b.max[0]<=2456,p.key);
+    assert(b.min[2]>=-960&&b.max[2]<=960,p.key);
+    assert(b.max[1]<=1624,p.key);
+  }
+  assert(boxes.shell_floor.min[1]>boxes.packLid.max[1], 'floor above battery lid: '+JSON.stringify([boxes.shell_floor,boxes.packLid]));
+  for(const s of ['l','r']){
+    const sign=s==='l'?1:-1;
+    const pillar=boxes['shell_center_'+s],roof=boxes['shell_roof_'+s];
+    assert(sign*center('shell_center_'+s,2)>0);
+    assert(pillar.max[1]>roof.min[1]&&pillar.min[1]<boxes['rocker_'+s].max[1]);
+    for(const a of ['front','rear']){
+      const arch=boxes['shell_'+a+'_wheelhouse_'+s],wheel=boxes[(a==='front'?'f':'r')+s+'_tire'];
+      assert(arch.min[0]<wheel.min[0]&&arch.max[0]>wheel.max[0]);
+      assert(arch.max[1]>wheel.max[1]+35);
+    }
+  }
+  assert(boxes.shell_dash_beam.max[1]>boxes.steering_column.max[1]-50);
+});
+test('Opening PCM contains energy in each of the three caption windows',()=>{
+  const wav=read('Tour.wav'),start=wav.indexOf('data')+8;
+  const energy=(a,b)=>{
+    let sum=0,n=0;
+    for(let i=start+Math.round(a*48000)*4;i<start+Math.round(b*48000)*4;i+=4){
+      sum+=Math.pow(wav.readInt16LE(i)/32768,2);n++;
+    }
+    return Math.sqrt(sum/n);
+  };
+  // A regression guard for signal presence, not speech recognition.
+  for(const [a,b] of [[.6,4.5],[6.0,10.3],[12,16.8]])assert(energy(a,b)>.035,'weak opening cue '+a);
+});

@@ -22,7 +22,7 @@ Press **2** to see the left front corner and **3** for the left rear. Look for t
 | --- | --- |
 | ![Front wishbone and coilover](FrontCorner.jpg) | ![Rear spring and damper](RearCorner.jpg) |
 
-Click a marker to read about a part. Press **F** to isolate it, then **Esc** to close its card. Use **E** to separate the groups, **A** to reassemble, and **0** to restore the full chassis. The views show connections and assembly relationships. They omit neighboring hardware for clarity and do not simulate steering angles, loads or suspension travel. The [steering gear procedure](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-B853D624-DB89-41F6-8B07-09CDA404229F.html) identifies the column and both tie rods. The node tests check the exported illustration's interface locations in millimetres, independent of Tesla service tolerances.
+Click a marker to read about a part. Press **F** to isolate it, then **Esc** to close its card. Use **E** to separate the groups, **A** to reassemble, and **0** to restore the full chassis. Press **4** to inspect the [body-in-white and its separate structural assemblies](Structure.md). The views show connections and assembly relationships. They omit neighboring hardware for clarity and do not simulate steering angles, loads or suspension travel. The [steering gear procedure](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-B853D624-DB89-41F6-8B07-09CDA404229F.html) identifies the column and both tie rods. The node tests check the exported illustration's interface locations in millimetres, independent of Tesla service tolerances.
 
 ## Published inputs
 

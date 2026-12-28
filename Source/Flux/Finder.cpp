@@ -69,7 +69,7 @@ void AFluxController::SearchAction(int32 Index)
     }
     if(Index<InspectMatch||!Matches.IsValidIndex(Index-InspectMatch))return;
     const int32 Match=Matches[Index-InspectMatch];
-    Choose(SystemFor(Parts[Match]));
+    Choose(SystemFor(Parts[Match])); if(Parts[Match].Key.StartsWith(TEXT("shell_")))ChassisMode=BodyFrame;
     Selected=Match;
     Inspect(true);
     Speed=Power=Angle=0.;

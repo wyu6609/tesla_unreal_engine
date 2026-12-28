@@ -115,14 +115,14 @@ void AFluxController::Action(int32 Index)
     if(Index>=0&&Index<ViewCount){Choose(Index);return;}
     switch(Index)
     {
-        case AllChassis: case SteeringPath: case FrontCorner: case RearCorner:
+        case AllChassis: case SteeringPath: case FrontCorner: case RearCorner: case BodyFrame:
             if(View==Chassis&&!bTour&&Selected<0)
             {
                 Choose(Chassis);
                 ChassisMode=Index;
                 if(Index==SteeringPath){Yaw=151.;Pitch=24.;}
                 if(Index==FrontCorner){Yaw=42.;Pitch=13.;}
-                if(Index==RearCorner){Yaw=143.;Pitch=18.;}
+                if(Index==RearCorner){Yaw=143.;Pitch=18.;} if(Index==BodyFrame){Yaw=-54.;Pitch=22.;}
             }
             break;
         case GearView:
@@ -222,7 +222,7 @@ void AFluxController::Inputs(double Dt)
             if(Key(EKeys::Zero))Action(AllChassis);
             if(Key(EKeys::One))Action(SteeringPath);
             if(Key(EKeys::Two))Action(FrontCorner);
-            if(Key(EKeys::Three))Action(RearCorner);
+            if(Key(EKeys::Three))Action(RearCorner); if(Key(EKeys::Four))Action(BodyFrame);
         }
         if(View==Charge&&Selected<0)
         {
@@ -324,7 +324,7 @@ void AFluxController::Capture()
     if(Shot==33&&BrakePins==0&&Power<0.&&!MixedBraking())FlowProof|=1;
     if(Shot==34&&BrakePins==4&&Power==0.&&bFrictionOnly)FlowProof|=2;
     if(Shot==35&&BrakePins==4&&MixedBraking())FlowProof|=4;
-    if(Shot>35)
+    if(Shot>38)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -414,7 +414,7 @@ void AFluxController::Capture()
         Yaw=-41.;Pitch=26.; Action(Focus); Yaw+=88.; Action(Clear);
         Check(Yaw==-41.&&Pitch==26.&&Selected==-1,TEXT("restore custom map angle on close"));
         Action(Finder);
-        Check(Matches.Num()==177,TEXT("one result per assembly"));
+        TSet<FString> AllKeys; for(const auto& Part:Parts)AllKeys.Add(Part.Key); Check(Matches.Num()==AllKeys.Num()&&AllKeys.Num()>177,TEXT("one result per assembly"));
         SearchAction(PageDown);
         Check(Cursor==Rows,TEXT("next result page"));
         auto Type=[&](const FKey& Key)
@@ -462,6 +462,13 @@ void AFluxController::Capture()
             return P&&Seeing(*P);
         };
         Check(ChassisProof==7,TEXT("steering and both suspension corners have projected markers"));
+        Choose(Chassis);Action(BodyFrame);
+        Check(InFrame(TEXT("shell_floor"))&&InFrame(TEXT("shell_hinge_l"))&&InFrame(TEXT("shell_roof_l"))&&
+            InFrame(TEXT("shell_rear_floor"))&&!InFrame(TEXT("fl_knuckle"))&&!InFrame(TEXT("steerWheel")),TEXT("body frame includes cabin structure and excludes suspension"));
+        Action(Explode);UpdateScene(2.);
+        Check(Spread==1.&&InFrame(TEXT("shell_floor")),TEXT("body frame explodes"));
+        Action(ResetPose);Check(ChassisMode==AllChassis&&!InFrame(TEXT("shell_floor")),TEXT("body frame resets to chassis"));
+        Choose(Cut);Check(!InFrame(TEXT("shell_floor"))&&!InFrame(TEXT("shell_roof_l"))&&InFrame(TEXT("cells")),TEXT("power cutaway remains exposed"));
         Choose(Chassis);
         Check(InFrame(TEXT("steerWheel"))&&InFrame(TEXT("steering_column"))&&InFrame(TEXT("steering_rack")),TEXT("full steering chain in chassis"));
         Action(SteeringPath);
@@ -624,5 +631,8 @@ void AFluxController::Capture()
         if(Shot==33)Action(RegenLimit);
         if(Shot==34)Press=Brake;
     }
-    if(Shot==35){Tour(150.);Action(ChapterMenu);}
+    if(Shot==35){Action(StopTour);Choose(Chassis);Action(BodyFrame);}
+    if(Shot==36){Goal=Spread=1.;}
+    if(Shot==37){Choose(Chassis);Action(BodyFrame);Action(Finder);Query=TEXT("wheelhouse");FindParts();}
+    if(Shot==38){Action(DismissFinder);Tour(150.);Action(ChapterMenu);}
 }

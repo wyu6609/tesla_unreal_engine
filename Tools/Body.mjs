@@ -492,6 +492,13 @@ export function body(T, add) {
   const center=[-445,825,405],wheel=(x,y,z)=>[center[0]+x*.917-y*.398,center[1]+x*.398+y*.917,center[2]+z];
   output(new T.TorusGeometry(174,18,16,92).rotateY(PI/2).rotateZ(.41).translate(...center),'leather');
   box('leather',center,[83,144,175],37,.41);
+  for(const s of [-1,1]){
+    sweep('leather',20,seq(28,t=>{
+      const a=(s>0?-.61:PI-.61)+1.22*t;
+      return wheel(-1,174*sin(a),174*cos(a));
+    }),12);
+    sweep('satin',6,[wheel(13,9,75*s),wheel(14,6,128*s),wheel(9,1,155*s)]);
+  }
   // Cast crest in relief on the central steering pad.
   surface('satin',16,5,(u,v)=>wheel(43,mix(16,21,v)+4*Math.cos((u-.5)*PI),mix(-19,19,u)),[1,.45,0]);
   surface('satin',16,5,(u,v)=>wheel(43,mix(6,11,v)+5*Math.cos((u-.5)*PI),mix(-17,17,u)),[1,.45,0]);

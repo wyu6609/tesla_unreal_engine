@@ -43,7 +43,7 @@ enum EViewIndex : int32
     Vehicle, Cut, Chassis, Pack, Charge, Cooling, BackDrive, FrontDrive, Vision, Cabin, ViewCount,
     Explode=31, Join, ResetPose, Spin, Play, PauseTour, StopTour, Previous, Next, Scrub, Slide,
     Drive, Brake, Grid, Clear, Focus, ToggleText, Finder, DismissFinder, PageUp, PageDown, EraseQuery,
-    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, JumpChapter=160, InspectMatch=1200
+    HomeAC, FastDC, BrakeView, GearView, AllChassis, SteeringPath, FrontCorner, RearCorner, RegenLimit, ChapterMenu, BodyFrame, JumpChapter=160, InspectMatch=1200
 };
 
 UCLASS()
@@ -94,7 +94,7 @@ public:
     bool ShowShafts() const { return ShowGears()&&Selected<0; }
     int32 ShaftLabels=0, FrontProof=0;
     int32 ChassisMode=AllChassis, ChassisTags=0, ChassisProof=0;
-    bool ChassisDetail() const { return View==Chassis&&!bTour&&ChassisMode!=AllChassis; }
+    bool ChassisDetail() const { return View==Chassis&&!bTour&&ChassisMode!=AllChassis&&ChassisMode!=BodyFrame; }
     int32 ChassisPart(const FString& Key) const;
     // Illustrative boundary case: no regenerative power accepted on lift.
     bool bNoRegen=false, bFrictionOnly=false;
@@ -138,7 +138,7 @@ public:
     double Yaw=-52, Pitch=15, Zoom=1, Spread=0, Goal=0, Speed=0, Angle=0, Power=0, Phase=0;
     double Time=0, Hold=0, Distance=900, Step=0, SlideX=0, SlideWidth=1;
     bool bReady=false,bTour=false,bPaused=false,bSpin=false,bHeld=false,bMoved=false,bProof=false;
-    bool bFilm=false,bGrid=true,bFocus=false,bText=true,bPanning=false,bSound=false;
+    bool bFilm=false,bGrid=false,bFocus=false,bText=true,bPanning=false,bSound=false;
     bool Studio();
     bool LoadCar();
     void UpdateScene(double Dt);

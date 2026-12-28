@@ -630,8 +630,26 @@ export function axles(T, add) {
       rod('steel',[x,y,s*425],[-1329,331.7,s*695],11,16);
       joint([-1329,331.7,s*695],16);
     }
-    part('suspension','steering_column','Steering column','Universal joints route driver torque past the dashboard to the pinion. A telescoping shaft allows the column to change length.',[73,200,122]);
+    part('suspension','steering_column','Steering column','Universal joints route driver torque past the dashboard to the pinion. The modeled electrical adjustment motor, mounting bracket and telescoping shaft locate the wheel at the dash beam. Steering assistance is supplied at the rack.',[73,200,122]);
     const points=[[x,y,292],[-1172,466,302],[-950,619,402],[-685,840,405]];
+    // Electrical tilt/telescope adjustment, not a second power-assist motor.
+    rod('cast',[-861,694,402],[-710,819,405],35,32);
+    rod('satin',[-849,704,402],[-807,738,403],39,32);
+    rod('chrome',[-773,766,406],[-700,827,406],22,28);
+    for(const s of [-1,1]){
+      block('cast',[-753,785,405+66*s],[108,33,32],4,.45);
+      rod('steel',[-752,780,405+66*s],[-752,806,405+66*s],12,20);
+      rod('chrome',[-752,803,405+66*s],[-752,814,405+66*s],8,6);
+    }
+    rod('satin',[-825,741,460],[-739,815,461],24,24);
+    rod('cast',[-830,735,460],[-811,751,460],27,24);
+    rod('chrome',[-740,814,461],[-725,827,461],23,24);
+    block('satin',[-868,731,470],[68,76,49],8,.45);
+    block('cast',[-872,736,497],[62,68,5],2,.45);
+    block('black',[-886,700,469],[29,22,36],3);
+    const a=points[1],b=points[2],g=lerp(a,b,.75);
+    const grommet=new T.TorusGeometry(29,7,8,32).rotateX(Math.PI/2);
+    put('rubber',orient(grommet,a,b),g);
     for(let i=1;i<points.length;i++){
       const a=points[i-1], b=points[i];
       rod('steel',a,b,11,24);

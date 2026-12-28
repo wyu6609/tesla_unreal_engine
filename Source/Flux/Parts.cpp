@@ -26,19 +26,23 @@ bool AFluxController::Seeing(const FAssembly& P) const
     if (bFocus && Parts.IsValidIndex(Selected)) return K==Parts[Selected].Key;
     // Retain the located cover or lid when returning to an open subsystem.
     if (!bTour && Parts.IsValidIndex(Selected) && K==Parts[Selected].Key) return true;
-    const bool Open=K==TEXT("bayCover")||K==TEXT("packLid")||K.EndsWith(TEXT("_case"))||
+    const bool Shell=K.StartsWith(TEXT("shell_")); const bool Open=K==TEXT("bayCover")||K==TEXT("packLid")||K.EndsWith(TEXT("_case"))||
         K.EndsWith(TEXT("_inverter_lid"))||K==TEXT("aiCover");
     switch(View)
     {
-        case Vehicle: return true;
+        case Vehicle: return !Shell||Spread>.18;
         case Cut:
             // Remove the opaque wheel layers together. Keep the rotating disc,
             // bearing and half shaft and the stationary caliper in place.
             if(ExposeBrakes()&&G==TEXT("wheels")&&
                 (K.EndsWith(TEXT("_tire"))||K.EndsWith(TEXT("_rim"))||K.EndsWith(TEXT("_cover"))))return false;
-            return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open;
+            return G!=TEXT("charging")&&G!=TEXT("body")&&G!=TEXT("cabin")&&G!=TEXT("sensors")&&!Open&&!Shell;
         case Chassis:
             if(ChassisDetail())return ChassisPart(K)!=0;
+            if(!bTour&&ChassisMode==BodyFrame)return G==TEXT("structure")&&!K.EndsWith(TEXT("_cradle"));
+            if(Shell)return !bTour&&K!=TEXT("shell_floor")&&K!=TEXT("shell_rear_floor")&&
+                !K.StartsWith(TEXT("shell_roof_"))&&!K.StartsWith(TEXT("shell_center_"))&&!K.StartsWith(TEXT("shell_hinge_"))&&
+                !K.StartsWith(TEXT("shell_rear_quarter_"))&&K!=TEXT("shell_dash_beam")&&K!=TEXT("shell_cowl")&&K!=TEXT("shell_rear_closure");
             if(!bTour&&K==TEXT("steerWheel"))return true;
             return (bTour&&Chapter==1&&Time<23.8&&G==TEXT("pack")&&!Open)||G==TEXT("structure")||G==TEXT("suspension")||
             (G==TEXT("wheels")&&!K.EndsWith(TEXT("_tire"))&&!K.EndsWith(TEXT("_cover"))&&!K.EndsWith(TEXT("_rim")));

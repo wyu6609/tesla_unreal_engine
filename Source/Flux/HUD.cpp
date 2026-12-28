@@ -18,9 +18,9 @@ void AFluxHUD::DrawHUD()
     const float S=FMath::Min(Canvas->SizeX/1440.f,Canvas->SizeY/810.f);
     if(S<.05f||!Face)return;
     const float W=Canvas->SizeX/S,H=Canvas->SizeY/S;
-    const FLinearColor White(.93f,.95f,.98f),Sub(.48f,.52f,.58f),Mute(.30f,.34f,.40f);
-    const FLinearColor Black(.009f,.011f,.015f,.98f),Tile(.024f,.028f,.036f),Hot(.06f,.071f,.092f);
-    const FLinearColor Blue(.039f,.164f,.80f),Ice(.23f,.51f,1.f),Green(.12f,.82f,.44f);
+    const FLinearColor White(.94f,.94f,.95f),Sub(.50f,.52f,.55f),Mute(.31f,.33f,.36f);
+    const FLinearColor Black(.006f,.006f,.007f,.98f),Tile(.019f,.020f,.023f),Hot(.046f,.049f,.056f);
+    const FLinearColor Blue(.075f,.28f,.45f),Ice(.24f,.64f,.87f),Green(.12f,.82f,.44f); const FLinearColor Silver(.82f,.85f,.88f),DarkInk(.015f,.018f,.022f);
     const auto Service=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
     auto Font=[&](float Size,bool Bold){return FSlateFontInfo(Face.Get(),FMath::Max(8.f,Size*S),Bold?TEXT("Bold"):TEXT("Regular"));};
     auto Label=[&](float X,float Y,const FString& Text,float Size,FLinearColor Color,bool Bold=false,bool Center=false,float Max=0)
@@ -70,8 +70,8 @@ void AFluxHUD::DrawHUD()
     auto Button=[&](float X,float Y,float DX,const FString& Text,int32 Index,bool Active=false)
     {
         const bool Hover=Hit(X,Y,DX,42,Index);
-        Box(X,Y,DX,42,Active?Blue:Hover?Hot:Tile,9);
-        Label(X+DX*.5f,Y+11,Text,12,White,true,true,DX-12);
+        Box(X,Y,DX,42,Active?Silver:Hover?Hot:Tile,12);
+        Label(X+DX*.5f,Y+11,Text,12,Active?DarkInk:White,true,true,DX-12);
     };
     auto Slider=[&](float X,float Y,float DX,double Alpha,int32 Index)
     {
@@ -511,22 +511,27 @@ void AFluxHUD::DrawHUD()
     const float X=Rail+34, Span=W-X-34;
     const TCHAR* Views[]={TEXT("Overview"),TEXT("Cutaway"),TEXT("Chassis & brakes"),TEXT("Battery pack"),TEXT("Charging"),
         TEXT("Thermal system"),TEXT("Rear motor"),TEXT("Front motor"),TEXT("Cameras & AI"),TEXT("Interior")};
-    const TCHAR* Dials[]={TEXT("Juniper"),TEXT("Power flow"),TEXT("Suspension"),TEXT("Battery"),TEXT("Charge port"),TEXT("Heat transfer"),
+    const TCHAR* Dials[]={TEXT("Juniper"),TEXT("Power flow"),TEXT("Chassis"),TEXT("Battery"),TEXT("Charge port"),TEXT("Heat transfer"),
         TEXT("Permanent magnet"),TEXT("Induction"),TEXT("Camera signals"),TEXT("Cabin")};
     const TCHAR* Data[]={TEXT("Dual motor  /  Five seats"),TEXT("Two independent drive units"),TEXT("Double wishbone  /  Multi-link"),TEXT("Liquid-cooled  /  Lithium-ion"),TEXT("Left rear inlet  /  AC and DC"),TEXT("Coolant circuits  /  Heat pump"),TEXT("Rear axle  /  Fixed reduction"),TEXT("Front axle  /  Fixed reduction"),TEXT("Illustrative paths  /  Driver supervision"),TEXT("Five seats  /  Left-hand drive")};
     if(Rail>0)
     {
         Box(0,0,Rail,H,Black);
-        Label(26,27,TEXT("Model Y"),24,White,true);
-        Label(27,72,TEXT("2026 Premium AWD"),12,Sub);
-        Label(27,123,TEXT("EXPLORE"),10,Mute,true);
+        Label(26,23,TEXT("Model Y"),25,White,true);
+        Label(27,65,TEXT("2026  /  Premium AWD"),12,Sub);
+        Box(27,94,8,8,Ice,4);
+        Label(43,89,TEXT("Interactive engineering model"),10.5f,Sub);
+        Line(26,118,Rail-26,118,Tile,1);
+        Label(27,125,TEXT("SYSTEMS"),10,Mute,true);
         for(int32 J=0;J<ViewCount;++J)
         {
             const float Y=153+J*49;
             const bool Active=C->View==J;
             const bool Hover=Hit(12,Y,Rail-24,44,J);
-            if(Active||Hover)Box(12,Y,Rail-24,44,Active?Hot:Tile,9);
-            const auto Color=Active?Ice:Sub;
+            if(Active||Hover)Box(12,Y,Rail-24,44,Active?Hot:Tile,12);
+            if(Active)Box(12,Y+10,3,24,Ice,2);
+            if(!Active&&J<ViewCount-1)Line(61,Y+46,Rail-27,Y+46,Tile,1);
+            const auto Color=Active?White:Sub;
             const float A=35,B=Y+22;
             // Line icons, in the same order as the vehicle systems.
             if(J==0||J==1)
@@ -548,9 +553,10 @@ void AFluxHUD::DrawHUD()
             }
             if(J==9){Line(A-7,B-9,A-5,B+4,Color,3);Line(A-5,B+4,A+7,B+4,Color,3);Line(A-6,B+9,A+8,B+9,Color);}
             Label(61,Y+11,Views[J],12,Active||Hover?White:Sub,Active,false,Rail-97);
-            if(Active){Line(Rail-37,B-4,Rail-33,B,White);Line(Rail-33,B,Rail-37,B+4,White);}
+            Line(Rail-37,B-4,Rail-33,B,Active?White:Mute);Line(Rail-33,B,Rail-37,B+4,Active?White:Mute);
         }
-        Button(21,H-113,Rail-42,TEXT("Play walkthrough"),Play,true);
+        Line(26,H-127,Rail-26,H-127,Tile,1);
+        Button(21,H-112,Rail-42,TEXT("Play walkthrough"),Play,true);
         Label(Rail/2,H-55,TEXT("3 min    /    English    /    CC"),10,Sub,false,true);
     }
     else
@@ -558,8 +564,8 @@ void AFluxHUD::DrawHUD()
         for(int32 J=0;J<ViewCount;++J) Button(20+(J%5)*(W-40)/5,H-251+(J/5)*46,(W-40)/5-6,Views[J],J,C->View==J);
         Button(W-566,30,168,TEXT("Play walkthrough"),Play,true);
     }
-    Label(X,30,Dials[C->View],19,White,true);
-    Label(X,67,Data[C->View],11,Sub);
+    Label(X,28,C->View==Chassis&&C->ChassisMode==BodyFrame?TEXT("Body structure"):Dials[C->View],21,White,true);
+    Label(X,67,C->View==Chassis&&C->ChassisMode==BodyFrame?TEXT("Body-in-white / structural load paths"):Data[C->View],11,Sub);
     Button(W-(Rail>0?536:730),31,152,TEXT("Find part    /"),Finder);
     Button(W-372,31,104,TEXT("Orbit"),Spin,C->bSpin);
     Button(W-257,31,94,TEXT("Grid"),Grid,C->bGrid);
@@ -587,9 +593,13 @@ void AFluxHUD::DrawHUD()
     C->ChassisTags=0;
     if(C->View==Chassis&&C->Selected<0)
     {
-        const TCHAR* Modes[]={TEXT("0   Full chassis"),TEXT("1   Steering"),TEXT("2   Front left"),TEXT("3   Rear left")};
-        for(int32 J=0;J<4;++J)
-            Button(X+J*162,98,154,Modes[J],AllChassis+J,C->ChassisMode==AllChassis+J);
+        const TCHAR* Modes[]={TEXT("0  Chassis"),TEXT("1  Steering"),TEXT("2  Front left"),TEXT("3  Rear left"),TEXT("4  Body frame")};
+        const float ModeW=FMath::Min(136.f,(Span-32.f)/5.f);
+        for(int32 J=0;J<5;++J)
+        {
+            const int32 ActionIndex=J==4?BodyFrame:AllChassis+J;
+            Button(X+J*(ModeW+8.f),98,ModeW,Modes[J],ActionIndex,C->ChassisMode==ActionIndex);
+        }
         if(C->ChassisDetail())
         {
             const TCHAR* const Names[][4]={
@@ -600,7 +610,7 @@ void AFluxHUD::DrawHUD()
             const FLinearColor Colors[]={Ice,FLinearColor(1.f,.58f,.16f),Green,FLinearColor(.76f,.48f,1.f)};
             const TCHAR* Note=C->ChassisMode==SteeringPath?TEXT("The rack moves both tie rods."):
                 C->ChassisMode==FrontCorner?TEXT("The spring wraps around the damper."):TEXT("The spring sits on a lower link.");
-            Label(X+662,109,Note,11,Sub,true,false,Span-670);
+            Label(X+5*(ModeW+8.f)+6,109,Note,11,Sub,true,false,Span-5*(ModeW+8.f)-12);
             TSet<FString> Seen;
             int32 Shown=0;
             for(int32 I=0;I<C->Parts.Num();++I)
@@ -706,7 +716,7 @@ void AFluxHUD::DrawHUD()
         Label(X+30,159,Explanation,11.2f,White,true,false,262);
     }
     const float Lower=H-138;
-    Box(X,Lower,Span,75,Black,15);
+    Box(X,Lower,Span,75,Black,17);
     Button(X+16,Lower+16,126,TEXT("Assemble"),Join,C->Goal<.001);
     Slider(X+179,Lower+37,Span-430,C->Spread,Slide);
     Label(X+Span-220,Lower+27,FString::Printf(TEXT("%d%%"),FMath::RoundToInt32(100.*C->Spread)),12,White,true);

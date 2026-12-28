@@ -9,11 +9,13 @@ Explore the five-seat **Juniper Premium AWD** in Unreal Engine 5.9. Pull the bod
 - **Local launcher**. Double-click `Run.cmd` to open the latest verified standalone build in a 1600 × 900 window. It falls back to the source build if there is no local verified package.
 - **Windows package**. Launch `Windowed.cmd` from the extracted Windows directory. No editor installation is needed to use the packaged viewer. See [Windows controls](Docs/Windows.md).
 - **Source checkout**. Use Windows, Unreal 5.9 with Templates and Feature Packs, Visual Studio C++ build tools and a DirectX 12 SM6 GPU. Double-click `Preview.cmd` to provision the automotive materials, compile the project and launch in a window. The first shader compile can take several minutes.
-- **Film**. Select **Play walkthrough** or press Space. The opening has music and title cards. English narration starts at 0:18. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
+- **Film**. Select **Play walkthrough** or press Space. English narration begins with the opening question, over a low music bed. The introductory chapter and all subsequent captions share the 180-second timeline. Drag to pause and look around, release to continue, or use the timeline to seek. Press T to toggle captions. If you pause with Space first, the camera and chapter controls will leave playback paused until you press Space again.
 
 ## Inside the film
 
 ![The body opening, battery, motor, regeneration and final assembly in Unreal](Docs/Juniper.gif)
+
+The GIF and previously exported MP4 show the earlier viewer; the latest structure, interface and opening narration are in the verified interactive build.
 
 During playback, open [Chapters](Docs/Chapters.jpg) with **K**. Click a title or use the up and down arrows and Enter. **Esc** closes the list without seeking. The viewer holds the frame while you choose and keeps a manual pause after a jump. Timeline ticks and the left and right arrows follow the same chapter starts as the MP4. The labels follow the moving assemblies. The camera chapter maps the sensors to the computer.
 
@@ -32,7 +34,7 @@ During playback, open [Chapters](Docs/Chapters.jpg) with **K**. Click a title or
 
 ## Explore
 
-Select **Find part** or press **/** in the viewer. Search by function or name, use the arrow keys and press Enter. **Show system** returns to the surrounding assembly. You can also search the [component guide](Docs/Components.md) for any of the 177 selectable assemblies. Each entry explains what the part does and which view to open first.
+Select **Find part** or press **/** in the viewer. Search by function or name, use the arrow keys and press Enter. **Show system** returns to the surrounding assembly. You can also search the [component guide](Docs/Components.md) for any of the 201 selectable assemblies. Each entry explains what the part does and which view to open first.
 
 ![Searching for cameras across the Model Y](Docs/Finder.jpg)
 
@@ -40,7 +42,7 @@ Select **Find part** or press **/** in the viewer. Search by function or name, u
 | --- | --- |
 | Overview | Drag the slider or press E to separate the assemblies. A brings them back. |
 | Cutaway | Hold W to accelerate. Release it to see the energy direction reverse, then use S to stop. Blue arrows show drive power and green arrows show recovered energy. Press **L** to [compare lift-off without recovery](Docs/Energy.md#compare-lift-off-braking). Press **B** to [reveal the friction brakes](Docs/Energy.md#look-inside-a-wheel). |
-| Chassis & brakes | Press 1 to trace steering, 2 and 3 to [compare suspension corners](Docs/Axles.md#trace-the-steering-and-compare-corners), or 0 for the complete chassis. Select any part and press F to isolate it. |
+| Chassis & brakes | Press 1 to trace steering, 2 and 3 to [compare suspension corners](Docs/Axles.md#trace-the-steering-and-compare-corners), 4 for the [body-in-white](Docs/Structure.md#what-changed) or 0 for the complete chassis. Select any part and press F to isolate it. |
 | Battery pack | Compare the sample of cells and busbars with the switches and power electronics. |
 | Charging | Press 1 for Home AC or 2 for Fast DC. [Compare the two charging paths](Docs/Energy.md#compare-charging-paths). |
 | Thermal system | Trace the hoses to both drive units, the battery tray and the computer. [See cooling details](Docs/Energy.md#follow-the-coolant-lines). |
@@ -58,10 +60,11 @@ Select **Find part** or press **/** in the viewer. Search by function or name, u
 
 ## Model and references
 
-All 177 selectable assemblies are generated from editable Three.js geometry in millimetres. Unreal renders the exported buffers in centimetres. The renderer adapts the Pearl studio, procedural materials and audio player. The vehicle, signal diagrams and film are new. There is no dependency on a Pearl checkout.
+All 201 selectable assemblies are generated from editable Three.js geometry in millimetres. Unreal renders the exported buffers in centimetres. The renderer adapts the Pearl studio, procedural materials and audio player. The vehicle, signal diagrams and film are new. There is no dependency on a Pearl checkout.
 
 - [Body, original surfaces and scale](Docs/Body.md)
 - [Chassis, motors, gears and brakes](Docs/Axles.md)
+- [Body-in-white, wheelhouses and column mounting](Docs/Structure.md)
 - [Energy storage, charging and cooling](Docs/Energy.md)
 - [Camera locations, perception and supervision](Docs/Vision.md)
 
@@ -82,7 +85,7 @@ npm test
 .\Tools\Build.ps1 -Launch
 ```
 
-Use `Tools\Capture.ps1` after building for 36 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
+Use `Tools\Capture.ps1` after building for 39 offscreen views and runtime checks in a fresh directory under Saved. For a three-minute MP4 with burned captions, supply `-Film -Width 1920 -Height 1080` and an FFmpeg executable via `-FFmpeg`. The renderer writes 4,320 JPEG frames at 24 fps before encoding. Reserve several GB for the intermediate files.
 
 ```powershell
 .\Tools\Package.ps1 -Configuration Development -NoZip

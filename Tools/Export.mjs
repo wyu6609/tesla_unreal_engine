@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {body} from './Body.mjs';
+import {structure} from './Structure.mjs';
 import {axles} from './Axles.mjs';
 import {energy,paths} from './Energy.mjs';
 import {writeFileSync, mkdirSync} from 'node:fs';
@@ -22,7 +23,7 @@ function add(id,key,name,description,mesh,finish,offset,motion='',optic){
   if(!mesh.attributes.normal)mesh.computeVertexNormals();
   groups.get(tag).meshes.push(mesh);
 }
-for (const build of [body,axles,energy])build(T,add);
+for (const build of [body,axles,structure,energy])build(T,add);
 const sections=[], data=[], triangles=[];
 for(const {meshes,...section} of groups.values()){
   const start=triangles.length;

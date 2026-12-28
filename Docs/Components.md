@@ -8,7 +8,7 @@ These are descriptive names for the educational model. They do not identify repl
 
 | System | Start in | Assemblies |
 | --- | --- | ---: |
-| [Structure](#structure) | Chassis & brakes | 12 |
+| [Structure](#structure) | Chassis & brakes | 36 |
 | [Suspension and steering](#suspension-and-steering) | Chassis & brakes | 20 |
 | [Wheels and brakes](#wheels-and-brakes) | Cutaway | 24 |
 | [Battery pack](#battery-pack) | Battery pack | 19 |
@@ -20,7 +20,7 @@ These are descriptive names for the educational model. They do not identify repl
 | [Cameras and sensing](#cameras-and-sensing) | Cameras & AI | 12 |
 | [Interior](#interior) | Interior | 15 |
 | [Body and glazing](#body-and-glazing) | Overview | 34 |
-| **Total** | | **177** |
+| **Total** | | **201** |
 
 ## Structure
 
@@ -40,6 +40,30 @@ These are descriptive names for the educational model. They do not identify repl
 | Right rocker | The reinforced sill runs beside the battery. It links front and rear structure and helps manage intrusion in a side impact. |
 | Front seat crossmember | This crossmember connects the rockers above the battery pack and distributes seat and body loads. |
 | Rear seat crossmember | This crossmember connects the rockers above the battery pack and distributes seat and body loads. |
+| Left B-pillar reinforcement | The center pillar links the rocker to the roof rail, forms the rear edge of the front door opening and carries the seat-belt anchorage. |
+| Right B-pillar reinforcement | The center pillar links the rocker to the roof rail, forms the rear edge of the front door opening and carries the seat-belt anchorage. |
+| Dash panel and cowl crossmember | The cowl braces the front of the passenger cell. The lower dash panel separates the front bay from the footwell and leaves a passage around the steering shaft. |
+| Instrument-panel cross-car beam | The transverse instrument-panel support mounts the electric steering column and supports the dashboard. Its brackets transfer loads to the side structures. |
+| Center underbody panel | The stamped center floor bridges the two sills above the removable battery. Formed ribs stiffen the panel without routing a mechanical drive shaft through the pack. |
+| Left front apron and upper rail | The apron connects the forward rail, suspension tower and cowl. It provides a wide sheet-metal load path around the front storage compartment. |
+| Right front apron and upper rail | The apron connects the forward rail, suspension tower and cowl. It provides a wide sheet-metal load path around the front storage compartment. |
+| Left front inner wheelhouse | The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure. |
+| Right front inner wheelhouse | The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure. |
+| Left A-pillar and hinge reinforcement | The reinforced hinge pillar carries front-door loads and continues into the cowl and windshield frame. |
+| Right A-pillar and hinge reinforcement | The reinforced hinge pillar carries front-door loads and continues into the cowl and windshield frame. |
+| Left rear underbody casting reinforcement | The rear load path joins the sill, rear suspension attachments and rear rail. Ribs and gussets illustrate the cast structural web, not a VIN-specific casting seam. |
+| Right rear underbody casting reinforcement | The rear load path joins the sill, rear suspension attachments and rear rail. Ribs and gussets illustrate the cast structural web, not a VIN-specific casting seam. |
+| Rear end panel | The rear closure links the rear quarter structures and the cargo floor behind the luggage compartment. |
+| Rear underbody and cargo floor | The raised rear underbody spans around the rear drive unit, supports the luggage well, and transfers loads to the rear body rails. |
+| Left rear door aperture and quarter reinforcement | The rear-side structure curves around the rear wheelhouse and joins the roof to the rear floor and sill. |
+| Right rear door aperture and quarter reinforcement | The rear-side structure curves around the rear wheelhouse and joins the roof to the rear floor and sill. |
+| Left rear inner wheelhouse | The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure. |
+| Right rear inner wheelhouse | The formed wheelhouse wraps around the tire clearance envelope and ties the outer body into the suspension tower and adjacent structure. |
+| Windshield header | The front roof crossmember ties both windshield pillars together and supports the edge of the glass. |
+| Left roof longitudinal | The shaped roof rail follows the cabin roofline. It joins the hinge, center and rear quarter pillars, supporting the panoramic glass opening. |
+| Roof center bow | A transverse roof reinforcement connects the left and right roof rails near the center pillars. |
+| Right roof longitudinal | The shaped roof rail follows the cabin roofline. It joins the hinge, center and rear quarter pillars, supporting the panoramic glass opening. |
+| Rear roof header | A crossmember joins the rear roof rails and supports the upper liftgate opening. |
 
 ## Suspension and steering
 
@@ -65,7 +89,7 @@ These are descriptive names for the educational model. They do not identify repl
 | Rear right upright | The upright carries the wheel bearing and caliper. Its link attachments constrain the hub as the suspension moves. |
 | Rear right multi-link set | Upper fore and aft links, lower fore and aft links and a toe link guide the rear hub. The wide aft link supports the coil spring. |
 | Rear right rear spring | The rear coil is seated on the lower aft link. It supports vehicle weight separately from the damper. |
-| Steering column | Universal joints route driver torque past the dashboard to the pinion. A telescoping shaft allows the column to change length. |
+| Steering column | Universal joints route driver torque past the dashboard to the pinion. The modeled electrical adjustment motor, mounting bracket and telescoping shaft locate the wheel at the dash beam. Steering assistance is supplied at the rack. |
 | Electric steering rack | A pinion converts steering-column rotation into side-to-side rack movement. An electric motor adds speed-dependent steering assistance. |
 
 ## Wheels and brakes
