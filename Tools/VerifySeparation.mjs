@@ -1,6 +1,6 @@
 // Optional, offline Vehicle replay. Run after export:
 //   node Tools/VerifySeparation.mjs [folder containing Car.bin and Car.json]
-// Checks the 14 previously observed transient intersections, all other pairs
+// Checks 28 known contact risks, all other pairs
 // with disjoint endpoint bounds, and every neighbor of a rerouted part.
 // Sampling is not continuous collision detection. No wheel or shaft rotation.
 import assert from 'node:assert/strict';
@@ -60,7 +60,11 @@ function checkSource(data, expected) {
 }
 const cpp = checkSource(controller, [
   'caseVehicle:return!Shell||Spread>.18;', 'E=Spread*Spread*(3.-2.*Spread);',
-  'Where=P.Origin+E*P.Delta;', 'if(View==Vehicle&&Spread>0.&&Spread<1.)Where+=SeparationOffset(P.Key,Spread);',
+  'WithContext=bTour&&!bFocus&&View!=Vehicle;', 'Context=WithContext&&!Featured;',
+  'Where=P.Origin+E*P.Delta;if(Context)Where=P.Origin;',
+  'if(View==Vehicle&&Spread>0.&&Spread<1.){Where+=SeparationOffset(P.Key,Spread);',
+  'if(WheelParts.Contains(P.Key)){constdoubleR=1.-Spread;constdoubleQ=Spread+2.*Spread*R*R*R;',
+  "Where.Y+=(P.Key[1]=='l'?-56.5:56.5)*(Q*Q*(3.-2.*Q)-E);",
   'if(!Arc||Spread<=Arc->Start||Spread>=Arc->End)returnFVector::ZeroVector;',
   'Q=(Spread-Arc->Start)/(Arc->End-Arc->Start);', 'U=Q*Q*(3.-2.*Q);',
   'returnFVector(-Arc->X,-Arc->Z,Arc->Y)*(4.*U*(1.-U)/10.);'
@@ -89,6 +93,20 @@ function offset(arc, t) {
   const u = ease((t-arc.start)/(arc.end-arc.start));
   return scale(arc.peak, 4*u*(1-u));
 }
+// All three layers on a corner receive exactly the same advance. With
+// Q' >= 0.5 and at least 565 mm of lateral travel, none can backtrack.
+const cornersByKey = ['fl', 'fr', 'rl', 'rr'];
+const wheelParts = cornersByKey.flatMap(c => ['rim', 'tire', 'cover'].map(k => c+'_'+k));
+const wheelTable = cpp.match(/TSet<FString>WheelParts=\{(.*?)\};/)?.[1];
+assert(wheelTable, 'Missing wheel group');
+assert.deepEqual(wheelTable.replace(/,$/, '').split(',').sort(),
+  wheelParts.map(key => 'TEXT("'+key+'")').sort(), 'Unexpected wheel group');
+function correction(key, t) {
+  if (!wheelParts.includes(key)) return offset(arcs.get(key), t);
+  const q = t+2*t*(1-t)**3;
+  const z = (key[1] === 'l' ? 565 : -565)*(ease(q)-ease(t));
+  return z === 0 ? zero : [0, 0, z];
+}
 const poses = [];
 // Probe just after the shell first becomes visible, plus a 0.1% slider grid.
 poses.push({group: 'shellReveal', n: 1, t: .18000001});
@@ -96,10 +114,14 @@ for (let n = 1; n < 1000; n++) poses.push({group: 'sliderPermille', n, t: n/1000
 for (let n = 216; n <= 420; n++) poses.push({group: 'openingFrames', n, t: .88*ease((n/24-9)/8.5)});
 for (let n = 4176; n <= 4246; n++) poses.push({group: 'closingFrames', n, t: 1-ease((n/24-174)/2.95)});
 for (const p of parts.values()) {
-  const arc = arcs.get(p.key);
-  for (const t of [0, 1]) assert.deepEqual(offset(arc, t), zero, 'Changed endpoint for ' + p.key);
+  p.wheel = wheelParts.includes(p.key);
+  if (p.wheel) {
+    const sign = p.key[1] === 'l' ? 1 : -1;
+    assert(!arcs.has(p.key) && sign*p.delta[2] >= 565, 'Unexpected wheel travel for ' + p.key);
+  }
+  for (const t of [0, 1]) assert.deepEqual(correction(p.key, t), zero, 'Changed endpoint for ' + p.key);
   p.linear = poses.map(({t}) => scale(p.delta, ease(t)));
-  p.path = arc ? poses.map(({t}, i) => add(p.linear[i], offset(arc, t))) : p.linear;
+  p.path = p.wheel || arcs.has(p.key) ? poses.map(({t}, i) => add(p.linear[i], correction(p.key, t))) : p.linear;
 }
 
 // Lazily construct a bounding volume hierarchy for each potential participant.
@@ -187,15 +209,26 @@ function intersects(a, b, d) {
   return intersects(a, b.left, d) || intersects(a, b.right, d);
 }
 
-// Phase 5 pairs stay explicitly watched even if future edits change their bounds.
+// Retain known pairs even if future changes alter their bounding boxes.
 const watched = new Set([
+  ...cornersByKey.flatMap(c => [c+'_caliper '+c+'_rim', c+'_caliper '+c+'_tire']),
+  'fenderL fl_caliper', 'fenderR fr_caliper', 'quarterL rl_caliper', 'quarterR rr_caliper',
+  'front_inverter_lid front_rail_r', 'front_rail_l radHoses',
   'aiCover shell_dash_beam', 'cabinCam shell_roof_front', 'cells packSeal',
   'compressor front_case', 'fl_caliper shell_hinge_l', 'fl_upper octovalve',
   'fr_caliper shell_hinge_r', 'front_case radHoses', 'front_inverter_lid frunkBin',
   'front_inverter_lid radHoses', 'front_tower_brace reservoir', 'rear_inverter rr_links',
   'rearLoop rocker_r', 'shell_cowl steering_rack'
 ]);
+const minCaliperYmm = {};
+for (const corner of cornersByKey) {
+  const p = parts.get(corner+'_caliper');
+  const low = p.lo[1]+Math.min(0, p.delta[1], ...p.path.map(d => d[1]));
+  assert(low >= 167, p.key+' passes below ground clearance');
+  minCaliperYmm[corner] = Number(low.toFixed(3));
+}
 const report = {
+  wheelParts, minCaliperYmm,
   hashes, guardMm, vehicleParts: parts.size, arcs: Object.fromEntries(arcs),
   poses: poses.length, shellRevealPct: poses[0].t*100, sliderStepPct: .1, framesPerSecond: 24,
   scope: 'Vehicle translations only. Excludes coplanar contact, hidden shell parts and unrelated endpoint-overlapping bounds.',
@@ -211,7 +244,9 @@ function append(trace, {group, n}) {
 for (const a of parts.values()) for (const b of parts.values()) {
   if (a.key >= b.key) continue;
   const key = a.key+' '+b.key;
-  const monitored = watched.has(key), rerouted = arcs.has(a.key) || arcs.has(b.key);
+  const monitored = watched.has(key), rerouted = a.path !== a.linear || b.path !== b.linear;
+  // Relative motion within a wheel is unchanged by the common translation.
+  if (a.wheel && b.wheel && a.key.slice(0, 2) === b.key.slice(0, 2)) continue;
   const joined = overlaps(a, b, zero) || overlaps(a, b, diff(a.delta, b.delta));
   if (joined && !rerouted && !monitored) continue;
   const shell = a.key.startsWith('shell_') || b.key.startsWith('shell_');
