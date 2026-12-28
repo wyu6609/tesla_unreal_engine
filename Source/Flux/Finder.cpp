@@ -78,6 +78,10 @@ void AFluxController::SearchAction(int32 Index)
 
 void AFluxController::Inspect(bool Enable)
 {
+    // Lens inspection changes the view direction to face the glass. Return
+    // to the user's map angle instead of looking down the selected lens axis.
+    if(View==Vision&&Enable&&!bFocus){MapYaw=Yaw;MapPitch=Pitch;}
+    if(View==Vision&&!Enable&&bFocus){Yaw=MapYaw;Pitch=MapPitch;}
     bFocus=Enable&&Parts.IsValidIndex(Selected);
     Zoom=1.;Pan=FVector::ZeroVector;Distance=0.;
     if(!bFocus)return;

@@ -161,7 +161,10 @@ void AFluxController::UpdateCamera(double Dt)
     const FVector Right=Axes.GetUnitAxis(EAxis::Y),Up=Axes.GetUnitAxis(EAxis::Z);
     const bool Rail=!bTour&&AR>1.25;
     const double Side=Rail?FMath::Min(.28,.36/AR):0.;
-    const double Card=bFocus?FMath::Min(.27,.46/AR):0.;
+    // HUD dimensions are expressed in the larger of 1440 wide or 810 high.
+    // Keep projected bounds out of the description panel during selection too.
+    const bool Reserve=!bTour&&Parts.IsValidIndex(Selected);
+    const double Card=Reserve?CardInset/FMath::Max(1440.,810.*AR):0.;
     const double Top=bTour?.16:ShowShafts()?.225:.12, Bottom=bTour?(bFilm?.16:.26):ShowShafts()&&!Rail?.26:.20;
     TArray<FBox> Visible;
     FBox Whole(ForceInit);

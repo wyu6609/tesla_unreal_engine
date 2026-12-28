@@ -6,6 +6,8 @@ The interactive illustration places cameras on the vehicle and draws paths to a 
 
 In **Cameras & AI**, select **Left pillar** to keep just that route lit. Choose **Inspect part** to see the lens, **Show system** to restore the signal diagram, then **Close** to compare all feeds. Left and right refer to the vehicle occupants. The two windshield cameras have separate labels so you can select either even when their markers nearly coincide.
 
+Try the [liftgate camera](LiftgateTrace.jpg) next. The map makes room for the open card and keeps the selected signal clear of label boxes. Rotate the vehicle, inspect a lens, then choose **Show system** to return to that viewing angle. Zoom and pan reset on return.
+
 At 2:24 in the walkthrough, the exterior camera paths illustrate the road scene. At 2:35.7, the green path draws attention to the cabin camera as the narration turns to driver monitoring. The emphasis changes with the lesson. It does not imply that the car switches off other cameras or uses every exterior feed for every feature.
 
 The [camera locations](https://www.tesla.com/ownersmanual/modely/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html) and [driver attention explanation](https://www.tesla.com/ownersmanual/modely/en_us/GUID-2CB60804-9CEA-4F4B-8B04-09B991368DC5.html) follow Tesla's US Model Y manual, reviewed December 28, 2026. The front fascia camera is equipment-dependent.

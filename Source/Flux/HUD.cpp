@@ -249,6 +249,9 @@ void AFluxHUD::DrawHUD()
         TMap<FString,FVector2D> Ports;
         const float Edge=C->bTour||W/H<=1.25?12.f:H*.36f+10.f;
         const float Base=H-(C->bTour?(C->bFilm?124.f:190.f):153.f);
+        const bool Panel=!C->bTour&&C->Parts.IsValidIndex(C->Selected);
+        const float RightEdge=Panel?W-C->CardInset:W-10;
+        bool ClearOfPanel=true;
         for(const auto& P:C->Parts)
         {
             if(!P.Mesh->IsVisible()||Ports.Contains(P.Key))continue;
@@ -271,6 +274,7 @@ void AFluxHUD::DrawHUD()
                     {
                         FVector2D P;
                         const bool Valid=C->ProjectWorldLocationToScreen(FVector(At.X,Side*At.Y,At.Z),P)&&P.X/S>Edge&&P.X/S<W-6&&P.Y/S>95&&P.Y/S<Base;
+                        if(C->bProof&&Panel&&(!Valid||P.X/S>RightEdge))ClearOfPanel=false;
                         if(Valid&&Active)Line(LastPoint.X/S,LastPoint.Y/S,P.X/S,P.Y/S,FLinearColor(.24f,.43f,.65f,.40f),1.25f);
                         Active=Valid;
                         if(Valid)LastPoint=P;
@@ -309,7 +313,7 @@ void AFluxHUD::DrawHUD()
         const bool Trace=Chosen!=TEXT("aiComputer")&&Ports.Contains(Chosen)&&
             C->Parts.IsValidIndex(C->Selected)&&!C->Parts[C->Selected].OpticalAxis.IsNearlyZero();
         const float Bottom=!C->bTour&&W/H<=1.25?H-260:Base;
-        const FBox2D Safe(FVector2D(Edge+6,102),FVector2D(W-10,Bottom-4));
+        const FBox2D Safe(FVector2D(Edge+6,102),FVector2D(RightEdge,Bottom-4));
         auto AddPin=[&](const TCHAR* Key,const TCHAR* Name,float Width)
         {
             const FVector2D* P=Ports.Find(Key);
@@ -332,8 +336,17 @@ void AFluxHUD::DrawHUD()
         AddPin(TEXT("fenderCamR"),TEXT("Right repeater"),132);
         AddPin(TEXT("noseCam"),TEXT("Front fascia"),111);
         AddPin(TEXT("rearCam"),TEXT("Liftgate"),92);
+        const FVector2D* Hub=Ports.Find(TEXT("aiComputer"));
+        const FVector2D* Signal=Trace?Ports.Find(Chosen):nullptr;
+        // Keep the complete selected segment readable, including the moving dot.
+        auto OverRoute=[&](const FBox2D& R)
+        {
+            if(!Hub||!Signal||!Safe.IsInside(*Hub)||!Safe.IsInside(*Signal))return false;
+            const FVector Start(Signal->X,Signal->Y,0.), End(Hub->X,Hub->Y,0.);
+            const FBox Bounds(FVector(R.Min.X,R.Min.Y,-1.),FVector(R.Max.X,R.Max.Y,1.));
+            return FMath::LineBoxIntersection(Bounds,Start,End,End-Start);
+        };
         TArray<FBox2D,TInlineAllocator<24>> Avoid;
-        if(!Chosen.IsEmpty())Avoid.Add(FBox2D(FVector2D(W-380,100),FVector2D(W-23,385)));
         for(const auto& Pin:Pins)Avoid.Add(FBox2D(Pin.Point-FVector2D(14,14),Pin.Point+FVector2D(14,14)));
         for(auto& Pin:Pins)
         {
@@ -352,6 +365,7 @@ void AFluxHUD::DrawHUD()
                         const FBox2D R(Start,Start+Size);
                         if(R.Min.Y<Safe.Min.Y||R.Max.Y>Safe.Max.Y)continue;
                         const FBox2D Margin=R.ExpandBy(4.);
+                        if(OverRoute(Margin))continue;
                         if(Avoid.ContainsByPredicate([&](const auto& Prev){return Prev.Intersect(Margin);}))continue;
                         Pin.Tag=R;
                         Avoid.Add(Margin);
@@ -362,7 +376,6 @@ void AFluxHUD::DrawHUD()
                 if(Pin.Tag.bIsValid)break;
             }
         }
-        const FVector2D* Hub=Ports.Find(TEXT("aiComputer"));
         if(Hub&&Safe.IsInside(*Hub))
         {
             for(const auto& Pin:Pins)
@@ -398,12 +411,14 @@ void AFluxHUD::DrawHUD()
         }
         if(C->bProof)
         {
+            C->MapClear=Panel&&ClearOfPanel;
             C->MapTags=0;
             C->MapSignals=0;
             C->MapDriver=false;
             for(const auto& Pin:Pins)
             {
                 if(Pin.Tag.bIsValid)++C->MapTags;
+                C->MapClear&=Pin.Tag.bIsValid&&Pin.Tag.Max.X<=RightEdge&&Pin.Point.X+11<=RightEdge&&!OverRoute(Pin.Tag);
                 if(Pin.Active&&!Pin.Center&&Hub&&Safe.IsInside(*Hub))
                 {
                     ++C->MapSignals;

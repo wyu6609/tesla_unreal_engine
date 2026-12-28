@@ -20,7 +20,7 @@ $zip = Get-ChildItem (Split-Path $windows -Parent) -Filter 'Model-Y-Juniper-*.zi
 .\Tools\TestArchive.ps1 -Archive $zip.FullName
 ```
 
-VerifyPackage renders 28 views and runs 64 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
+VerifyPackage renders 29 views and runs 68 runtime checks. The proof must write PASS, finish cleanly and produce a new runtime log without rendering errors. A failed run leaves the previous launcher selection intact. ArchiveVerified reads that selection and excludes runtime logs, saves and debug symbols. It checks the startup files, game binaries and containers, decompresses each entry and writes a SHA256 checksum beside the ZIP. TestArchive checks the checksum and compares each extracted file with the original before running the same tests in a new directory at 1280 x 720. Use it only with your own local builds.
 
 ## Capture the documentary
 
@@ -98,3 +98,11 @@ At 76% separation, the motor views hid the second pinion and made the path betwe
 Build `20261228-045954-068` passed 12 Node tests and 64 runtime checks, with 28 captures at 1600 x 900. The extracted build matched all 45 files and passed the same checks at 1280 x 720. Both runs exited normally. The CSV profiler warning persists. Tests exercise the selection actions, visibility, mesh rotations and speed calculations, without physical keyboard or mouse input.
 
 Local ZIP `Saved/Packages/20261228-045954-068/Development/Model-Y-Juniper-20261228-045954-068.zip`. SHA256 `F63E7DE3D1B10090082124B9818754FFF1858067C4408A681921B5A39CC31252`.
+
+## Keep selected signals visible, December 28, 2026
+
+The [pillar view](CameraTrace.jpg) previously lost the tail of the silhouette behind the part card. A first correction still allowed names to cover the [liftgate signal](LiftgateTrace.jpg). The camera now reserves panel space and the labels avoid the selected signal. Show system returns to the map angle from before lens inspection. Reviewed the pillar and liftgate views as well as rear motor selection and the cabin lens.
+
+Use `Run.cmd` for verified package `20261228-051025-854`. All 12 Node tests passed. Each Windows run passed 68 runtime checks, produced 29 captures and exited cleanly. The package ran at 1600 x 900 and the extracted copy at 1280 x 720. All 45 files matched. The new checks cover label and route clearance, both selected camera examples and restoring a custom viewing angle. They do not cover every manual orbit or zoom, physical input or frame rate. The CSV profiler registration warning remains.
+
+Local ZIP `Saved/Packages/20261228-051025-854/Development/Model-Y-Juniper-20261228-051025-854.zip`. SHA256 `FD365227511B08226361C16FD9C890C7B4111E62BE02C7D540A00DD7819CDD23`. The prior gear build is retained.

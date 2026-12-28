@@ -129,9 +129,9 @@ void AFluxController::Action(int32 Index)
         case Spin:bSpin=!bSpin;break;
         case Grid:bGrid=!bGrid;break;
         case ToggleText:bText=!bText;break;
-        case Clear:if(bFocus)Distance=0.;bFocus=false;Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
+        case Clear:if(bFocus)Inspect(false);Selected=-1;Zoom=1.;Pan=FVector::ZeroVector;break;
         case Focus:Inspect(!bFocus);break;
-        case Explode:case Join: Goal=Index==Explode?1.:0.;bFocus=false;break;
+        case Explode:case Join: Goal=Index==Explode?1.:0.;if(bFocus)Inspect(false);break;
     }
 }
 
@@ -139,7 +139,7 @@ void AFluxController::SetProgress()
 {
     double V=FMath::Clamp((Pointer.X-SlideX)/SlideWidth,0.,1.);
     if(bTour){Time=V*179.94;Direct(true);}
-    else {Goal=Spread=V;bFocus=false;}
+    else {Goal=Spread=V;if(bFocus)Inspect(false);}
 }
 
 void AFluxController::Inputs(double Dt)
@@ -258,13 +258,15 @@ void AFluxController::Capture()
     ++Shot;
     if(Shot==8)MapOverview=MapTags==10&&MapSignals==9&&MapDriver;
     if(Shot==15)MapRoad=MapTags==10&&MapSignals==8&&!MapDriver;
-    if(Shot==19)MapRoute=MapTags==10&&MapSignals==1&&!MapDriver;
+    if(Shot==19){MapRoute=MapTags==10&&MapSignals==1&&!MapDriver;PillarClear=MapClear;}
     if(Shot==20)MapCabin=MapTags==10&&MapSignals==1&&MapDriver;
     if(Shot==9)ChargeACProof=ChargeProof;
     if(Shot==22)ChargeDCProof=ChargeProof;
     if(Shot==24)ChargeFilmProof=ChargeProof;
     if(Shot==27)FrontProof=ShaftLabels;
-    if(Shot>27)
+    if(Shot==28)RearProof=ShaftLabels;
+    if(Shot==29)RearClear=MapClear&&MapTags==10&&MapSignals==1&&!MapDriver;
+    if(Shot>28)
     {
         bool Passed=true;
         auto Check=[&](bool Result,const TCHAR* Test)
@@ -272,7 +274,7 @@ void AFluxController::Capture()
             UE_LOG(LogTemp,Display,TEXT("Flux QA %s: %s"),Test,Result?TEXT("PASS"):TEXT("FAIL"));
             Passed&=Result;
         };
-        Check(FrontProof==3&&ShaftLabels==3,TEXT("three projected shaft labels on both motors"));
+        Check(FrontProof==3&&RearProof==3,TEXT("three projected shaft labels on both motors"));
         Check(ChargeACProof==1&&ChargeDCProof==2,TEXT("both charge overlays rendered"));
         Tour(69.);
         Check(ChargeFilmProof==2&&ChargeStage()&&ChargeStage()->Key==TEXT("fastContactor"),TEXT("DC chapter uses switch"));
@@ -291,12 +293,18 @@ void AFluxController::Capture()
         Check(MapOverview,TEXT("nine camera feeds and ten labels"));
         Check(MapRoad,TEXT("road perception excludes cabin camera"));
         Check(MapRoute,TEXT("single selected signal"));
+        Check(PillarClear,TEXT("pillar route and silhouette clear of part card"));
+        Check(RearClear,TEXT("liftgate route and silhouette clear after inspection"));
         Check(MapCabin,TEXT("driver attention cue"));
         Action(StopTour);
         Choose(Vision);
         Action(Finder);Query=TEXT("cabin camera");FindParts();Action(InspectMatch);
         Check(!bFinder&&View==Vision&&bFocus&&Parts.IsValidIndex(Selected)&&Parts[Selected].Key==TEXT("cabinCam"),TEXT("find camera and inspect"));
         Check(Parts.IsValidIndex(Selected)&&(FRotator(Pitch,Yaw,0.).Vector()|Parts[Selected].OpticalAxis)>.8,TEXT("camera lens faces viewer"));
+        Action(Focus);
+        Check(!bFocus&&Yaw==-65.&&Pitch==37.,TEXT("return to camera map from finder"));
+        Yaw=-41.;Pitch=26.; Action(Focus); Yaw+=88.; Action(Clear);
+        Check(Yaw==-41.&&Pitch==26.&&Selected==-1,TEXT("restore custom map angle on close"));
         Action(Finder);
         Check(Matches.Num()==177,TEXT("one result per assembly"));
         SearchAction(PageDown);
@@ -472,4 +480,10 @@ void AFluxController::Capture()
     if(Shot==25){Tour(141.);bPaused=true;}
     if(Shot==26){Action(StopTour);Choose(FrontDrive);Action(GearView);Speed=9.;Press=Drive;}
     if(Shot==27){Press=-1;Choose(BackDrive);Action(GearView);}
+    if(Shot==28)
+    {
+        Choose(Vision);
+        const int32 Rear=Parts.IndexOfByPredicate([](const auto& P){return P.Key==TEXT("rearCam");});
+        if(Rear!=INDEX_NONE){Action(300+Rear);Action(Focus);Action(Focus);}
+    }
 }

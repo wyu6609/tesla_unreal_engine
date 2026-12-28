@@ -74,6 +74,10 @@ public:
     int32 MapTags=0, MapSignals=0;
     bool MapDriver=false, MapOverview=false, MapRoad=false, MapRoute=false, MapCabin=false;
     bool bFinder=false, bSkipShortcuts=false;
+    double MapYaw=0., MapPitch=0.;
+    bool MapClear=false, PillarClear=false, RearClear=false;
+    int32 RearProof=0;
+    static constexpr double CardInset=390.;
     bool bFastCharge=false, bBrakeView=false, bGearView=false;
     static constexpr double TireRadiusM=.35605;
     static constexpr double AnimationRate=.06;
